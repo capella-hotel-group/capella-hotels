@@ -60,6 +60,14 @@
           "valueType": "string",
           "required": true,
           "value": ""
+        },
+        {
+          "component": "boolean",
+          "name": "expandFirstItem",
+          "label": "Expand First Item",
+          "description": "Opens the first accordion item by default.",
+          "valueType": "boolean",
+          "value": true
         }
       ]
     },

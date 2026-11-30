@@ -15,7 +15,14 @@ jest.mock(
   { virtual: true },
 );
 
-function buildBlock(items: Array<[string, string]>, { editor = false } = {}): HTMLElement {
+function buildBlock(
+  items: Array<[string, string]>,
+  {
+    editor = false,
+    expandFirstItem = true,
+    includeExpandFirstItem = true,
+  }: { editor?: boolean; expandFirstItem?: boolean; includeExpandFirstItem?: boolean } = {},
+): HTMLElement {
   const block = document.createElement('div');
   block.className = 'accordion';
   const itemAttr = editor ? ' data-aue-model="accordion-item"' : '';
@@ -23,6 +30,7 @@ function buildBlock(items: Array<[string, string]>, { editor = false } = {}): HT
     '<div><div>faq-anchor</div></div>',
     '<div><div>faq-test</div></div>',
     '<div><div><p>Good to know</p></div></div>',
+    ...(includeExpandFirstItem ? [`<div><div>${expandFirstItem}</div></div>`] : []),
     ...items.map(([q, a]) => `<div${itemAttr}><div>${q}</div><div><p>${a}</p></div></div>`),
   ].join('');
   document.body.append(block);
@@ -54,6 +62,26 @@ describe('accordion', () => {
     expect(block.querySelectorAll('.accordion-answer')[1]!.hasAttribute('inert')).toBe(true);
   });
 
+  it('starts all items closed when expand first item is disabled', () => {
+    const block = buildBlock(
+      [
+        ['Q1', 'A1'],
+        ['Q2', 'A2'],
+      ],
+      { expandFirstItem: false },
+    );
+    decorate(block);
+
+    expect(triggers(block).every((trigger) => trigger.getAttribute('aria-expanded') === 'false')).toBe(true);
+  });
+
+  it('keeps the first item open when the setting is absent from older content', () => {
+    const block = buildBlock([['Q1', 'A1']], { includeExpandFirstItem: false });
+    decorate(block);
+
+    expect(triggers(block)[0]!.getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('toggles an item on click', () => {
     const block = buildBlock([
       ['Q1', 'A1'],
@@ -78,7 +106,7 @@ describe('accordion', () => {
     expect(block.id).toBe('faq-anchor');
     expect(block.dataset.testId).toBe('faq-test');
     expect(block.querySelector('.accordion-heading')!.textContent).toBe('Good to know');
-    expect(block.querySelectorAll('.accordion-hidden')).toHaveLength(2);
+    expect(block.querySelectorAll('.accordion-hidden')).toHaveLength(3);
   });
 
   it('skips empty published items but keeps an empty editor item with a placeholder', () => {

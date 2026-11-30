@@ -85,8 +85,17 @@ export default function decorate(block: HTMLElement): void {
   const rows = [...block.children] as HTMLElement[];
   const itemRows = findItemRows(rows);
   const contentRows = rows.filter((row) => !itemRows.includes(row));
-  const [headingRow] = applyBlockIdentity(block, contentRows, { contentRows: 1, hiddenClass: `${BLOCK}-hidden` });
+  const expandFirstItemRow = contentRows.find((row) => {
+    const value = row.children[0]?.textContent?.trim().toLowerCase();
+    return row.querySelector('[data-aue-prop="expandFirstItem"]') || value === 'true' || value === 'false';
+  });
+  const [headingRow] = applyBlockIdentity(block, contentRows, {
+    contentRows: expandFirstItemRow ? 2 : 1,
+    hiddenClass: `${BLOCK}-hidden`,
+  });
   headingRow?.classList.add(`${BLOCK}-heading`);
+  expandFirstItemRow?.classList.add(`${BLOCK}-hidden`);
+  const expandFirstItem = expandFirstItemRow?.children[0]?.textContent?.trim().toLowerCase() !== 'false';
 
   const list = el('ol', `${BLOCK}-items`);
   itemRows.forEach((row, index) => {
@@ -97,7 +106,7 @@ export default function decorate(block: HTMLElement): void {
   block.append(list);
 
   const items = [...list.children] as HTMLElement[];
-  items.forEach((item, index) => setOpen(item, index === 0));
+  items.forEach((item, index) => setOpen(item, expandFirstItem && index === 0));
 
   list.addEventListener('click', (event) => {
     const trigger = (event.target as Element).closest<HTMLButtonElement>(`.${BLOCK}-trigger`);
