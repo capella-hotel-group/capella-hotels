@@ -51,6 +51,10 @@
     border-block-end: var(--stroke-weight-s) solid var(--color-stroke-main-secondary);
 }
 
+.accordion .accordion-item:last-child {
+    border-block-end: 0;
+}
+
 .accordion .accordion-question {
     margin: 0;
 }
@@ -220,6 +224,10 @@
     /* 184px of the 864px right column at 1440 (~21.3%), so the gap scales with the viewport instead of staying fixed */
     .accordion .accordion-items {
         padding-inline-end: 21.3%;
+    }
+
+    .accordion .accordion-item:last-child {
+        border-block-end: var(--stroke-weight-s) solid var(--color-stroke-main-secondary);
     }
 
     .accordion .accordion-trigger {
