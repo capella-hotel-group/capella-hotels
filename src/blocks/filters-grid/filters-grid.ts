@@ -11,6 +11,11 @@ export { normalizeChoice, resolveCardHref };
 
 const PERSISTED_QUERY = '/graphql/execute.json/capella-hotels/Filter-grid-card';
 const PAGE_SIZE = 6;
+const CARD_STAGGER = 60;
+
+const canAnimate = () =>
+  typeof Element.prototype.animate === 'function' &&
+  !(typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 const CATEGORY_COLORS = new Set(['dark-brown', 'light-brown', 'green', 'pink', 'blue', 'white']);
 const ITEM_MODEL = 'filters-grid-tab';
 
@@ -789,7 +794,7 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
           activeTag = tag;
           updateItemSelection();
           updateTheme();
-          updateCards();
+          changeCards();
         });
         itemFilterButtons.set(button, { modeKey: mode.key, tag });
         filterList.append(button);
@@ -835,6 +840,57 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
     results.dataset.resultCount = String(filtered.length);
   }
 
+  let cardTransition = 0;
+  function changeCards() {
+    const id = ++cardTransition;
+    const cardItems = () => [...list.querySelectorAll<HTMLElement>('.filters-grid-card-item')];
+    const grow = () => {
+      if (!canAnimate()) return;
+      cardItems().forEach((item, index) =>
+        item.animate(
+          [
+            { transform: 'scale(0)', opacity: 0 },
+            { transform: 'scale(1)', opacity: 1 },
+          ],
+          {
+            duration: 400,
+            delay: index * CARD_STAGGER,
+            easing: 'cubic-bezier(0.2, 0, 0, 1)',
+            fill: 'backwards',
+          },
+        ),
+      );
+    };
+    const current = cardItems();
+    if (!canAnimate() || !current.length) {
+      updateCards();
+      grow();
+      return;
+    }
+    const shrinking = current.map((item, index) =>
+      item.animate(
+        [
+          { transform: 'scale(1)', opacity: 1 },
+          { transform: 'scale(0)', opacity: 0 },
+        ],
+        {
+          duration: 300,
+          delay: index * CARD_STAGGER,
+          easing: 'ease-in',
+          fill: 'forwards',
+        },
+      ),
+    );
+    void Promise.all(shrinking.map(({ finished }) => finished)).then(
+      () => {
+        if (id !== cardTransition) return;
+        updateCards();
+        grow();
+      },
+      () => {},
+    );
+  }
+
   const updateFilters = () => {
     const mode = modes.find(({ key }) => key === activeMode);
     if (!config.itemLayout) filters.replaceChildren();
@@ -875,7 +931,7 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
           item.setAttribute('aria-pressed', String(selected));
         });
         updateTheme();
-        updateCards();
+        changeCards();
       });
       filterButtons.push(button);
       filters.append(button);
@@ -926,7 +982,7 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
       if (focus && selected) tab.focus();
     });
     updateFilters();
-    updateCards();
+    changeCards();
   }
 
   if (config.itemLayout) {

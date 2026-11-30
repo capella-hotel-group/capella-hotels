@@ -92,6 +92,33 @@ it.each(['square', 'wide'])('switches carousel slides and traps focus in the %s 
   expect(document.activeElement).toBe(trigger);
 });
 
+it.each(['square', 'wide'])('cycles carousel images with the arrows in the %s popup', async (variant) => {
+  const modal = createExperienceModal({ testIdPrefix: 'filters-grid', imageTestId: 'filters-grid-modal-image' });
+  await modal.open(
+    card({
+      modalImageAspectRatioVariant: variant,
+      carouselImages: [{ _path: '/first.jpg' }, { _path: '/second.jpg' }],
+    }),
+    '',
+    '',
+    false,
+  );
+  const pressed = () =>
+    [...document.querySelectorAll('.filters-grid-modal-pagination button')].findIndex(
+      (dot) => dot.getAttribute('aria-pressed') === 'true',
+    );
+  const last = document.querySelectorAll('.filters-grid-modal-pagination button').length - 1;
+  document.querySelector<HTMLButtonElement>('[data-testid="filters-grid-modal-previous"]')!.click();
+  expect(pressed()).toBe(last);
+  document.querySelector<HTMLButtonElement>('[data-testid="filters-grid-modal-next"]')!.click();
+  expect(pressed()).toBe(0);
+  expect(
+    document.querySelectorAll(
+      '.filters-grid-modal-carousel img:not([hidden]), .filters-grid-modal-banner-slider img:not([hidden])',
+    ),
+  ).toHaveLength(1);
+});
+
 it('strips unsafe markup and respects the independent popup overlay setting', async () => {
   const modal = createExperienceModal({ testIdPrefix: 'experience-events-grid', showModalEyebrow: true });
   await modal.open(
