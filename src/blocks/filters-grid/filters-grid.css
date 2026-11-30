@@ -7,8 +7,18 @@ main .filters-grid {
 
     position: relative;
     overflow: hidden;
-    background: var(--filters-grid-gradient), var(--filters-grid-background);
+    background-color: var(--filters-grid-background);
+    background-image: var(--filters-grid-gradient);
     color: var(--filters-grid-body);
+    transition:
+        background-color 600ms ease-in-out,
+        color 600ms ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    main .filters-grid {
+        transition: none;
+    }
 }
 
 main .filters-grid.filters-grid-theme-terracotta,

@@ -6,7 +6,12 @@ import type { ExperienceCard, ExperienceReference } from '@/types/experience.js'
 
 const ALLOWED_TAGS = new Set(['p', 'br', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'blockquote']);
 const STYLESHEET = '/styles/experience-modal.css';
+const SLIDE_DURATION = 500;
 let stylesheetPromise: Promise<void> | undefined;
+
+const canAnimate = () =>
+  typeof Element.prototype.animate === 'function' &&
+  !(typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 interface ExperienceModalOptions {
   testIdPrefix: string;
@@ -82,7 +87,13 @@ function richText(html: string): DocumentFragment {
   return fragment;
 }
 
-function slider(images: HTMLImageElement[], name: string, placeholder: string, imageTestId?: string): HTMLElement {
+function slider(
+  images: HTMLImageElement[],
+  name: string,
+  placeholder: string,
+  imageTestId?: string,
+  testIdPrefix?: string,
+): HTMLElement {
   const root = node('div', name);
   if (placeholder) root.style.backgroundImage = placeholder;
   const viewport = node('div', `${name}-viewport`);
@@ -94,7 +105,40 @@ function slider(images: HTMLImageElement[], name: string, placeholder: string, i
     viewport.append(item);
   });
   root.append(viewport);
+  const go = (index: number, direction: 1 | -1) => {
+    if (index === active) return;
+    const previous = images[active]!;
+    const next = images[index]!;
+    dots[active]?.setAttribute('aria-pressed', 'false');
+    active = index;
+    next.loading = 'eager';
+    next.hidden = false;
+    dots[active]?.setAttribute('aria-pressed', 'true');
+    if (!canAnimate()) {
+      previous.hidden = true;
+      return;
+    }
+    const timing = { duration: SLIDE_DURATION, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' };
+    next.animate([{ transform: `translateX(${100 * direction}%)` }, { transform: 'translateX(0)' }], timing);
+    previous
+      .animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-100 * direction}%)` }], timing)
+      .finished.then(
+        () => {
+          if (images[active] !== previous) previous.hidden = true;
+        },
+        () => {},
+      );
+  };
   if (images.length > 1) {
+    const arrow = (direction: 1 | -1) => {
+      const button = node('button', `arrow filters-grid-modal-arrow-${direction < 0 ? 'previous' : 'next'}`);
+      button.type = 'button';
+      button.setAttribute('aria-label', direction < 0 ? 'Previous image' : 'Next image');
+      if (testIdPrefix) button.dataset.testid = `${testIdPrefix}-modal-${direction < 0 ? 'previous' : 'next'}`;
+      button.addEventListener('click', () => go((active + direction + images.length) % images.length, direction));
+      return button;
+    };
+    root.append(arrow(-1), arrow(1));
     const pagination = node('div', 'pagination');
     pagination.setAttribute('aria-label', 'Choose image');
     images.forEach((_, index) => {
@@ -103,14 +147,7 @@ function slider(images: HTMLImageElement[], name: string, placeholder: string, i
       if (imageTestId) dot.dataset.testid = imageTestId;
       dot.setAttribute('aria-label', `Show image ${index + 1}`);
       dot.setAttribute('aria-pressed', String(index === active));
-      dot.addEventListener('click', () => {
-        images[active]!.hidden = true;
-        dots[active]!.setAttribute('aria-pressed', 'false');
-        active = index;
-        images[active]!.loading = 'eager';
-        images[active]!.hidden = false;
-        dots[active]!.setAttribute('aria-pressed', 'true');
-      });
+      dot.addEventListener('click', () => go(index, index > active ? 1 : -1));
       dots.push(dot);
       pagination.append(dot);
     });
@@ -202,19 +239,21 @@ export function createExperienceModal(options: ExperienceModalOptions) {
         typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 1199px)').matches;
       if (carouselBelowDesktop) {
         const images = [feature, ...extras].filter((item): item is HTMLImageElement => Boolean(item));
-        media.append(slider(images, 'carousel', placeholder, options.imageTestId), mediaCopy);
+        media.append(slider(images, 'carousel', placeholder, options.imageTestId, options.testIdPrefix), mediaCopy);
         content.append(media);
       } else {
         if (feature) media.append(feature);
         media.append(mediaCopy);
         const gallery = node('div', 'gallery');
         gallery.append(media);
-        if (extras.length) gallery.append(slider(extras, 'carousel', placeholder, options.imageTestId));
+        if (extras.length)
+          gallery.append(slider(extras, 'carousel', placeholder, options.imageTestId, options.testIdPrefix));
         content.append(gallery);
       }
     } else {
       const bannerImages = [feature, ...extras].filter((item): item is HTMLImageElement => Boolean(item));
-      if (bannerImages.length) media.append(slider(bannerImages, 'banner-slider', '', options.imageTestId));
+      if (bannerImages.length)
+        media.append(slider(bannerImages, 'banner-slider', '', options.imageTestId, options.testIdPrefix));
       media.append(mediaCopy);
       content.append(media);
     }
