@@ -384,12 +384,28 @@
         "valueType": "string",
         "required": true,
         "value": ""
+      },
+      {
+        "component": "boolean",
+        "name": "expandFirstItem",
+        "label": "Expand First Item",
+        "description": "Opens the first accordion item by default.",
+        "valueType": "boolean",
+        "value": true
       }
     ]
   },
   {
     "id": "accordion-item",
     "fields": [
+      {
+        "component": "text",
+        "name": "number",
+        "label": "Number",
+        "description": "Enter digits, such as 01; the block adds a period. Leave blank to show no number.",
+        "valueType": "string",
+        "value": ""
+      },
       {
         "component": "richtext",
         "name": "question",

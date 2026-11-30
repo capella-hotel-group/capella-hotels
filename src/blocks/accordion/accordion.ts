@@ -17,7 +17,7 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/** Item rows by `data-aue-model` in the editor, by cell count (question + answer) in delivery HTML. */
+/** Item rows by `data-aue-model` in the editor, by cell count (at least question + answer) in delivery HTML. */
 function findItemRows(rows: HTMLElement[]): HTMLElement[] {
   if (rows.some((row) => row.dataset.aueModel)) {
     return rows.filter((row) => row.dataset.aueModel === ITEM_MODEL);
@@ -41,11 +41,27 @@ function setOpen(item: HTMLElement, open: boolean): void {
   panel.toggleAttribute('inert', !open);
 }
 
+function hasRichText(cell?: Element): boolean {
+  return Boolean(cell?.querySelector('p, ul, ol, h1, h2, h3, h4, h5, h6'));
+}
+
 function buildItem(row: HTMLElement, instanceId: number, index: number): HTMLLIElement | null {
-  const [questionCell, answerCell] = [...row.children] as HTMLElement[];
   const isEditorItem = row.dataset.aueModel === ITEM_MODEL;
+  const [firstCell, secondCell, thirdCell] = [...row.children] as HTMLElement[];
+  const firstText = firstCell?.textContent?.trim() || '';
+  // Published pages may still use the previous question-answer-number order.
+  const isNumberFirst =
+    isEditorItem ||
+    (!hasRichText(firstCell) &&
+      (firstText
+        ? /^\d+$/.test(firstText)
+        : row.children.length > 2 && hasRichText(secondCell) && hasRichText(thirdCell)));
+  const numberCell = isNumberFirst ? firstCell : thirdCell;
+  const questionCell = isNumberFirst ? secondCell : firstCell;
+  const answerCell = isNumberFirst ? thirdCell : secondCell;
   const questionText = questionCell?.textContent?.trim() || (isEditorItem ? 'New question' : '');
   if (!questionText) return null;
+  const numberText = numberCell?.textContent?.trim() || '';
 
   const item = el('li', `${BLOCK}-item`);
   moveInstrumentation(row, item);
@@ -59,6 +75,12 @@ function buildItem(row: HTMLElement, instanceId: number, index: number): HTMLLIE
   trigger.id = triggerId;
   trigger.setAttribute('aria-controls', panelId);
   trigger.setAttribute('data-testid', `${BLOCK}-trigger`);
+
+  if (numberCell) {
+    const number = el('span', `${BLOCK}-number`, numberText ? `${numberText}.` : '');
+    transferFieldInstrumentation(numberCell, number);
+    trigger.append(number);
+  }
 
   const text = el('span', `${BLOCK}-question-text`, questionText);
   if (questionCell) transferFieldInstrumentation(questionCell, text);
@@ -85,8 +107,17 @@ export default function decorate(block: HTMLElement): void {
   const rows = [...block.children] as HTMLElement[];
   const itemRows = findItemRows(rows);
   const contentRows = rows.filter((row) => !itemRows.includes(row));
-  const [headingRow] = applyBlockIdentity(block, contentRows, { contentRows: 1, hiddenClass: `${BLOCK}-hidden` });
+  const expandFirstItemRow = contentRows.find((row) => {
+    const value = row.children[0]?.textContent?.trim().toLowerCase();
+    return row.querySelector('[data-aue-prop="expandFirstItem"]') || value === 'true' || value === 'false';
+  });
+  const [headingRow] = applyBlockIdentity(block, contentRows, {
+    contentRows: expandFirstItemRow ? 2 : 1,
+    hiddenClass: `${BLOCK}-hidden`,
+  });
   headingRow?.classList.add(`${BLOCK}-heading`);
+  expandFirstItemRow?.classList.add(`${BLOCK}-hidden`);
+  const expandFirstItem = expandFirstItemRow?.children[0]?.textContent?.trim().toLowerCase() !== 'false';
 
   const list = el('ol', `${BLOCK}-items`);
   itemRows.forEach((row, index) => {
@@ -97,7 +128,7 @@ export default function decorate(block: HTMLElement): void {
   block.append(list);
 
   const items = [...list.children] as HTMLElement[];
-  items.forEach((item, index) => setOpen(item, index === 0));
+  items.forEach((item, index) => setOpen(item, expandFirstItem && index === 0));
 
   list.addEventListener('click', (event) => {
     const trigger = (event.target as Element).closest<HTMLButtonElement>(`.${BLOCK}-trigger`);

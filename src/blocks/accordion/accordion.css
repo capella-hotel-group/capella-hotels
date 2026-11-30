@@ -41,16 +41,13 @@
     text-indent: 0;
 }
 
-/* numbering is generated, so it follows the list as items are added, removed or reordered */
 .accordion .accordion-items {
-    counter-reset: accordion-item;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
 .accordion .accordion-item {
-    counter-increment: accordion-item;
     border-block-end: var(--stroke-weight-s) solid var(--color-stroke-main-secondary);
 }
 
@@ -77,12 +74,13 @@
     transition: padding-block-end 0.3s ease;
 }
 
-.accordion .accordion-trigger::before {
-    content: counter(accordion-item, decimal-leading-zero) '.';
-
-    /* fixed number column so a wrapped question aligns with its first line */
+.accordion .accordion-number {
     flex: none;
     min-width: var(--accordion-number-width);
+}
+
+.accordion .accordion-number:empty {
+    display: none;
 }
 
 .accordion .accordion-question-text {
@@ -261,4 +259,8 @@
 
 .adobe-ue-edit .accordion .accordion-hidden {
     display: block;
+}
+
+.adobe-ue-edit .accordion .accordion-number:empty {
+    display: inline-block;
 }
