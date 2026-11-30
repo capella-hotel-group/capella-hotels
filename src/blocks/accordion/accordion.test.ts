@@ -16,12 +16,13 @@ jest.mock(
 );
 
 function buildBlock(
-  items: Array<[string, string]>,
+  items: Array<[string, string, string?]>,
   {
     editor = false,
     expandFirstItem = true,
     includeExpandFirstItem = true,
-  }: { editor?: boolean; expandFirstItem?: boolean; includeExpandFirstItem?: boolean } = {},
+    legacyOrder = false,
+  }: { editor?: boolean; expandFirstItem?: boolean; includeExpandFirstItem?: boolean; legacyOrder?: boolean } = {},
 ): HTMLElement {
   const block = document.createElement('div');
   block.className = 'accordion';
@@ -31,7 +32,15 @@ function buildBlock(
     '<div><div>faq-test</div></div>',
     '<div><div><p>Good to know</p></div></div>',
     ...(includeExpandFirstItem ? [`<div><div>${expandFirstItem}</div></div>`] : []),
-    ...items.map(([q, a]) => `<div${itemAttr}><div>${q}</div><div><p>${a}</p></div></div>`),
+    ...items.map(([first, second, third]) => {
+      if (legacyOrder || (!editor && third === undefined)) {
+        return `<div${itemAttr}><div>${first}</div><div><p>${second}</p></div>${third === undefined ? '' : `<div>${third}</div>`}</div>`;
+      }
+      const number = editor && third === undefined ? '' : first;
+      const question = editor && third === undefined ? first : second;
+      const answer = editor && third === undefined ? second : third || '';
+      return `<div${itemAttr}><div>${number}</div><div>${question}</div><div><p>${answer}</p></div></div>`;
+    }),
   ].join('');
   document.body.append(block);
   return block;
@@ -80,6 +89,39 @@ describe('accordion', () => {
     decorate(block);
 
     expect(triggers(block)[0]!.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('renders a separate item number and leaves blank or absent numbers unnumbered', () => {
+    const block = buildBlock([
+      ['07', '<p>Q1</p>', 'A1'],
+      ['', '<p>Q2</p>', 'A2'],
+      ['<p>07. Q3</p>', 'A3'],
+    ]);
+    decorate(block);
+
+    const [authored, blank, legacy] = triggers(block);
+    expect(authored!.querySelector('.accordion-number')!.textContent).toBe('07.');
+    expect(authored!.querySelector('.accordion-question-text')!.textContent).toBe('Q1');
+    expect(blank!.querySelector('.accordion-number')!.textContent).toBe('');
+    expect(legacy!.querySelector('.accordion-number')).toBeNull();
+    expect(legacy!.querySelector('.accordion-question-text')!.textContent).toBe('07. Q3');
+  });
+
+  it('keeps existing question-answer-number rows working', () => {
+    const block = buildBlock(
+      [
+        ['Q1', 'A1', '08'],
+        ['<p>2024</p>', 'A2', '09'],
+      ],
+      { legacyOrder: true },
+    );
+    decorate(block);
+
+    expect(triggers(block)[0]!.querySelector('.accordion-number')!.textContent).toBe('08.');
+    expect(triggers(block)[0]!.querySelector('.accordion-question-text')!.textContent).toBe('Q1');
+    expect(triggers(block)[1]!.querySelector('.accordion-number')!.textContent).toBe('09.');
+    expect(triggers(block)[1]!.querySelector('.accordion-question-text')!.textContent).toBe('2024');
+    expect(block.querySelector('.accordion-answer-content')!.textContent).toContain('A1');
   });
 
   it('toggles an item on click', () => {

@@ -75,6 +75,14 @@
       "id": "accordion-item",
       "fields": [
         {
+          "component": "text",
+          "name": "number",
+          "label": "Number",
+          "description": "Enter digits, such as 01; the block adds a period. Leave blank to show no number.",
+          "valueType": "string",
+          "value": ""
+        },
+        {
           "component": "richtext",
           "name": "question",
           "label": "Question",
