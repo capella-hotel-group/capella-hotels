@@ -49,13 +49,14 @@ function buildItem(row: HTMLElement, instanceId: number, index: number): HTMLLIE
   const isEditorItem = row.dataset.aueModel === ITEM_MODEL;
   const [firstCell, secondCell, thirdCell] = [...row.children] as HTMLElement[];
   const firstText = firstCell?.textContent?.trim() || '';
+  const thirdText = thirdCell?.textContent?.trim() || '';
   // Published pages may still use the previous question-answer-number order.
   const isNumberFirst =
     isEditorItem ||
-    (!hasRichText(firstCell) &&
+    (row.children.length > 2 &&
       (firstText
-        ? /^\d+$/.test(firstText)
-        : row.children.length > 2 && hasRichText(secondCell) && hasRichText(thirdCell)));
+        ? /^\d+$/.test(firstText) && !(hasRichText(firstCell) && /^\d+$/.test(thirdText))
+        : !/^\d+$/.test(thirdText)));
   const numberCell = isNumberFirst ? firstCell : thirdCell;
   const questionCell = isNumberFirst ? secondCell : firstCell;
   const answerCell = isNumberFirst ? thirdCell : secondCell;
@@ -118,6 +119,7 @@ export default function decorate(block: HTMLElement): void {
   headingRow?.classList.add(`${BLOCK}-heading`);
   expandFirstItemRow?.classList.add(`${BLOCK}-hidden`);
   const expandFirstItem = expandFirstItemRow?.children[0]?.textContent?.trim().toLowerCase() !== 'false';
+  if (expandFirstItemRow && !block.closest('.adobe-ue-edit')) expandFirstItemRow.remove();
 
   const list = el('ol', `${BLOCK}-items`);
   itemRows.forEach((row, index) => {

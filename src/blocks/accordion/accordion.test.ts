@@ -26,6 +26,8 @@ function buildBlock(
 ): HTMLElement {
   const block = document.createElement('div');
   block.className = 'accordion';
+  const container = document.createElement('div');
+  if (editor) container.className = 'adobe-ue-edit';
   const itemAttr = editor ? ' data-aue-model="accordion-item"' : '';
   block.innerHTML = [
     '<div><div>faq-anchor</div></div>',
@@ -42,7 +44,8 @@ function buildBlock(
       return `<div${itemAttr}><div>${number}</div><div>${question}</div><div><p>${answer}</p></div></div>`;
     }),
   ].join('');
-  document.body.append(block);
+  container.append(block);
+  document.body.append(container);
   return block;
 }
 
@@ -94,14 +97,17 @@ describe('accordion', () => {
   it('renders a separate item number and leaves blank or absent numbers unnumbered', () => {
     const block = buildBlock([
       ['07', '<p>Q1</p>', 'A1'],
+      ['<p>08</p>', '<p>Q2</p>', 'A2'],
       ['', '<p>Q2</p>', 'A2'],
       ['<p>07. Q3</p>', 'A3'],
     ]);
     decorate(block);
 
-    const [authored, blank, legacy] = triggers(block);
+    const [authored, richTextNumber, blank, legacy] = triggers(block);
     expect(authored!.querySelector('.accordion-number')!.textContent).toBe('07.');
     expect(authored!.querySelector('.accordion-question-text')!.textContent).toBe('Q1');
+    expect(richTextNumber!.querySelector('.accordion-number')!.textContent).toBe('08.');
+    expect(richTextNumber!.querySelector('.accordion-question-text')!.textContent).toBe('Q2');
     expect(blank!.querySelector('.accordion-number')!.textContent).toBe('');
     expect(legacy!.querySelector('.accordion-number')).toBeNull();
     expect(legacy!.querySelector('.accordion-question-text')!.textContent).toBe('07. Q3');
@@ -148,7 +154,8 @@ describe('accordion', () => {
     expect(block.id).toBe('faq-anchor');
     expect(block.dataset.testId).toBe('faq-test');
     expect(block.querySelector('.accordion-heading')!.textContent).toBe('Good to know');
-    expect(block.querySelectorAll('.accordion-hidden')).toHaveLength(3);
+    expect(block.querySelectorAll('.accordion-hidden')).toHaveLength(2);
+    expect([...block.children].some((row) => row.textContent.trim().toLowerCase() === 'true')).toBe(false);
   });
 
   it('skips empty published items but keeps an empty editor item with a placeholder', () => {
@@ -176,5 +183,12 @@ describe('accordion', () => {
 
     block.querySelectorAll('.accordion-item')[1]!.dispatchEvent(new Event('aue:ui-select', { bubbles: true }));
     expect(triggers(block)[1]!.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('keeps the expand-first setting row available in the editor', () => {
+    const block = buildBlock([['Q1', 'A1']], { editor: true });
+    decorate(block);
+
+    expect([...block.children].some((row) => row.textContent.trim().toLowerCase() === 'true')).toBe(true);
   });
 });
