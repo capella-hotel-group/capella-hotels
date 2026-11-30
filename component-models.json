@@ -962,14 +962,14 @@
       },
       {
         "component": "aem-content",
-        "name": "cta_link",
+        "name": "cta",
         "valueType": "string",
         "label": "CTA URL",
         "description": "Page the bottom link opens."
       },
       {
         "component": "text",
-        "name": "cta_text",
+        "name": "ctaText",
         "valueType": "string",
         "label": "CTA Label",
         "description": "Text of the bottom link.",
@@ -977,7 +977,7 @@
       },
       {
         "component": "boolean",
-        "name": "cta_openInNewTab",
+        "name": "ctaOpenInNewTab",
         "valueType": "boolean",
         "label": "CTA Open in new tab",
         "description": "Opens the CTA link in a new browser tab.",
