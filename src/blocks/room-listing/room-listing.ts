@@ -10,6 +10,8 @@ const DEFAULT_MORE_LABEL = 'Show more';
 const COMPARE_MAX = 3;
 const REVEAL_STAGGER_MS = 70;
 const COLUMN_OUT_MS = 320;
+const COLUMN_SLIDE_MS = 450;
+const EASE = 'cubic-bezier(0.22, 0.61, 0.36, 1)';
 const MODAL_FADE_MS = 450;
 
 type ReviewLinkType = 'floorPlan' | '360';
@@ -78,9 +80,9 @@ const ICONS = {
   prev: '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M14.0781 2.85938C11.4138 5.11652 8.9067 7.54509 6.42812 10.0022C7.7067 11.2737 8.99241 12.5451 10.3138 13.7665C11.3996 14.7737 12.9496 16.2094 14.0781 17.1451C11.9353 14.6165 7.85672 10.0022 7.85672 10.0022C7.85672 10.0022 13.0079 4.11851 14.0781 2.85938Z" fill="currentColor"/></svg>',
   next: '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M6.42871 2.85938C9.093 5.11652 11.6001 7.54509 14.0787 10.0022C12.8001 11.2737 11.5144 12.5451 10.193 13.7665C9.10728 14.7737 7.55728 16.2094 6.42871 17.1451C8.57157 14.6165 12.5001 10.0022 12.5001 10.0022C12.5001 10.0022 7.49897 4.11851 6.42871 2.85938Z" fill="currentColor"/></svg>',
   close:
-    '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg>',
+    '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6L14.485 14.485M14.485 6L6 14.485"/></svg>',
   chevron:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+    '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5"/></svg>',
 };
 
 const textOf = (element?: Element | null): string => element?.textContent?.trim() || '';
@@ -294,6 +296,16 @@ function createCarousel(images: RoomImage[], label: string): HTMLElement {
     img.decoding = 'async';
     img.width = 800;
     img.height = 600;
+    const loaded = (): void => {
+      img.classList.add('is-loaded');
+      if (index === 0) media.classList.remove('is-loading');
+    };
+    if (img.complete && img.naturalWidth) loaded();
+    else {
+      if (index === 0) media.classList.add('is-loading');
+      img.addEventListener('load', loaded, { once: true });
+      img.addEventListener('error', loaded, { once: true });
+    }
     track.append(img);
   });
   media.append(track);
@@ -388,12 +400,19 @@ interface CompareApi {
   register(input: HTMLInputElement, label: HTMLElement, roomId: string): void;
 }
 
-function createCompare(block: HTMLElement, rooms: Room[], eyebrow: string): CompareApi {
+function createCompare(
+  block: HTMLElement,
+  rooms: Room[],
+  eyebrow: string,
+  categoryLabels: Map<string, string>,
+): CompareApi {
   const byId = new Map(rooms.map((room) => [room.id, room]));
   const boxes: Array<{ input: HTMLInputElement; label: HTMLElement; roomId: string }> = [];
   let picked: string[] = [];
   let justAdded = '';
   let removing = false;
+  // column x positions taken just before a room leaves, so the rest can slide into place
+  let slideFrom: Map<string, number> | null = null;
 
   // tray
   const tray = el('aside', 'room-listing-tray');
@@ -452,57 +471,189 @@ function createCompare(block: HTMLElement, rooms: Room[], eyebrow: string): Comp
 
   block.append(tray, dialog);
 
+  // column x positions (keyed by data-col) taken before the table rebuilds, so every column
+  // that survives can slide from where it was
+  const captureColumns = (): void => {
+    if (!dialog.open || prefersReducedMotion()) return;
+    slideFrom = new Map(
+      [...table.querySelectorAll<HTMLElement>('.room-listing-compare-rooms > [data-col]')].map((column) => [
+        column.dataset.col || '',
+        column.getBoundingClientRect().left,
+      ]),
+    );
+  };
+
   const add = (roomId: string): void => {
     if (picked.includes(roomId) || picked.length >= COMPARE_MAX || !byId.has(roomId)) return;
+    captureColumns();
     picked.push(roomId);
     justAdded = roomId;
     render();
   };
 
   const remove = (roomId: string): void => {
+    captureColumns();
     const slot = slots.querySelector<HTMLElement>(`[data-room-id="${CSS.escape(roomId)}"]`);
     picked = picked.filter((id) => id !== roomId);
-    if (slot && !prefersReducedMotion()) {
+    // the tray sits behind the open dialog, so skip its exit and let the columns slide now
+    if (slot && !prefersReducedMotion() && !dialog.open) {
       slot.classList.add('is-leaving');
       window.setTimeout(render, 280);
     } else render();
   };
 
-  const createPicker = (): HTMLElement => {
+  // only one room picker is open at a time; this closes the open one
+  let closeOpenPicker: (() => void) | null = null;
+
+  // custom listbox (Figma 10414:30797 / 10414:30853): options carry a thumbnail and the
+  // room's size and view, grouped by room type
+  const createPicker = (index: number): HTMLElement => {
     const cell = el('div', 'room-listing-compare-cell room-listing-compare-empty');
     cell.setAttribute('role', 'cell');
     cell.append(el('div', 'room-listing-compare-placeholder', 'Add a room to compare'));
-    const picker = el('label', 'room-listing-compare-picker');
-    const select = el('select');
-    select.dataset.testid = 'room-listing-compare-select';
-    select.setAttribute('aria-label', 'Select a room to compare');
-    const placeholder = el('option', '', 'Select a room');
-    placeholder.value = '';
-    select.append(placeholder);
-    const groups = new Map<string, HTMLOptGroupElement>();
+
+    const picker = el('div', 'room-listing-compare-picker');
+    const listId = `${block.id || 'room-listing'}-picker-${index}`;
+    const button = el('button', 'room-listing-compare-picker-button');
+    button.type = 'button';
+    button.dataset.testid = 'room-listing-compare-select';
+    button.setAttribute('aria-haspopup', 'listbox');
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-controls', listId);
+    button.append(el('span', 'room-listing-compare-picker-label', 'Select a room'));
+    button.insertAdjacentHTML('beforeend', ICONS.chevron);
+
+    const list = el('ul', 'room-listing-compare-picker-list');
+    list.id = listId;
+    list.setAttribute('role', 'listbox');
+    list.setAttribute('aria-label', 'Select a room to compare');
+    list.tabIndex = -1;
+
+    const options: HTMLElement[] = [];
+    let lastGroup = '';
     rooms
       .filter((room) => !picked.includes(room.id))
       .forEach((room) => {
-        const groupLabel = room.categoryLabel || 'Other';
-        let group = groups.get(groupLabel);
-        if (!group) {
-          group = el('optgroup');
-          group.label = groupLabel;
-          groups.set(groupLabel, group);
-          select.append(group);
+        const group = categoryLabels.get(room.categoryId) || room.categoryLabel;
+        if (group && group !== lastGroup) {
+          const heading = el('li', 'room-listing-compare-picker-group', group);
+          heading.setAttribute('role', 'presentation');
+          list.append(heading);
+          lastGroup = group;
         }
-        const option = el('option', '', room.title);
-        option.value = room.id;
-        group.append(option);
+        const option = el('li', 'room-listing-compare-picker-option');
+        option.id = `${listId}-${room.id}`;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', 'false');
+        option.dataset.roomId = room.id;
+        option.dataset.testid = 'room-listing-compare-option';
+        if (room.images[0]) {
+          const thumb = el('img');
+          thumb.src = room.images[0].src;
+          thumb.alt = '';
+          thumb.width = 56;
+          thumb.height = 42;
+          thumb.loading = 'lazy';
+          option.append(thumb);
+        }
+        const text = el('span', 'room-listing-compare-picker-text');
+        text.append(el('span', 'room-listing-compare-picker-name', room.title));
+        const meta = [room.specs.size, room.specs.view].filter(Boolean).join(' · ');
+        if (meta) text.append(el('span', 'room-listing-compare-picker-meta', meta));
+        option.append(text);
+        options.push(option);
+        list.append(option);
       });
-    select.addEventListener('change', () => add(select.value));
-    picker.append(select);
-    picker.insertAdjacentHTML('beforeend', ICONS.chevron);
+
+    let active = -1;
+    const setActive = (next: number): void => {
+      if (!options.length) return;
+      active = (next + options.length) % options.length;
+      options.forEach((option, optionIndex) => option.classList.toggle('is-active', optionIndex === active));
+      list.setAttribute('aria-activedescendant', options[active]!.id);
+      options[active]!.scrollIntoView({ block: 'nearest' });
+    };
+    const setOpen = (open: boolean): void => {
+      picker.classList.toggle('is-open', open);
+      button.setAttribute('aria-expanded', String(open));
+      if (open) {
+        closeOpenPicker?.();
+        closeOpenPicker = () => setOpen(false);
+        setActive(0);
+        list.focus({ preventScroll: true });
+      } else if (closeOpenPicker) {
+        closeOpenPicker = null;
+      }
+    };
+    const choose = (option?: HTMLElement): void => {
+      const roomId = option?.dataset.roomId;
+      if (roomId) add(roomId);
+    };
+
+    button.addEventListener('click', () => setOpen(!picker.classList.contains('is-open')));
+    button.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      event.preventDefault();
+      setOpen(true);
+    });
+    list.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown') setActive(active + 1);
+      else if (event.key === 'ArrowUp') setActive(active - 1);
+      else if (event.key === 'Home') setActive(0);
+      else if (event.key === 'End') setActive(options.length - 1);
+      else if (event.key === 'Enter' || event.key === ' ') choose(options[active]);
+      else if (event.key === 'Escape' || event.key === 'Tab') {
+        // Escape closes the list only, not the dialog
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        setOpen(false);
+        if (event.key === 'Escape') button.focus();
+        return;
+      } else return;
+      event.preventDefault();
+    });
+    options.forEach((option, optionIndex) => {
+      option.addEventListener('mouseenter', () => setActive(optionIndex));
+      option.addEventListener('click', () => choose(option));
+    });
+
+    picker.append(button, list);
     cell.append(picker);
     return cell;
   };
 
+  // FLIP: surviving columns start where they were and glide to their new place; a freed
+  // "add a room" column slides in from the right; a newly added room uses its own entrance
+  const slideColumns = (from: Map<string, number>): void => {
+    table.querySelectorAll<HTMLElement>('.room-listing-compare-rooms > [data-col]').forEach((column) => {
+      const key = column.dataset.col || '';
+      const cells = table.querySelectorAll(`[data-col="${CSS.escape(key)}"]`);
+      const previous = from.get(key);
+      const timing = { duration: COLUMN_SLIDE_MS, easing: EASE };
+      if (previous === undefined) {
+        if (!key.startsWith('empty-')) return;
+        const offset = column.getBoundingClientRect().width;
+        cells.forEach((cell) =>
+          cell.animate(
+            [
+              { transform: `translateX(${offset}px)`, opacity: 0 },
+              { transform: 'none', opacity: 1 },
+            ],
+            timing,
+          ),
+        );
+        return;
+      }
+      const delta = previous - column.getBoundingClientRect().left;
+      if (Math.abs(delta) < 1) return;
+      cells.forEach((cell) => cell.animate([{ transform: `translateX(${delta}px)` }, { transform: 'none' }], timing));
+    });
+  };
+
   const buildTable = (): void => {
+    closeOpenPicker = null;
     const selected = picked.map((id) => byId.get(id)).filter((room): room is Room => !!room);
     const empty = COMPARE_MAX - selected.length;
     table.style.setProperty('--compare-columns', String(COMPARE_MAX));
@@ -557,7 +708,7 @@ function createCompare(block: HTMLElement, rooms: Room[], eyebrow: string): Comp
       if (room.description) column.append(el('p', 'room-listing-compare-room-description', room.description));
       roomsRow.append(column);
     });
-    for (let index = 0; index < empty; index += 1) roomsRow.append(createPicker());
+    for (let index = 0; index < empty; index += 1) roomsRow.append(createPicker(index));
 
     COMPARE_ROWS.forEach(([label, read]) => {
       const values = selected.map(read);
@@ -582,6 +733,14 @@ function createCompare(block: HTMLElement, rooms: Room[], eyebrow: string): Comp
     });
     for (let index = 0; index < empty; index += 1) actionsRow.append(cell(null));
     justAdded = '';
+    const columnKeys = [...selected.map((room) => room.id), ...Array.from({ length: empty }, (_, k) => `empty-${k}`)];
+    table.querySelectorAll('.room-listing-compare-row').forEach((tableRow) => {
+      [...tableRow.children].slice(1).forEach((element, index) => {
+        (element as HTMLElement).dataset.col = columnKeys[index] || '';
+      });
+    });
+    if (slideFrom) slideColumns(slideFrom);
+    slideFrom = null;
     // the rebuilt table drops the control that had focus, so keep focus inside the dialog
     if (dialog.open && !dialog.contains(document.activeElement)) close.focus();
   };
@@ -672,6 +831,9 @@ function createCompare(block: HTMLElement, rooms: Room[], eyebrow: string): Comp
     closeDialog();
   });
   // other page scripts may swallow Escape before the native cancel fires
+  dialog.addEventListener('click', (event) => {
+    if (!(event.target as Element).closest('.room-listing-compare-picker')) closeOpenPicker?.();
+  });
   dialog.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
@@ -741,6 +903,24 @@ function createCard(room: Room, compare: CompareApi): HTMLElement {
   return card;
 }
 
+// placeholder card with the same frame, spacing and type metrics as a real card
+function createSkeletonCard(): HTMLElement {
+  const card = el('div', 'room-listing-card room-listing-skeleton');
+  card.setAttribute('aria-hidden', 'true');
+  const bone = (modifier: string): HTMLElement => el('span', `room-listing-bone room-listing-bone-${modifier}`);
+  const media = el('div', 'room-listing-media');
+  const body = el('div', 'room-listing-card-body');
+  const intro = el('div', 'room-listing-card-intro');
+  intro.append(bone('eyebrow'), bone('title'));
+  const description = el('div', 'room-listing-skeleton-lines');
+  description.append(bone('line'), bone('line-short'));
+  const actions = el('div', 'room-listing-actions');
+  actions.append(bone('button'), bone('link'));
+  body.append(intro, description, bone('specs'), actions);
+  card.append(media, body);
+  return card;
+}
+
 function reveal(cards: HTMLElement[]): void {
   if (prefersReducedMotion() || isUniversalEditor()) return;
   cards.forEach((card) => card.classList.add('is-entering'));
@@ -769,22 +949,42 @@ async function renderListing(
   grid: HTMLElement,
   more: HTMLButtonElement,
 ): Promise<void> {
+  // skeletons hold the first page's footprint so the layout does not jump when data lands
+  const skeletons = Array.from({ length: config.pageSize }, createSkeletonCard);
+  grid.append(...skeletons);
+  grid.setAttribute('aria-busy', 'true');
+  status.classList.add('is-loading');
   status.textContent = 'Loading rooms…';
+  const finishLoading = (): void => {
+    skeletons.forEach((skeleton) => skeleton.remove());
+    filtersContainer.querySelector('.room-listing-filters-skeleton')?.remove();
+    grid.removeAttribute('aria-busy');
+    status.classList.remove('is-loading');
+  };
+
   let rooms: Room[];
+  let categories: Category[] = [];
   try {
     rooms = await loadRooms();
+    if (config.enableFilters && rooms.length) categories = await loadCategories(config.rootTag, rooms);
   } catch (error) {
     console.warn('[room-listing] Could not load rooms.', error);
+    finishLoading();
     status.textContent = 'Rooms are not available right now.';
     return;
   }
+  finishLoading();
   if (!rooms.length) {
     status.textContent = 'No rooms are available.';
     return;
   }
 
-  const categories = config.enableFilters ? await loadCategories(config.rootTag, rooms) : [];
-  const compare = createCompare(block, rooms, config.eyebrow);
+  const compare = createCompare(
+    block,
+    rooms,
+    config.eyebrow,
+    new Map(categories.map((category) => [category.id, category.label])),
+  );
   const cards = rooms.map((room) => createCard(room, compare));
   grid.append(...cards);
   status.textContent = '';
@@ -863,6 +1063,11 @@ export default function decorate(block: HTMLElement): void {
   block.dataset.testid = 'room-listing';
   const header = buildHeader(eyebrowRow, titleRow);
   const filters = el('div', 'room-listing-filters-container');
+  if (config.enableFilters) {
+    const placeholder = el('div', 'room-listing-filters-skeleton room-listing-bone');
+    placeholder.setAttribute('aria-hidden', 'true');
+    filters.append(placeholder);
+  }
   const status = el('p', 'room-listing-status');
   status.setAttribute('role', 'status');
   const grid = el('div', 'room-listing-grid');
