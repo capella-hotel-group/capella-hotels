@@ -327,6 +327,11 @@ main .filters-grid .filters-grid-card {
     position: relative;
     aspect-ratio: 160 / 195;
     overflow: hidden;
+    transition: transform 300ms cubic-bezier(0.2, 0, 0.8, 1);
+}
+
+main .filters-grid .filters-grid-card-action:is(:hover, :focus-within) .filters-grid-card {
+    transform: scale(1.05);
 }
 
 main .filters-grid .filters-grid-card img {
@@ -565,5 +570,9 @@ main .filters-grid .filters-grid-error {
 @media (prefers-reduced-motion: reduce) {
     main .filters-grid * {
         scroll-behavior: auto;
+    }
+
+    main .filters-grid .filters-grid-card {
+        transition: none;
     }
 }
