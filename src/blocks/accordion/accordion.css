@@ -226,10 +226,6 @@
         padding-inline-end: 21.3%;
     }
 
-    .accordion .accordion-item:last-child {
-        border-block-end: var(--stroke-weight-s) solid var(--color-stroke-main-secondary);
-    }
-
     .accordion .accordion-trigger {
         font-size: 28px;
         line-height: 28px;
