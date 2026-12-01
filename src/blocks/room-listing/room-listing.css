@@ -1,0 +1,1161 @@
+/* Figma: listing 10407:27214 (desktop), 10751:26359 (tablet), 10751:26515 (mobile);
+   compare tray 10414:30483; comparison overlay 10414:30533.
+   Every value bound to a Figma variable uses its token. Values the Figma file itself
+   leaves raw (no variable bound) use the token with the same value on the same scale
+   where one exists; the rest stay as numbers and are marked "Figma raw". */
+.room-listing {
+    --room-listing-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --room-listing-ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+    /* Figma raw: media-button / remove chip fill */
+    --room-listing-chip: rgb(255 255 255 / 92%);
+    --room-listing-overlay: rgb(0 0 0 / 32%);
+    /* Figma raw: compare-tray (sticky) 10414:30483 drop shadow */
+    --room-listing-shadow:
+        -24px 181px 51px 0 rgb(0 0 0 / 0%), -15px 116px 47px 0 rgb(0 0 0 / 1%), -9px 65px 39px 0 rgb(0 0 0 / 5%),
+        -4px 29px 29px 0 rgb(0 0 0 / 9%), -1px 7px 16px 0 rgb(0 0 0 / 10%);
+    --room-listing-gutter: var(--dimension-layout-module-padding-inline-s);
+    /* Figma raw: room-grid row gap 48 / 56 / 64 */
+    --room-listing-row-gap: 48px;
+
+    width: 100%;
+    max-width: calc(1280px + 2 * var(--room-listing-gutter));
+    margin-inline: auto;
+    padding: var(--dimension-layout-module-padding-block) var(--room-listing-gutter);
+    box-sizing: border-box;
+    color: var(--color-text-main-body);
+    font-family: var(--type-font-family-body);
+}
+
+.room-listing .room-listing-config {
+    display: none;
+}
+
+.room-listing button {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    white-space: normal;
+    cursor: pointer;
+}
+
+.room-listing :focus-visible {
+    outline: 2px solid var(--color-text-main-heading);
+    outline-offset: 3px;
+}
+
+/* shared type styles */
+.room-listing .room-listing-eyebrow,
+.room-listing .room-listing-filter,
+.room-listing .room-listing-card-eyebrow,
+.room-listing .room-listing-tray-eyebrow,
+.room-listing .room-listing-compare-eyebrow,
+.room-listing .room-listing-compare-close,
+.room-listing .room-listing-compare-data > .room-listing-compare-label {
+    font-family: var(--type-font-family-body);
+    font-size: var(--typography-fontsize-body-eyebrow);
+    font-weight: var(--type-font-weight-body-reg);
+    line-height: var(--typography-line-height-body-eyebrow);
+    letter-spacing: var(--typography-letter-spacing-body-eyebrow);
+    text-transform: uppercase;
+}
+
+.room-listing .room-listing-card-title,
+.room-listing .room-listing-compare-room-title {
+    margin: 0;
+    font-family: var(--type-font-family-subtitle);
+    font-size: var(--typography-fontsize-heading-subtitle);
+    font-weight: var(--type-font-weight-subtitle);
+    line-height: var(--typography-line-height-heading-subtitle);
+    text-transform: uppercase;
+}
+
+.room-listing .room-listing-card-description,
+.room-listing .room-listing-spec,
+.room-listing .room-listing-tray-name,
+.room-listing .room-listing-compare-room-description,
+.room-listing .room-listing-compare-data > .room-listing-compare-cell {
+    font-size: var(--typography-fontsize-body-m);
+    font-weight: var(--type-font-weight-body-reg);
+    line-height: var(--typography-line-height-body-md);
+}
+
+.room-listing .room-listing-compare-toggle,
+.room-listing .room-listing-tray-count,
+.room-listing .room-listing-tray-hint,
+.room-listing .room-listing-compare-rooms > .room-listing-compare-label {
+    font-size: var(--typography-fontsize-body-s);
+    line-height: var(--typography-line-height-body-sm);
+}
+
+/* Figma trims these text boxes to cap height */
+.room-listing .room-listing-filter,
+.room-listing .room-listing-card-eyebrow,
+.room-listing .room-listing-card-description,
+.room-listing .room-listing-spec span,
+.room-listing .room-listing-compare-toggle span,
+.room-listing .room-listing-tray-name,
+.room-listing .room-listing-compare-eyebrow,
+.room-listing .room-listing-compare-close,
+.room-listing .room-listing-compare-rooms > .room-listing-compare-label,
+.room-listing .room-listing-compare-room-description,
+.room-listing .room-listing-compare-placeholder {
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+}
+
+/* ---------- header ---------- */
+
+.room-listing .room-listing-header {
+    display: grid;
+    gap: var(--dimension-spacing-eyebrow-to-title);
+    color: var(--color-text-main-heading);
+}
+
+.room-listing .room-listing-header > div {
+    display: contents;
+}
+
+.room-listing .room-listing-eyebrow {
+    margin: 0;
+    padding-inline-start: var(--dimension-spacing-general-2xl);
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+}
+
+.room-listing .room-listing-title {
+    margin: 0;
+    font-family: var(--type-font-family-heading);
+    font-size: var(--typography-fontsize-heading-h1);
+    font-weight: var(--type-font-weight-heading);
+    line-height: var(--typography-line-height-heading-h1);
+    text-transform: uppercase;
+}
+
+.room-listing .room-listing-eyebrow > *,
+.room-listing .room-listing-title > * {
+    margin: 0;
+    font: inherit;
+    color: inherit;
+}
+
+/* same stagger as offers-carousel: soft breaks are split into lines, every even line is indented */
+.room-listing .room-listing-title > :nth-child(even) {
+    padding-inline-start: var(--dimension-spacing-general-2xl);
+}
+
+.room-listing .room-listing-title-line {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 2px;
+}
+
+.room-listing .room-listing-title-line-inner {
+    display: block;
+}
+
+.room-listing .is-animated .room-listing-eyebrow,
+.room-listing .is-animated .room-listing-title-line-inner {
+    opacity: 0;
+    transform: translateY(105%);
+}
+
+.room-listing .is-animated.is-in .room-listing-eyebrow,
+.room-listing .is-animated.is-in .room-listing-title-line-inner {
+    opacity: 1;
+    transform: none;
+    transition:
+        transform 1.3s var(--room-listing-ease-settle),
+        opacity 1s var(--room-listing-ease-settle);
+}
+
+.room-listing .is-animated.is-in .room-listing-title-line-inner {
+    transition-delay: calc(var(--line-index, 1) * 0.12s);
+}
+
+/* ---------- filters ---------- */
+
+.room-listing .room-listing-filters-container {
+    margin-block-start: var(--dimension-spacing-heading-to-content);
+}
+
+.room-listing .room-listing-filters-container:empty {
+    display: none;
+}
+
+.room-listing .room-listing-filters {
+    display: flex;
+    align-items: center;
+    gap: var(--dimension-spacing-general-s) var(--dimension-layout-carousel-item-gap-l);
+    margin-inline-end: calc(-1 * var(--room-listing-gutter));
+    padding-inline-end: var(--room-listing-gutter);
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+}
+
+.room-listing .room-listing-filters::-webkit-scrollbar {
+    display: none;
+}
+
+.room-listing .room-listing-filter {
+    flex: 0 0 auto;
+    color: var(--color-text-action-inactive);
+    /* Figma keeps "All" in title case; tag titles arrive uppercase from AEM */
+    text-transform: none;
+    white-space: nowrap;
+    transition: color 0.3s var(--room-listing-ease);
+}
+
+.room-listing .room-listing-filter:hover,
+.room-listing .room-listing-filter[aria-pressed='true'] {
+    color: var(--color-text-action-default);
+}
+
+.room-listing .room-listing-filter-separator {
+    flex: 0 0 var(--stroke-weight-s);
+    /* Figma raw: menu divider line length */
+    height: 11px;
+    background: var(--color-stroke-action-default);
+}
+
+/* ---------- grid ---------- */
+
+.room-listing .room-listing-status {
+    margin: var(--dimension-spacing-heading-to-content) 0 0;
+    font-size: var(--typography-fontsize-body-m);
+    line-height: var(--typography-line-height-body-md);
+}
+
+.room-listing .room-listing-status:empty {
+    display: none;
+}
+
+.room-listing .room-listing-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--room-listing-row-gap) var(--dimension-layout-module-gutter-l);
+    margin-top: var(--dimension-spacing-heading-to-content);
+}
+
+.room-listing .room-listing-card {
+    display: grid;
+    gap: var(--dimension-spacing-general-xl);
+    align-content: start;
+    min-width: 0;
+    transition:
+        opacity 0.45s var(--room-listing-ease),
+        transform 0.55s var(--room-listing-ease);
+}
+
+.room-listing .room-listing-card[hidden] {
+    display: none;
+}
+
+.room-listing .room-listing-card.is-entering {
+    opacity: 0;
+    transform: translateY(16px);
+}
+
+/* ---------- media carousel ---------- */
+
+.room-listing .room-listing-media {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: var(--color-surface-general-light);
+}
+
+.room-listing .room-listing-media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--room-listing-overlay);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.room-listing .room-listing-track {
+    display: flex;
+    height: 100%;
+    transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.room-listing .room-listing-track img {
+    display: block;
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.room-listing .room-listing-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 40px;
+    color: var(--color-icon-on-action-default);
+    opacity: 0;
+    transform: translateY(-50%);
+    transition: opacity 0.3s ease;
+}
+
+.room-listing .room-listing-arrow svg {
+    width: 20px;
+    height: 20px;
+}
+
+.room-listing .room-listing-arrow-prev {
+    left: 0;
+}
+
+.room-listing .room-listing-arrow-next {
+    right: 0;
+}
+
+.room-listing .room-listing-arrow:focus-visible {
+    outline-color: var(--color-text-main-inverse-body);
+}
+
+.room-listing .room-listing-counter {
+    position: absolute;
+    bottom: var(--dimension-spacing-general-l);
+    left: 50%;
+    z-index: 2;
+    color: var(--color-text-main-inverse-body);
+    font-size: var(--typography-fontsize-body-eyebrow);
+    line-height: var(--typography-line-height-body-eyebrow);
+    letter-spacing: var(--typography-letter-spacing-body-eyebrow);
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    transform: translateX(-50%);
+    transition: opacity 0.3s ease;
+}
+
+.room-listing .room-listing-media[role='region']:hover::after,
+.room-listing .room-listing-media[role='region']:focus-within::after,
+.room-listing .room-listing-media:hover .room-listing-arrow,
+.room-listing .room-listing-media:focus-within .room-listing-arrow,
+.room-listing .room-listing-media:hover .room-listing-counter,
+.room-listing .room-listing-media:focus-within .room-listing-counter {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .room-listing .room-listing-arrow,
+    .room-listing .room-listing-counter {
+        opacity: 1;
+    }
+}
+
+/* review links: icon chip, the label slides out on hover */
+.room-listing .room-listing-review-links {
+    position: absolute;
+    /* Figma raw: media-button inset 20 / 18 */
+    right: 20px;
+    bottom: 18px;
+    z-index: 3;
+    display: flex;
+    gap: var(--dimension-spacing-general-xs);
+}
+
+.room-listing .room-listing-review-link,
+.room-listing .room-listing-compare-remove {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    background: var(--room-listing-chip);
+    color: var(--color-text-main-body);
+    font-size: var(--typography-fontsize-body-eyebrow);
+    line-height: var(--typography-line-height-body-eyebrow);
+    letter-spacing: var(--typography-letter-spacing-body-eyebrow);
+    text-decoration: none;
+    text-transform: uppercase;
+}
+
+/* Figma raw: media-button padding 10 / 16, gap 8 */
+.room-listing .room-listing-review-link {
+    padding: 10px 16px;
+}
+
+.room-listing .room-listing-review-link svg {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    color: var(--color-icon-main-primary);
+    stroke-width: var(--icon-stroke-24);
+}
+
+.room-listing .room-listing-review-label,
+.room-listing .room-listing-compare-remove-label {
+    max-width: 0;
+    margin-inline-start: 0;
+    padding-top: 2px;
+    white-space: nowrap;
+    opacity: 0;
+    transition:
+        max-width 0.35s ease,
+        opacity 0.25s ease,
+        margin 0.35s ease;
+}
+
+.room-listing .room-listing-review-link:hover .room-listing-review-label,
+.room-listing .room-listing-review-link:focus-visible .room-listing-review-label {
+    max-width: 160px;
+    margin-inline-start: 8px;
+    opacity: 1;
+}
+
+/* ---------- card body ---------- */
+
+.room-listing .room-listing-card-body {
+    display: grid;
+    gap: var(--dimension-spacing-title-to-content);
+}
+
+.room-listing .room-listing-card-intro {
+    display: grid;
+    gap: var(--dimension-spacing-eyebrow-to-title);
+}
+
+.room-listing .room-listing-card-intro > p {
+    margin: 0;
+}
+
+.room-listing .room-listing-card-description {
+    margin: 0;
+    color: var(--color-text-main-body);
+}
+
+/* mobile: a 2x2 grid with size and view on top, guests and compare below */
+.room-listing .room-listing-specs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    /* Figma raw: mobile spec grid gap */
+    gap: 16px 40px;
+}
+
+.room-listing .room-listing-spec-row {
+    display: contents;
+}
+
+.room-listing .room-listing-spec {
+    display: flex;
+    align-items: center;
+    gap: var(--dimension-spacing-general-xs);
+    min-width: 0;
+    margin: 0;
+    color: var(--color-text-main-information);
+}
+
+.room-listing .room-listing-spec svg {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    color: var(--color-icon-main-information);
+}
+
+.room-listing .room-listing-spec-size {
+    order: 1;
+}
+
+.room-listing .room-listing-spec-view {
+    order: 2;
+}
+
+.room-listing .room-listing-spec-guests {
+    order: 3;
+}
+
+.room-listing .room-listing-compare-toggle {
+    order: 4;
+    display: flex;
+    align-items: center;
+    /* Figma raw: selection-field gap */
+    gap: 12px;
+    color: var(--color-text-main-body);
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.3s var(--room-listing-ease);
+}
+
+.room-listing .room-listing-compare-toggle input {
+    display: grid;
+    place-items: center;
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border: var(--stroke-weight-m) solid var(--color-stroke-main-primary);
+    border-radius: var(--corner-radius-none);
+    background: var(--color-surface-primary-default);
+    appearance: none;
+    cursor: pointer;
+    transition:
+        background 0.2s,
+        border-color 0.2s;
+}
+
+.room-listing .room-listing-compare-toggle input:checked {
+    border-color: var(--color-surface-action-default);
+    background: var(--color-surface-action-default);
+}
+
+.room-listing .room-listing-compare-toggle input:checked::after {
+    content: '';
+    width: 4px;
+    height: 8px;
+    border: solid var(--color-icon-on-action-default);
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-1px) rotate(45deg);
+}
+
+.room-listing .room-listing-compare-toggle.is-full {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.room-listing .room-listing-compare-toggle.is-full input {
+    cursor: not-allowed;
+}
+
+/* ---------- buttons ---------- */
+
+/* Figma: the text stack carries a 12px bottom pad on top of the 24px stack-to-CTA gap */
+.room-listing .room-listing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--dimension-spacing-general-xl) var(--dimension-spacing-general-3xl);
+    margin-top: calc(
+        var(--dimension-spacing-general-xl) + var(--dimension-spacing-general-s) -
+            var(--dimension-spacing-title-to-content)
+    );
+}
+
+/* Figma raw: button height 40 (padding-block is bound but never shows at that height);
+   the label is cap-trimmed like the Figma text so it sits optically centred */
+.room-listing .room-listing-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--component-button-gap);
+    height: 40px;
+    padding-inline: var(--component-button-padding-inline);
+    border: var(--stroke-weight-s) solid var(--color-stroke-action-default);
+    border-radius: var(--component-button-corner-standard);
+    box-sizing: border-box;
+    color: var(--color-text-action-default);
+    font-family: var(--type-font-family-cta);
+    font-size: var(--typography-fontsize-body-m);
+    font-weight: var(--type-font-weight-body-light);
+    line-height: var(--typography-line-height-body-md);
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition:
+        background 0.2s,
+        color 0.2s,
+        opacity 0.2s;
+}
+
+.room-listing .room-listing-button:hover,
+.room-listing .room-listing-button-solid {
+    background: var(--color-surface-action-default);
+    color: var(--color-text-on-action-default);
+}
+
+.room-listing .room-listing-button-solid:hover {
+    background: var(--color-text-action-hover);
+}
+
+.room-listing .room-listing-button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.room-listing .room-listing-button-solid:disabled:hover {
+    background: var(--color-surface-action-default);
+}
+
+.room-listing .room-listing-link {
+    color: var(--color-text-action-default);
+    font-family: var(--type-font-family-cta);
+    font-size: var(--typography-fontsize-body-m);
+    font-weight: var(--type-font-weight-text-link);
+    line-height: var(--typography-line-height-body-md);
+    text-decoration: underline;
+    /* Figma raw: link underline thickness */
+    text-decoration-thickness: 7%;
+    text-underline-offset: 5px;
+    text-transform: uppercase;
+}
+
+.room-listing .room-listing-more {
+    display: block;
+    /* Figma raw: show more button height */
+    min-height: 40px;
+    margin: var(--dimension-spacing-heading-to-content) auto 0;
+}
+
+.room-listing .room-listing-more[hidden] {
+    display: none;
+}
+
+/* ---------- compare tray ---------- */
+
+.room-listing .room-listing-tray {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right, 0px));
+    bottom: max(16px, env(safe-area-inset-bottom, 0px));
+    left: max(16px, env(safe-area-inset-left, 0px));
+    z-index: 40;
+    display: grid;
+    gap: var(--dimension-spacing-general-l);
+    padding: var(--dimension-layout-card-padding-block);
+    border: var(--stroke-weight-s) solid var(--color-stroke-main-secondary);
+    /* Figma raw: tray radius */
+    border-radius: 4px;
+    background: var(--color-surface-general-light);
+    box-shadow: var(--room-listing-shadow);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(24px);
+    transition:
+        transform 0.5s var(--room-listing-ease),
+        opacity 0.4s var(--room-listing-ease),
+        visibility 0s linear 0.5s;
+}
+
+.room-listing .room-listing-tray.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+        transform 0.5s var(--room-listing-ease),
+        opacity 0.4s var(--room-listing-ease),
+        visibility 0s;
+}
+
+.room-listing .room-listing-tray-head {
+    display: flex;
+    align-items: center;
+    /* Figma raw: tray header gap */
+    gap: 20px;
+    width: 100%;
+    text-align: start;
+}
+
+.room-listing .room-listing-tray-title {
+    display: grid;
+    flex: 1;
+    /* Figma raw: tray label gap */
+    gap: 6px;
+}
+
+.room-listing .room-listing-tray-eyebrow {
+    color: var(--color-text-main-heading);
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+}
+
+.room-listing .room-listing-tray-count {
+    color: var(--color-text-main-information);
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+}
+
+.room-listing .room-listing-tray-head svg {
+    width: 24px;
+    height: 24px;
+    color: var(--color-icon-main-primary);
+    transition: transform 0.45s var(--room-listing-ease);
+}
+
+.room-listing .room-listing-tray.is-minimised .room-listing-tray-head svg {
+    transform: rotate(180deg);
+}
+
+.room-listing .room-listing-tray-slots {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+        grid-template-rows 0.45s var(--room-listing-ease),
+        opacity 0.3s var(--room-listing-ease),
+        margin 0.45s var(--room-listing-ease);
+}
+
+.room-listing .room-listing-tray.is-minimised .room-listing-tray-slots {
+    grid-template-rows: 0fr;
+    margin-bottom: calc(-1 * var(--dimension-spacing-general-l));
+    opacity: 0;
+    visibility: hidden;
+}
+
+.room-listing .room-listing-tray-list {
+    display: grid;
+    /* Figma raw: selected-rooms gap */
+    gap: 16px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+}
+
+.room-listing .room-listing-tray-slot {
+    display: flex;
+    align-items: center;
+    /* Figma raw: slot gap, padding and fill */
+    gap: 12px;
+    padding: 8px 12px 8px 8px;
+    border: var(--stroke-weight-s) solid var(--color-stroke-main-secondary);
+    background: #fff;
+    animation: room-listing-slot-in 0.45s var(--room-listing-ease);
+}
+
+.room-listing .room-listing-tray-slot.is-leaving {
+    animation: room-listing-slot-out 0.3s var(--room-listing-ease) forwards;
+}
+
+.room-listing .room-listing-tray-slot img {
+    flex: 0 0 64px;
+    width: 64px;
+    height: 48px;
+    object-fit: cover;
+}
+
+.room-listing .room-listing-tray-name {
+    flex: 1;
+    min-width: 0;
+    color: var(--color-text-main-heading);
+}
+
+.room-listing .room-listing-tray-remove {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    color: var(--color-icon-main-primary);
+}
+
+.room-listing .room-listing-tray-remove svg {
+    width: 16px;
+    height: 16px;
+}
+
+.room-listing .room-listing-tray-hint {
+    margin: calc(-1 * var(--dimension-spacing-general-xs)) 0 0;
+    color: var(--color-text-main-information);
+}
+
+.room-listing .room-listing-tray-hint[hidden] {
+    display: none;
+}
+
+.room-listing .room-listing-tray-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dimension-spacing-general-xl);
+}
+
+.room-listing .room-listing-tray-actions .room-listing-button {
+    min-width: 161px;
+}
+
+@keyframes room-listing-slot-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+@keyframes room-listing-slot-out {
+    to {
+        opacity: 0;
+        transform: translateX(16px);
+    }
+}
+
+/* ---------- comparison dialog ---------- */
+
+html.room-listing-locked {
+    overflow: hidden;
+}
+
+.room-listing .room-listing-compare {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--color-surface-page);
+    color: var(--color-text-main-body);
+    opacity: 0;
+    transition: opacity 0.45s var(--room-listing-ease);
+}
+
+.room-listing .room-listing-compare::backdrop {
+    background: transparent;
+}
+
+.room-listing .room-listing-compare.is-open {
+    opacity: 1;
+}
+
+/* Figma raw: overlay frame gap 40, padding 48 / 80 / 96 (desktop) */
+.room-listing .room-listing-compare-inner {
+    display: grid;
+    gap: 40px;
+    max-width: calc(1280px + 2 * var(--room-listing-gutter));
+    margin: 0 auto;
+    padding: max(var(--dimension-layout-module-padding-block-s), env(safe-area-inset-top, 0px))
+        var(--room-listing-gutter) 96px;
+    box-sizing: border-box;
+    transform: translateY(24px);
+    transition: transform 0.6s var(--room-listing-ease);
+}
+
+.room-listing .room-listing-compare.is-open .room-listing-compare-inner {
+    transform: none;
+}
+
+.room-listing .room-listing-compare-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dimension-spacing-general-xl);
+}
+
+.room-listing .room-listing-compare-heading {
+    display: grid;
+    /* Figma raw: title gap */
+    gap: 12px;
+}
+
+.room-listing .room-listing-compare-eyebrow {
+    margin: 0;
+    color: var(--color-text-main-information);
+}
+
+.room-listing .room-listing-compare-title {
+    margin: 0;
+    color: var(--color-text-main-heading);
+    font-family: var(--type-font-family-heading);
+    font-size: var(--typography-fontsize-heading-h3);
+    font-weight: var(--type-font-weight-heading);
+    line-height: var(--typography-line-height-heading-h3);
+    text-transform: uppercase;
+}
+
+.room-listing .room-listing-compare-close {
+    display: flex;
+    align-items: center;
+    /* Figma raw: close gap */
+    gap: 8px;
+    color: var(--color-text-main-heading);
+}
+
+.room-listing .room-listing-compare-close svg {
+    /* Figma raw: 20px icon in a 24px box */
+    width: 20px;
+    height: 20px;
+    padding: 2px;
+    color: var(--color-icon-main-primary);
+}
+
+.room-listing .room-listing-compare-scroll {
+    margin-inline: -4px;
+    padding-inline: 4px;
+    overflow-x: auto;
+}
+
+.room-listing .room-listing-compare-table {
+    --compare-label: 120px;
+    /* Figma raw: label column and column gap (desktop 200 / 24) */
+    --compare-gap: 16px;
+
+    display: grid;
+    grid-template-columns: var(--compare-label) repeat(var(--compare-columns, 3), minmax(236px, 1fr));
+    min-width: calc(var(--compare-label) + var(--compare-columns, 3) * 236px);
+}
+
+.room-listing .room-listing-compare-row {
+    display: contents;
+}
+
+.room-listing .room-listing-compare-cell {
+    min-width: 0;
+}
+
+/* every room column carries the gap on its leading edge so all columns stay equal */
+.room-listing .room-listing-compare-row > .room-listing-compare-cell:not(:first-child) {
+    padding-inline-start: var(--compare-gap);
+}
+
+.room-listing .room-listing-compare-rooms > .room-listing-compare-cell {
+    /* Figma raw */
+    padding-bottom: 32px;
+}
+
+.room-listing .room-listing-compare-rooms > .room-listing-compare-label {
+    color: var(--color-text-main-information);
+}
+
+.room-listing .room-listing-compare-room {
+    display: grid;
+    /* Figma raw */
+    gap: 16px;
+    align-content: start;
+}
+
+.room-listing .room-listing-compare-room .room-listing-counter {
+    bottom: 14px;
+}
+
+/* Figma raw: remove chip 10414:30548, padding 6/10, gap 6, inset 12, icon 16 */
+.room-listing .room-listing-compare-remove {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 3;
+    padding: 6px 10px;
+}
+
+.room-listing .room-listing-compare-remove svg {
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.room-listing .room-listing-compare-remove:hover .room-listing-compare-remove-label,
+.room-listing .room-listing-compare-remove:focus-visible .room-listing-compare-remove-label {
+    max-width: 100px;
+    margin-inline-start: 6px;
+    opacity: 1;
+}
+
+.room-listing .room-listing-compare-room-title {
+    color: var(--color-text-main-heading);
+}
+
+.room-listing .room-listing-compare-room-description {
+    margin: 0;
+}
+
+.room-listing .room-listing-compare-empty {
+    display: grid;
+    /* Figma raw */
+    gap: 16px;
+    align-content: start;
+}
+
+.room-listing .room-listing-compare-placeholder {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    padding: 16px;
+    /* Figma raw: empty column frame 10414:30678 */
+    border: 1px dashed #b8b8b7;
+    background: #f9f6f6;
+    color: #6e6e6c;
+    font-size: var(--typography-fontsize-body-m);
+    line-height: var(--typography-line-height-body-md);
+    text-align: center;
+}
+
+.room-listing .room-listing-compare-picker {
+    position: relative;
+    display: block;
+}
+
+.room-listing .room-listing-compare-picker select {
+    width: 100%;
+    /* Figma raw: picker 10414:30689 */
+    padding: 10px 28px 10px 0;
+    border: 0;
+    border-bottom: 1px solid #1b364b;
+    border-radius: 0;
+    background: transparent;
+    color: #1b364b;
+    font: inherit;
+    font-size: var(--typography-fontsize-body-m);
+    line-height: var(--typography-line-height-body-md);
+    appearance: none;
+    cursor: pointer;
+}
+
+.room-listing .room-listing-compare-picker svg {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 20px;
+    height: 20px;
+    color: #1b364b;
+    pointer-events: none;
+    transform: translateY(-50%);
+}
+
+/* Figma raw: data rows pad 18 around cap-trimmed text, with a top rule */
+.room-listing .room-listing-compare-data > .room-listing-compare-cell {
+    padding-block: 18px;
+    border-top: var(--stroke-weight-s) solid var(--color-stroke-main-secondary);
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+    transition: background 0.4s var(--room-listing-ease);
+}
+
+.room-listing .room-listing-compare-data > .room-listing-compare-label {
+    /* Figma raw */
+    padding-inline-start: 16px;
+    color: var(--color-text-main-information);
+}
+
+.room-listing .room-listing-compare-data.is-different > .room-listing-compare-cell {
+    background: var(--color-surface-general-subtle);
+}
+
+.room-listing .room-listing-compare-actions > .room-listing-compare-cell {
+    /* Figma raw */
+    padding-top: 32px;
+    border-top: var(--stroke-weight-s) solid var(--color-stroke-main-secondary);
+}
+
+.room-listing .room-listing-compare-actions .room-listing-actions {
+    flex-direction: column;
+    align-items: flex-start;
+    margin: 0;
+}
+
+.room-listing .room-listing-compare-cell.is-entering {
+    animation: room-listing-column-in 0.5s var(--room-listing-ease);
+}
+
+.room-listing .room-listing-compare-cell.is-leaving {
+    animation: room-listing-column-out 0.35s var(--room-listing-ease) forwards;
+}
+
+@keyframes room-listing-column-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+@keyframes room-listing-column-out {
+    to {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+/* ---------- tablet ---------- */
+
+@media (width >= 768px) {
+    .room-listing {
+        --room-listing-row-gap: 56px;
+    }
+
+    .room-listing .room-listing-filters {
+        flex-wrap: wrap;
+        margin-inline-end: 0;
+        padding-inline-end: 0;
+        overflow: visible;
+    }
+
+    .room-listing .room-listing-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* tablet stacks the specs; the compare toggle sits at the bottom right */
+    .room-listing .room-listing-specs {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        /* Figma raw: tablet specs gap 12, spec rows 8 */
+        gap: 12px;
+    }
+
+    .room-listing .room-listing-spec-row {
+        display: grid;
+        gap: 8px;
+    }
+
+    .room-listing .room-listing-spec-guests {
+        order: 2;
+    }
+
+    .room-listing .room-listing-spec-view {
+        order: 3;
+    }
+
+    .room-listing .room-listing-tray {
+        left: auto;
+        width: 340px;
+    }
+
+    .room-listing .room-listing-compare-table {
+        --compare-label: 160px;
+        --compare-gap: 24px;
+    }
+}
+
+/* ---------- desktop ---------- */
+
+@media (width >= 1200px) {
+    .room-listing {
+        --room-listing-row-gap: 64px;
+    }
+
+    /* desktop lines the specs up in one row, the compare toggle is pushed to the end */
+    .room-listing .room-listing-specs {
+        align-items: center;
+        gap: var(--dimension-spacing-general-m) var(--dimension-spacing-general-2xl);
+    }
+
+    .room-listing .room-listing-spec-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--dimension-spacing-general-m) var(--dimension-spacing-general-3xl);
+    }
+
+    .room-listing .room-listing-tray {
+        right: max(30px, env(safe-area-inset-right, 0px));
+        bottom: max(30px, env(safe-area-inset-bottom, 0px));
+    }
+
+    .room-listing .room-listing-compare-inner {
+        padding: max(48px, env(safe-area-inset-top, 0px)) 80px 96px;
+    }
+
+    .room-listing .room-listing-compare-table {
+        --compare-label: 200px;
+
+        min-width: 0;
+        grid-template-columns: var(--compare-label) repeat(var(--compare-columns, 3), minmax(0, 1fr));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .room-listing *,
+    .room-listing .room-listing-compare {
+        animation: none !important;
+        transition: none !important;
+    }
+}

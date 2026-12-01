@@ -3705,6 +3705,78 @@
     ]
   },
   {
+    "id": "room-listing",
+    "fields": [
+      {
+        "component": "text",
+        "name": "id",
+        "valueType": "string",
+        "label": "Block ID",
+        "description": "Sets the id attribute on the block, usable as an anchor target.",
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "dataTestId",
+        "valueType": "string",
+        "label": "Data Test ID",
+        "description": "Adds a data-test-id attribute for QA automation. Leave empty to omit it.",
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "eyebrow",
+        "label": "Eyebrow",
+        "valueType": "string",
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "title",
+        "label": "Title",
+        "description": "Each line (paragraph or soft break) renders on its own row; every second row is indented.",
+        "valueType": "string",
+        "value": ""
+      },
+      {
+        "component": "boolean",
+        "name": "enableCategoryFilters",
+        "label": "Enable Category Filters",
+        "description": "Show the room type selection bar above the rooms.",
+        "valueType": "boolean",
+        "value": true
+      },
+      {
+        "component": "aem-tag",
+        "name": "categoryRootTag",
+        "label": "Room Type Root Tag",
+        "description": "Direct child tags define the room type selection bar.",
+        "valueType": "string",
+        "multi": false,
+        "value": "/content/cq:tags/capella-hotels/accomodation"
+      },
+      {
+        "component": "number",
+        "name": "itemsPerPage",
+        "label": "Items Per Page",
+        "description": "Initial room count and number revealed on each Show More click.",
+        "valueType": "number",
+        "value": 6,
+        "validation": {
+          "numberMin": 1
+        }
+      },
+      {
+        "component": "text",
+        "name": "loadMoreLabel",
+        "label": "Show More Label",
+        "description": "Defaults to \"Show more\" when empty.",
+        "valueType": "string",
+        "value": ""
+      }
+    ]
+  },
+  {
     "id": "rte",
     "fields": [
       {
