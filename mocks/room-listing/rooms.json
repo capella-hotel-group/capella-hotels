@@ -1,0 +1,714 @@
+{
+  "items": [
+    {
+      "id": "premier-garden-room",
+      "category": {
+        "id": "capella-hotels:accomodation/rooms",
+        "label": "Room"
+      },
+      "title": "Premier Garden Room",
+      "description": "Cool, elegant interiors in the Main Building, with a private balcony overlooking our landscaped gardens.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c1-0.jpg",
+          "alt": "Premier Garden Room, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c1-1.jpg",
+          "alt": "Premier Garden Room, photo 2"
+        },
+        {
+          "src": "/mocks/room-listing/images/c3-0.jpg",
+          "alt": "Premier Garden Room, photo 3"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "floorPlan",
+          "url": "https://example.com/capella-singapore/premier-garden-room/floor-plan"
+        }
+      ],
+      "specs": {
+        "size": "77 m² (829 sq ft)",
+        "guests": "2 adults, 1 child",
+        "view": "Garden",
+        "bed": "King-size or twin",
+        "livingSpace": "Bedroom only",
+        "highlights": "Balcony · Walk-in wardrobe"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=premier-garden-room",
+      "detailUrl": "/singapore/en/accommodations/premier-garden-room"
+    },
+    {
+      "id": "premier-seaview-room",
+      "category": {
+        "id": "capella-hotels:accomodation/rooms",
+        "label": "Room"
+      },
+      "title": "Premier Seaview Room",
+      "description": "Warm natural materials and soft finishes, with a private balcony looking out across the South China Sea.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c2-0.jpg",
+          "alt": "Premier Seaview Room, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c2-1.jpg",
+          "alt": "Premier Seaview Room, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "floorPlan",
+          "url": "https://example.com/capella-singapore/premier-seaview-room/floor-plan"
+        }
+      ],
+      "specs": {
+        "size": "77 m² (829 sq ft)",
+        "guests": "2 adults, 1 child",
+        "view": "Sea",
+        "bed": "King-size",
+        "livingSpace": "Bedroom only",
+        "highlights": "Balcony · Walk-in wardrobe"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=premier-seaview-room",
+      "detailUrl": "/singapore/en/accommodations/premier-seaview-room"
+    },
+    {
+      "id": "constellation-room",
+      "category": {
+        "id": "capella-hotels:accomodation/rooms",
+        "label": "Room"
+      },
+      "title": "Constellation Room",
+      "description": "One of only four rooms with a private balcony Jacuzzi, looking out to the sea or the landscaped gardens.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c3-5.jpg",
+          "alt": "Constellation Room, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c3-0.jpg",
+          "alt": "Constellation Room, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "floorPlan",
+          "url": "https://example.com/capella-singapore/constellation-room/floor-plan"
+        }
+      ],
+      "specs": {
+        "size": "109 m² (1,173 sq ft)",
+        "guests": "2 adults, 1 child",
+        "view": "Sea or garden",
+        "bed": "King-size",
+        "livingSpace": "Bedroom only",
+        "highlights": "Balcony with Jacuzzi · Walk-in wardrobe"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=constellation-room",
+      "detailUrl": "/singapore/en/accommodations/constellation-room"
+    },
+    {
+      "id": "deluxe-garden-room",
+      "category": {
+        "id": "capella-hotels:accomodation/rooms",
+        "label": "Room"
+      },
+      "title": "Deluxe Garden Room",
+      "description": "Quiet interiors in soft neutrals, opening onto a terrace shaded by mature trees.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c1-1.jpg",
+          "alt": "Deluxe Garden Room, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c1-0.jpg",
+          "alt": "Deluxe Garden Room, photo 2"
+        }
+      ],
+      "reviewLinks": [],
+      "specs": {
+        "size": "65 m² (700 sq ft)",
+        "guests": "2 adults",
+        "view": "Garden",
+        "bed": "King-size or twin",
+        "livingSpace": "Bedroom only",
+        "highlights": "Terrace · Rain shower"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=deluxe-garden-room",
+      "detailUrl": "/singapore/en/accommodations/deluxe-garden-room"
+    },
+    {
+      "id": "deluxe-seaview-room",
+      "category": {
+        "id": "capella-hotels:accomodation/rooms",
+        "label": "Room"
+      },
+      "title": "Deluxe Seaview Room",
+      "description": "Floor-to-ceiling windows frame the water, with a deep soaking tub beside the bed.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c2-1.jpg",
+          "alt": "Deluxe Seaview Room, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c2-0.jpg",
+          "alt": "Deluxe Seaview Room, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "floorPlan",
+          "url": "https://example.com/capella-singapore/deluxe-seaview-room/floor-plan"
+        }
+      ],
+      "specs": {
+        "size": "65 m² (700 sq ft)",
+        "guests": "2 adults",
+        "view": "Sea",
+        "bed": "King-size",
+        "livingSpace": "Bedroom only",
+        "highlights": "Soaking tub · Rain shower"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=deluxe-seaview-room",
+      "detailUrl": "/singapore/en/accommodations/deluxe-seaview-room"
+    },
+    {
+      "id": "heritage-room",
+      "category": {
+        "id": "capella-hotels:accomodation/rooms",
+        "label": "Room"
+      },
+      "title": "Heritage Room",
+      "description": "Set in a restored colonial building, with high ceilings and timber shutters.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c3-0.jpg",
+          "alt": "Heritage Room, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c3-5.jpg",
+          "alt": "Heritage Room, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "floorPlan",
+          "url": "https://example.com/capella-singapore/heritage-room/floor-plan"
+        },
+        {
+          "type": "360",
+          "url": "https://example.com/capella-singapore/heritage-room/360-tour"
+        }
+      ],
+      "specs": {
+        "size": "70 m² (753 sq ft)",
+        "guests": "2 adults, 1 child",
+        "view": "Garden",
+        "bed": "King-size",
+        "livingSpace": "Bedroom only",
+        "highlights": "Colonial details · Walk-in wardrobe"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=heritage-room",
+      "detailUrl": "/singapore/en/accommodations/heritage-room"
+    },
+    {
+      "id": "sentosa-suite",
+      "category": {
+        "id": "capella-hotels:accomodation/suites",
+        "label": "Suite"
+      },
+      "title": "Sentosa Suite",
+      "description": "A separate living room and bedroom, with a large balcony framed by sweeping views of the South China Sea.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c4-0.jpg",
+          "alt": "Sentosa Suite, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c4-1.jpg",
+          "alt": "Sentosa Suite, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "360",
+          "url": "https://example.com/capella-singapore/sentosa-suite/360-tour"
+        }
+      ],
+      "specs": {
+        "size": "86 m² (926 sq ft)",
+        "guests": "2 adults, 1 child",
+        "view": "Sea",
+        "bed": "King-size",
+        "livingSpace": "Separate living room",
+        "highlights": "Balcony with sunbed · Walk-in wardrobe"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=sentosa-suite",
+      "detailUrl": "/singapore/en/accommodations/sentosa-suite"
+    },
+    {
+      "id": "capella-suite",
+      "category": {
+        "id": "capella-hotels:accomodation/suites",
+        "label": "Suite"
+      },
+      "title": "Capella Suite",
+      "description": "Our largest suite, with separate living and sleeping spaces and an open view across the South China Sea.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c5-0.jpg",
+          "alt": "Capella Suite, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c5-1.jpg",
+          "alt": "Capella Suite, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "floorPlan",
+          "url": "https://example.com/capella-singapore/capella-suite/floor-plan"
+        }
+      ],
+      "specs": {
+        "size": "100 m² (1,076 sq ft)",
+        "guests": "2 adults, 1 child",
+        "view": "Sea",
+        "bed": "King-size",
+        "livingSpace": "Separate living room",
+        "highlights": "Balcony with sunbed · Walk-in wardrobe"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=capella-suite",
+      "detailUrl": "/singapore/en/accommodations/capella-suite"
+    },
+    {
+      "id": "garden-suite",
+      "category": {
+        "id": "capella-hotels:accomodation/suites",
+        "label": "Suite"
+      },
+      "title": "Garden Suite",
+      "description": "A calm living room and bedroom, opening onto a private garden terrace.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c5-1.jpg",
+          "alt": "Garden Suite, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c4-0.jpg",
+          "alt": "Garden Suite, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "floorPlan",
+          "url": "https://example.com/capella-singapore/garden-suite/floor-plan"
+        }
+      ],
+      "specs": {
+        "size": "92 m² (990 sq ft)",
+        "guests": "2 adults, 1 child",
+        "view": "Garden",
+        "bed": "King-size",
+        "livingSpace": "Separate living room",
+        "highlights": "Garden terrace · Walk-in wardrobe"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=garden-suite",
+      "detailUrl": "/singapore/en/accommodations/garden-suite"
+    },
+    {
+      "id": "premier-suite",
+      "category": {
+        "id": "capella-hotels:accomodation/suites",
+        "label": "Suite"
+      },
+      "title": "Premier Suite",
+      "description": "Generous proportions and a dining nook, with a wide balcony above the treetops.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c4-1.jpg",
+          "alt": "Premier Suite, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c5-0.jpg",
+          "alt": "Premier Suite, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "floorPlan",
+          "url": "https://example.com/capella-singapore/premier-suite/floor-plan"
+        },
+        {
+          "type": "360",
+          "url": "https://example.com/capella-singapore/premier-suite/360-tour"
+        }
+      ],
+      "specs": {
+        "size": "110 m² (1,184 sq ft)",
+        "guests": "2 adults, 1 child",
+        "view": "Sea",
+        "bed": "King-size",
+        "livingSpace": "Separate living and dining",
+        "highlights": "Balcony · Dining nook"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=premier-suite",
+      "detailUrl": "/singapore/en/accommodations/premier-suite"
+    },
+    {
+      "id": "heritage-suite",
+      "category": {
+        "id": "capella-hotels:accomodation/suites",
+        "label": "Suite"
+      },
+      "title": "Heritage Suite",
+      "description": "High ceilings and restored detailing in our colonial building, with a separate lounge.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c5-0.jpg",
+          "alt": "Heritage Suite, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c4-1.jpg",
+          "alt": "Heritage Suite, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "floorPlan",
+          "url": "https://example.com/capella-singapore/heritage-suite/floor-plan"
+        }
+      ],
+      "specs": {
+        "size": "120 m² (1,292 sq ft)",
+        "guests": "2 adults, 2 children",
+        "view": "Garden",
+        "bed": "King-size",
+        "livingSpace": "Separate living room",
+        "highlights": "Colonial details · Soaking tub"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=heritage-suite",
+      "detailUrl": "/singapore/en/accommodations/heritage-suite"
+    },
+    {
+      "id": "ocean-suite",
+      "category": {
+        "id": "capella-hotels:accomodation/suites",
+        "label": "Suite"
+      },
+      "title": "Ocean Suite",
+      "description": "A corner suite with a wraparound balcony and an uninterrupted view of the sea.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c4-0.jpg",
+          "alt": "Ocean Suite, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c5-1.jpg",
+          "alt": "Ocean Suite, photo 2"
+        }
+      ],
+      "reviewLinks": [],
+      "specs": {
+        "size": "130 m² (1,399 sq ft)",
+        "guests": "2 adults, 2 children",
+        "view": "Sea",
+        "bed": "King-size",
+        "livingSpace": "Separate living room",
+        "highlights": "Wraparound balcony · Soaking tub"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=ocean-suite",
+      "detailUrl": "/singapore/en/accommodations/ocean-suite"
+    },
+    {
+      "id": "one-bedroom-villa",
+      "category": {
+        "id": "capella-hotels:accomodation/villas",
+        "label": "Villa"
+      },
+      "title": "One-Bedroom Villa",
+      "description": "A private terrace and plunge pool, with a separate living area, tucked away in the leafy grounds of the estate.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c6-5.jpg",
+          "alt": "One-Bedroom Villa, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c6-0.jpg",
+          "alt": "One-Bedroom Villa, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "floorPlan",
+          "url": "https://example.com/capella-singapore/one-bedroom-villa/floor-plan"
+        }
+      ],
+      "specs": {
+        "size": "166 m² (1,787 sq ft)",
+        "guests": "2 adults, 1 child",
+        "view": "Garden",
+        "bed": "King-size",
+        "livingSpace": "Separate living area",
+        "highlights": "Plunge pool · Outdoor rain shower"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=one-bedroom-villa",
+      "detailUrl": "/singapore/en/accommodations/one-bedroom-villa"
+    },
+    {
+      "id": "two-bedroom-villa",
+      "category": {
+        "id": "capella-hotels:accomodation/villas",
+        "label": "Villa"
+      },
+      "title": "Two-Bedroom Villa",
+      "description": "Two bedrooms and a separate living area around a private terrace and plunge pool, made for families and friends.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c7-1.jpg",
+          "alt": "Two-Bedroom Villa, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c7-2.jpg",
+          "alt": "Two-Bedroom Villa, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "floorPlan",
+          "url": "https://example.com/capella-singapore/two-bedroom-villa/floor-plan"
+        }
+      ],
+      "specs": {
+        "size": "233 m² (2,508 sq ft)",
+        "guests": "4 adults",
+        "view": "Garden",
+        "bed": "Two king-size",
+        "livingSpace": "Separate living area",
+        "highlights": "Plunge pool · Outdoor rain shower"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=two-bedroom-villa",
+      "detailUrl": "/singapore/en/accommodations/two-bedroom-villa"
+    },
+    {
+      "id": "garden-pool-villa",
+      "category": {
+        "id": "capella-hotels:accomodation/villas",
+        "label": "Villa"
+      },
+      "title": "Garden Pool Villa",
+      "description": "A secluded villa with a sun deck and plunge pool, surrounded by tropical planting.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c6-0.jpg",
+          "alt": "Garden Pool Villa, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c6-5.jpg",
+          "alt": "Garden Pool Villa, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "360",
+          "url": "https://example.com/capella-singapore/garden-pool-villa/360-tour"
+        }
+      ],
+      "specs": {
+        "size": "180 m² (1,938 sq ft)",
+        "guests": "2 adults, 1 child",
+        "view": "Garden",
+        "bed": "King-size",
+        "livingSpace": "Separate living area",
+        "highlights": "Plunge pool · Sun deck"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=garden-pool-villa",
+      "detailUrl": "/singapore/en/accommodations/garden-pool-villa"
+    },
+    {
+      "id": "seaview-pool-villa",
+      "category": {
+        "id": "capella-hotels:accomodation/villas",
+        "label": "Villa"
+      },
+      "title": "Seaview Pool Villa",
+      "description": "A private pool and terrace on the hillside, looking out across the South China Sea.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c7-2.jpg",
+          "alt": "Seaview Pool Villa, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c7-1.jpg",
+          "alt": "Seaview Pool Villa, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "floorPlan",
+          "url": "https://example.com/capella-singapore/seaview-pool-villa/floor-plan"
+        },
+        {
+          "type": "360",
+          "url": "https://example.com/capella-singapore/seaview-pool-villa/360-tour"
+        }
+      ],
+      "specs": {
+        "size": "200 m² (2,153 sq ft)",
+        "guests": "2 adults, 2 children",
+        "view": "Sea",
+        "bed": "King-size",
+        "livingSpace": "Separate living area",
+        "highlights": "Private pool · Outdoor bath"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=seaview-pool-villa",
+      "detailUrl": "/singapore/en/accommodations/seaview-pool-villa"
+    },
+    {
+      "id": "three-bedroom-villa",
+      "category": {
+        "id": "capella-hotels:accomodation/villas",
+        "label": "Villa"
+      },
+      "title": "Three-Bedroom Villa",
+      "description": "Three bedrooms around a shared living pavilion and pool, made for multi-generational stays.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c6-5.jpg",
+          "alt": "Three-Bedroom Villa, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c7-1.jpg",
+          "alt": "Three-Bedroom Villa, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "floorPlan",
+          "url": "https://example.com/capella-singapore/three-bedroom-villa/floor-plan"
+        }
+      ],
+      "specs": {
+        "size": "320 m² (3,444 sq ft)",
+        "guests": "6 adults",
+        "view": "Garden",
+        "bed": "Three king-size",
+        "livingSpace": "Living pavilion",
+        "highlights": "Private pool · Outdoor dining"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=three-bedroom-villa",
+      "detailUrl": "/singapore/en/accommodations/three-bedroom-villa"
+    },
+    {
+      "id": "colonial-manor",
+      "category": {
+        "id": "capella-hotels:accomodation/manors",
+        "label": "Manor"
+      },
+      "title": "Colonial Manor",
+      "description": "A restored 1880s bungalow with three ensuite bedrooms, a private pool and a dedicated butler, day and night.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/c8-1.jpg",
+          "alt": "Colonial Manor, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c8-2.jpg",
+          "alt": "Colonial Manor, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "floorPlan",
+          "url": "https://example.com/capella-singapore/colonial-manor/floor-plan"
+        }
+      ],
+      "specs": {
+        "size": "500 m² (5,382 sq ft)",
+        "guests": "Up to 6 adults",
+        "view": "Garden",
+        "bed": "Three king-size",
+        "livingSpace": "Living and dining rooms",
+        "highlights": "Private pool · Dedicated butler"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=colonial-manor",
+      "detailUrl": "/singapore/en/accommodations/colonial-manor"
+    },
+    {
+      "id": "contemporary-manor",
+      "category": {
+        "id": "capella-hotels:accomodation/manors",
+        "label": "Manor"
+      },
+      "title": "Contemporary Manor",
+      "description": "On the fringes of the resort, with a private lap pool, an outdoor terrace and garden views.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/m2-0.jpg",
+          "alt": "Contemporary Manor, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c8-1.jpg",
+          "alt": "Contemporary Manor, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "floorPlan",
+          "url": "https://example.com/capella-singapore/contemporary-manor/floor-plan"
+        }
+      ],
+      "specs": {
+        "size": "447 m² (4,811 sq ft)",
+        "guests": "4 adults",
+        "view": "Garden",
+        "bed": "King-size and twin",
+        "livingSpace": "Living and dining areas",
+        "highlights": "Private lap pool · Dedicated butler"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=contemporary-manor",
+      "detailUrl": "/singapore/en/accommodations/contemporary-manor"
+    },
+    {
+      "id": "capella-manor",
+      "category": {
+        "id": "capella-hotels:accomodation/manors",
+        "label": "Manor"
+      },
+      "title": "Capella Manor",
+      "description": "On the edge of the estate, with interiors by Simone Haag and a 71 sqm private lap pool.",
+      "images": [
+        {
+          "src": "/mocks/room-listing/images/m3-0.jpg",
+          "alt": "Capella Manor, photo 1"
+        },
+        {
+          "src": "/mocks/room-listing/images/c8-2.jpg",
+          "alt": "Capella Manor, photo 2"
+        }
+      ],
+      "reviewLinks": [
+        {
+          "type": "floorPlan",
+          "url": "https://example.com/capella-singapore/capella-manor/floor-plan"
+        },
+        {
+          "type": "360",
+          "url": "https://example.com/capella-singapore/capella-manor/360-tour"
+        }
+      ],
+      "specs": {
+        "size": "576 m² (6,200 sq ft)",
+        "guests": "4 adults",
+        "view": "Garden",
+        "bed": "Super king-size",
+        "livingSpace": "Living and dining areas",
+        "highlights": "Private lap pool · Dedicated butler"
+      },
+      "bookingUrl": "https://example.com/booking/capella-singapore?room=capella-manor",
+      "detailUrl": "/singapore/en/accommodations/capella-manor"
+    }
+  ]
+}
