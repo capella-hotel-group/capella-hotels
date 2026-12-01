@@ -75,7 +75,7 @@ function createButton(label: string, testId: string, className: string): HTMLBut
   return button;
 }
 
-function initCarousel(block: HTMLElement, stage: HTMLElement, track: HTMLElement, slides: HTMLElement[]): HTMLElement {
+function initCarousel(block: HTMLElement, stage: HTMLElement, slides: HTMLElement[]): HTMLElement {
   const count = slides.length;
   const dots = document.createElement('div');
   dots.className = `${BLOCK}-dots`;
@@ -109,7 +109,6 @@ function initCarousel(block: HTMLElement, stage: HTMLElement, track: HTMLElement
 
   function select(next: number, userInitiated: boolean): void {
     current = (next + count) % count;
-    track.style.setProperty('--slide-index', String(current));
     slides.forEach((slide, index) => {
       const active = index === current;
       slide.toggleAttribute('inert', !active);
@@ -193,6 +192,40 @@ function initCarousel(block: HTMLElement, stage: HTMLElement, track: HTMLElement
   return dots;
 }
 
+/** Replaces the authored row wrappers in the intro with the text elements themselves (title becomes a real h2). */
+function flattenRows(intro: HTMLElement, title: HTMLElement | null, others: (HTMLElement | null)[]): void {
+  const [eyebrow, description] = others;
+  let heading: HTMLElement | null = null;
+  if (title) {
+    heading = document.createElement('h2');
+    heading.className = title.className;
+    heading.append(...title.childNodes);
+  }
+  intro.replaceChildren(...[eyebrow, heading, description].filter((el): el is HTMLElement => !!el));
+}
+
+/** Drops the wrapper divs and paragraph around the CTA link. */
+function flattenCta(layout: HTMLElement): void {
+  const row = layout.querySelector<HTMLElement>(`.${BLOCK}-cta-row`);
+  const anchor = row?.querySelector<HTMLAnchorElement>(`a.${BLOCK}-cta`);
+  if (row && anchor) row.replaceChildren(anchor);
+}
+
+/** Plays the entrance animation once, when the block first scrolls into view. */
+function revealOnScroll(block: HTMLElement, target: HTMLElement): void {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  block.classList.add(`${BLOCK}-animate`);
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      block.classList.add(`${BLOCK}-visible`);
+      observer.disconnect();
+    },
+    { threshold: 0.15 },
+  );
+  observer.observe(target);
+}
+
 export default function decorate(block: HTMLElement): void {
   if (block.querySelector(`:scope > .${BLOCK}-layout`)) return;
 
@@ -248,14 +281,16 @@ export default function decorate(block: HTMLElement): void {
 
   if (rendered.length) {
     layout.append(stage);
-    layout.append(initCarousel(block, stage, track, rendered));
+    layout.append(initCarousel(block, stage, rendered));
   }
 
   const anchor = [ctaRow, newTabRow].map((row) => row?.querySelector('a[href]')).find(Boolean) as
     HTMLAnchorElement | undefined;
   if (anchor && ctaRow) {
     const label = textOf(anchor);
-    if (label && anchor.getAttribute('href')?.trim()) {
+    const href = anchor.getAttribute('href')?.trim();
+    // without an authored label the link text falls back to the URL, so the CTA is dropped
+    if (label && href && label !== href && label !== anchor.href) {
       const opensNewTab = isEnabled(newTabRow?.querySelector('p') ?? newTabRow ?? null);
       anchor.classList.add(`${BLOCK}-cta`);
       anchor.dataset.testid = `${BLOCK}-cta`;
@@ -269,4 +304,12 @@ export default function decorate(block: HTMLElement): void {
 
   if (newTabRow) hide(newTabRow);
   block.append(layout);
+
+  // hidden rows are only needed by the editor's content tree
+  if (!isUniversalEditor()) {
+    block.querySelectorAll(`.${BLOCK}-hidden`).forEach((element) => element.remove());
+    flattenRows(intro, title, [eyebrow, description]);
+    flattenCta(layout);
+    revealOnScroll(block, layout);
+  }
 }
