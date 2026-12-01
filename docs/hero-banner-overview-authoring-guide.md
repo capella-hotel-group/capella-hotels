@@ -1,0 +1,26 @@
+# Hero Banner Overview Authoring
+
+Hero Banner Overview is the full-width introductory banner at the top of an accommodation page. It shows a background image or video with a short label, the page heading and a brief description centered in the lower part of the banner.
+
+## Fields
+
+- **Media Type**: Choose **Image** or **Video**. The editor shows only the fields for the selected type. Default is **Image**.
+- **Background Asset**: Required. Select the image, or an MP4 video when Media Type is **Video**. The asset is cropped to fill the banner, so keep the subject away from the edges and the lower third, where the text sits.
+- **Image Alt Text**: Required for images. Describe the image for visitors using assistive technology.
+- **Mobile Video**: Optional, video only. An MP4 used on screens narrower than 768px, e.g. a portrait cut. If empty, the Background Asset is used everywhere.
+- **Eyebrow Text**: Required. Short category label above the heading, e.g. "Accommodation". Displayed in capitals.
+- **Main Heading**: Required. The page title; it is the page's main heading (H1), so use only one Hero Banner Overview per page. Displayed in capitals.
+- **Brief Description**: Required. One short paragraph (about 30 words) shown below the heading.
+- **Block ID**: Optional anchor ID, e.g. `rainforest-retreat`.
+- **Data Test ID**: Optional, for QA automation.
+
+## Behaviour
+
+- The banner is at least 620px tall on every screen size and grows if the text needs more room.
+- Videos play automatically, muted and looped. Visitors can pause them with the button in the bottom corner; visitors who ask their device to reduce motion see the video paused.
+- The site header overlays the top of the banner; it is not part of this block.
+
+## Before publishing
+
+- Check the banner on mobile: long headings wrap onto several lines.
+- Make sure the lower part of the image is dark or busy enough not to fight with white text; a gradient is applied automatically.
