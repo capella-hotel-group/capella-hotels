@@ -339,12 +339,16 @@
     transition: opacity 0.3s ease;
 }
 
+/* keyboard focus reveals the controls too, but a mouse click must not pin them after hover ends */
 .room-listing .room-listing-media[role='region']:hover::after,
-.room-listing .room-listing-media[role='region']:focus-within::after,
+.room-listing .room-listing-media[role='region']:focus-visible::after,
+.room-listing .room-listing-media[role='region']:has(:focus-visible)::after,
 .room-listing .room-listing-media:hover .room-listing-arrow,
-.room-listing .room-listing-media:focus-within .room-listing-arrow,
+.room-listing .room-listing-media:focus-visible .room-listing-arrow,
+.room-listing .room-listing-media:has(:focus-visible) .room-listing-arrow,
 .room-listing .room-listing-media:hover .room-listing-counter,
-.room-listing .room-listing-media:focus-within .room-listing-counter {
+.room-listing .room-listing-media:focus-visible .room-listing-counter,
+.room-listing .room-listing-media:has(:focus-visible) .room-listing-counter {
     opacity: 1;
 }
 
@@ -479,6 +483,10 @@
     order: 4;
     display: flex;
     align-items: center;
+    align-self: start;
+    /* one spec line tall (24px icon), so it centres on the first spec line and stays
+       level with it when the specs wrap or stack */
+    height: 24px;
     /* Figma raw: selection-field gap */
     gap: 12px;
     color: var(--color-text-main-body);
@@ -620,10 +628,8 @@
     left: max(16px, env(safe-area-inset-left, 0px));
     z-index: 40;
     display: grid;
-    gap: var(--dimension-spacing-general-l);
     padding: var(--dimension-layout-card-padding-block);
-    border: var(--stroke-weight-s) solid var(--color-stroke-main-secondary);
-    /* Figma raw: tray radius */
+    /* Figma raw: tray radius (the tray has no stroke; only the slots do) */
     border-radius: 4px;
     background: var(--color-surface-general-light);
     box-shadow: var(--room-listing-shadow);
@@ -675,14 +681,23 @@
 }
 
 .room-listing .room-listing-tray-head svg {
+    /* Figma raw: 20px icon in a 24px box (border-box, so 24 minus the padding) */
     width: 24px;
     height: 24px;
+    padding: 2px;
+    stroke-width: var(--icon-stroke-24);
     color: var(--color-icon-main-primary);
     transition: transform 0.45s var(--room-listing-ease);
 }
 
 .room-listing .room-listing-tray.is-minimised .room-listing-tray-head svg {
     transform: rotate(180deg);
+}
+
+/* Figma gap general/l between the tray rows, set as margins rather than a grid gap so the
+   collapsed slot list can give its spacing back (a grid track never shrinks below 0) */
+.room-listing .room-listing-tray > * + * {
+    margin-top: var(--dimension-spacing-general-l);
 }
 
 .room-listing .room-listing-tray-slots {
@@ -696,7 +711,7 @@
 
 .room-listing .room-listing-tray.is-minimised .room-listing-tray-slots {
     grid-template-rows: 0fr;
-    margin-bottom: calc(-1 * var(--dimension-spacing-general-l));
+    margin-top: 0;
     opacity: 0;
     visibility: hidden;
 }
@@ -749,12 +764,14 @@
 }
 
 .room-listing .room-listing-tray-remove svg {
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
+    stroke-width: var(--icon-stroke-24);
 }
 
 .room-listing .room-listing-tray-hint {
-    margin: calc(-1 * var(--dimension-spacing-general-xs)) 0 0;
+    margin-bottom: 0;
+    margin-top: calc(var(--dimension-spacing-general-l) - var(--dimension-spacing-general-xs));
     color: var(--color-text-main-information);
 }
 
@@ -803,7 +820,8 @@ html.room-listing-locked {
     margin: 0;
     padding: 0;
     border: 0;
-    overflow: auto;
+    /* only the dialog scrolls vertically; sliding columns must not add a horizontal bar */
+    overflow: hidden auto;
     overscroll-behavior: contain;
     background: var(--color-surface-page);
     color: var(--color-text-main-body);
@@ -825,8 +843,10 @@ html.room-listing-locked {
     gap: 40px;
     max-width: calc(1280px + 2 * var(--room-listing-gutter));
     margin: 0 auto;
-    padding: max(var(--dimension-layout-module-padding-block-s), env(safe-area-inset-top, 0px))
-        var(--room-listing-gutter) 96px;
+    /* the top padding lives on the sticky header so it stays when the header sticks */
+    --compare-pad-top: max(var(--dimension-layout-module-padding-block-s), env(safe-area-inset-top, 0px));
+
+    padding: 0 var(--room-listing-gutter) 96px;
     box-sizing: border-box;
     transform: translateY(24px);
     transition: transform 0.6s var(--room-listing-ease);
@@ -836,11 +856,21 @@ html.room-listing-locked {
     transform: none;
 }
 
+/* the title and close button stay pinned while the comparison scrolls underneath;
+   the 20px bottom pad keeps content from touching the title once stuck and is given back
+   by the negative margin so the Figma 40px header-to-table gap is unchanged */
 .room-listing .room-listing-compare-head {
+    position: sticky;
+    top: 0;
+    z-index: 4;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--dimension-spacing-general-xl);
+    margin-bottom: -20px;
+    padding-top: var(--compare-pad-top);
+    padding-bottom: 20px;
+    background: var(--color-surface-page);
 }
 
 .room-listing .room-listing-compare-heading {
@@ -873,17 +903,22 @@ html.room-listing-locked {
 }
 
 .room-listing .room-listing-compare-close svg {
-    /* Figma raw: 20px icon in a 24px box */
-    width: 20px;
-    height: 20px;
+    /* Figma raw: 20px icon in a 24px box (border-box, so 24 minus the padding) */
+    width: 24px;
+    height: 24px;
     padding: 2px;
+    stroke-width: var(--icon-stroke-24);
     color: var(--color-icon-main-primary);
 }
 
+/* horizontal-only scroller for narrow screens; vertical scrolling always belongs to the
+   dialog, otherwise overflow-x: auto turns this into a second vertical scroll area */
 .room-listing .room-listing-compare-scroll {
-    margin-inline: -4px;
-    padding-inline: 4px;
-    overflow-x: auto;
+    /* the 4px bleed keeps focus outlines from being clipped */
+    margin: -4px;
+    padding: 4px;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
 }
 
 .room-listing .room-listing-compare-table {
@@ -980,36 +1015,134 @@ html.room-listing-locked {
     text-align: center;
 }
 
+/* custom room picker: Figma 10414:30797 (field) and 10414:30853 (room list), all raw values */
 .room-listing .room-listing-compare-picker {
     position: relative;
-    display: block;
 }
 
-.room-listing .room-listing-compare-picker select {
+.room-listing .room-listing-compare-picker-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     width: 100%;
-    /* Figma raw: picker 10414:30689 */
-    padding: 10px 28px 10px 0;
-    border: 0;
+    padding: 10px 0;
     border-bottom: 1px solid #1b364b;
-    border-radius: 0;
-    background: transparent;
     color: #1b364b;
-    font: inherit;
     font-size: var(--typography-fontsize-body-m);
     line-height: var(--typography-line-height-body-md);
-    appearance: none;
+    text-align: start;
+}
+
+.room-listing .room-listing-compare-picker-label {
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+}
+
+.room-listing .room-listing-compare-picker-button svg {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    stroke-width: var(--icon-stroke-24);
+    transition: transform 0.35s var(--room-listing-ease);
+}
+
+.room-listing .room-listing-compare-picker.is-open .room-listing-compare-picker-button svg {
+    transform: rotate(180deg);
+}
+
+.room-listing .room-listing-compare-picker-list {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    left: 0;
+    z-index: 5;
+    max-height: 340px;
+    margin: 0;
+    padding: 6px 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #b8b8b7;
+    background: #fff;
+    box-shadow:
+        -4px 29px 29px 0 rgb(0 0 0 / 9%),
+        -1px 7px 16px 0 rgb(0 0 0 / 10%);
+    list-style: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    transition:
+        opacity 0.25s var(--room-listing-ease),
+        transform 0.3s var(--room-listing-ease),
+        visibility 0s linear 0.3s;
+}
+
+.room-listing .room-listing-compare-picker.is-open .room-listing-compare-picker-list {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+        opacity 0.25s var(--room-listing-ease),
+        transform 0.3s var(--room-listing-ease),
+        visibility 0s;
+}
+
+.room-listing .room-listing-compare-picker-list:focus-visible {
+    outline-offset: -2px;
+}
+
+.room-listing .room-listing-compare-picker-group {
+    padding: 12px 14px 6px;
+    color: #6e6e6c;
+    font-size: var(--typography-fontsize-body-eyebrow);
+    line-height: var(--typography-line-height-body-eyebrow);
+    letter-spacing: var(--typography-letter-spacing-body-eyebrow);
+    text-transform: uppercase;
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+}
+
+.room-listing .room-listing-compare-picker-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px;
     cursor: pointer;
 }
 
-.room-listing .room-listing-compare-picker svg {
-    position: absolute;
-    top: 50%;
-    right: 0;
-    width: 20px;
-    height: 20px;
+.room-listing .room-listing-compare-picker-option.is-active {
+    background: #f9f6f6;
+}
+
+.room-listing .room-listing-compare-picker-option img {
+    flex: 0 0 56px;
+    width: 56px;
+    height: 42px;
+    object-fit: cover;
+}
+
+.room-listing .room-listing-compare-picker-text {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.room-listing .room-listing-compare-picker-name,
+.room-listing .room-listing-compare-picker-meta {
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+}
+
+.room-listing .room-listing-compare-picker-name {
     color: #1b364b;
-    pointer-events: none;
-    transform: translateY(-50%);
+    font-size: var(--typography-fontsize-body-m);
+    line-height: var(--typography-line-height-body-md);
+}
+
+.room-listing .room-listing-compare-picker-meta {
+    color: #6e6e6c;
+    font-size: var(--typography-fontsize-body-s);
+    line-height: var(--typography-line-height-body-sm);
 }
 
 /* Figma raw: data rows pad 18 around cap-trimmed text, with a top rule */
@@ -1083,10 +1216,10 @@ html.room-listing-locked {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    /* tablet stacks the specs; the compare toggle sits at the bottom right */
+    /* tablet stacks the specs; the compare toggle sits level with the first spec line */
     .room-listing .room-listing-specs {
         display: flex;
-        align-items: flex-end;
+        align-items: flex-start;
         justify-content: space-between;
         /* Figma raw: tablet specs gap 12, spec rows 8 */
         gap: 12px;
@@ -1123,16 +1256,33 @@ html.room-listing-locked {
         --room-listing-row-gap: 64px;
     }
 
-    /* desktop lines the specs up in one row, the compare toggle is pushed to the end */
+    /* Figma: one row; the compare field fills the rest (flex 1 0 0) and right-aligns its
+       content. The spec row may take everything but the gap and the compare field's 81px
+       (its Figma width on the widest card), so on narrower cards the specs wrap while the
+       compare toggle stays level with the first spec line. */
     .room-listing .room-listing-specs {
-        align-items: center;
-        gap: var(--dimension-spacing-general-m) var(--dimension-spacing-general-2xl);
+        align-items: flex-start;
+        gap: var(--dimension-spacing-general-2xl);
     }
 
     .room-listing .room-listing-spec-row {
         display: flex;
+        flex: 0 1 auto;
         flex-wrap: wrap;
+        min-width: 0;
+        max-width: calc(100% - var(--dimension-spacing-general-2xl) - 81px);
         gap: var(--dimension-spacing-general-m) var(--dimension-spacing-general-3xl);
+    }
+
+    .room-listing .room-listing-spec {
+        white-space: nowrap;
+    }
+
+    .room-listing .room-listing-compare-toggle {
+        flex: 1 0 0;
+        justify-content: flex-end;
+        min-width: 0;
+        white-space: nowrap;
     }
 
     .room-listing .room-listing-tray {
@@ -1141,7 +1291,13 @@ html.room-listing-locked {
     }
 
     .room-listing .room-listing-compare-inner {
-        padding: max(48px, env(safe-area-inset-top, 0px)) 80px 96px;
+        --compare-pad-top: max(48px, env(safe-area-inset-top, 0px));
+
+        padding: 0 80px 96px;
+    }
+
+    .room-listing .room-listing-compare-scroll {
+        overflow: visible;
     }
 
     .room-listing .room-listing-compare-table {
