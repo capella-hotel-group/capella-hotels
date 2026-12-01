@@ -82,6 +82,7 @@
     --color-text-main-inverse-heading: #ffffff;
     --color-text-main-inverse-body: #ffffff;
     --color-text-main-disabled: #6e6e6c;
+    --color-text-main-information: #6e6e6c;
     --color-text-main-error: #9f2413;
     --color-text-action-default: #1b364b;
     --color-text-action-inactive: #1b364b80;
@@ -94,6 +95,7 @@
 
     /* color / icon */
     --color-icon-main-primary: #1b364b;
+    --color-icon-main-information: #595958;
     --color-icon-action-default: #1b364b;
     --color-icon-on-action-default: #ffffff;
     --color-icon-action-opaque-inverse: #ffffff80;
