@@ -1,6 +1,6 @@
 import { applyBlockIdentity } from '@/utils/block-identity.js';
 
-const SCALAR_FIELDS = ['eyebrow', 'title', 'description', 'highlights'];
+const SCALAR_FIELDS = ['eyebrow', 'reviewLinkType', 'reviewLink', 'title', 'description', 'highlights'];
 const CTA_PREFIXES = ['booking', 'detail'];
 const CONTENT_ROWS = SCALAR_FIELDS.length + CTA_PREFIXES.length * 3;
 
