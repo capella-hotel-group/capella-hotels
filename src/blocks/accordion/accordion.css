@@ -236,7 +236,7 @@
     }
 
     .accordion .accordion-answer {
-        padding-inline-end: calc(var(--accordion-icon-size) + var(--dimension-spacing-general-s));
+        padding-inline-end: 80px;
     }
 
     .accordion .accordion-answer-content,
