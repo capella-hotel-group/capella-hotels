@@ -296,6 +296,16 @@ function createCarousel(images: RoomImage[], label: string): HTMLElement {
     img.decoding = 'async';
     img.width = 800;
     img.height = 600;
+    const loaded = (): void => {
+      img.classList.add('is-loaded');
+      if (index === 0) media.classList.remove('is-loading');
+    };
+    if (img.complete && img.naturalWidth) loaded();
+    else {
+      if (index === 0) media.classList.add('is-loading');
+      img.addEventListener('load', loaded, { once: true });
+      img.addEventListener('error', loaded, { once: true });
+    }
     track.append(img);
   });
   media.append(track);
@@ -893,6 +903,24 @@ function createCard(room: Room, compare: CompareApi): HTMLElement {
   return card;
 }
 
+// placeholder card with the same frame, spacing and type metrics as a real card
+function createSkeletonCard(): HTMLElement {
+  const card = el('div', 'room-listing-card room-listing-skeleton');
+  card.setAttribute('aria-hidden', 'true');
+  const bone = (modifier: string): HTMLElement => el('span', `room-listing-bone room-listing-bone-${modifier}`);
+  const media = el('div', 'room-listing-media');
+  const body = el('div', 'room-listing-card-body');
+  const intro = el('div', 'room-listing-card-intro');
+  intro.append(bone('eyebrow'), bone('title'));
+  const description = el('div', 'room-listing-skeleton-lines');
+  description.append(bone('line'), bone('line-short'));
+  const actions = el('div', 'room-listing-actions');
+  actions.append(bone('button'), bone('link'));
+  body.append(intro, description, bone('specs'), actions);
+  card.append(media, body);
+  return card;
+}
+
 function reveal(cards: HTMLElement[]): void {
   if (prefersReducedMotion() || isUniversalEditor()) return;
   cards.forEach((card) => card.classList.add('is-entering'));
@@ -921,21 +949,36 @@ async function renderListing(
   grid: HTMLElement,
   more: HTMLButtonElement,
 ): Promise<void> {
+  // skeletons hold the first page's footprint so the layout does not jump when data lands
+  const skeletons = Array.from({ length: config.pageSize }, createSkeletonCard);
+  grid.append(...skeletons);
+  grid.setAttribute('aria-busy', 'true');
+  status.classList.add('is-loading');
   status.textContent = 'Loading rooms…';
+  const finishLoading = (): void => {
+    skeletons.forEach((skeleton) => skeleton.remove());
+    filtersContainer.querySelector('.room-listing-filters-skeleton')?.remove();
+    grid.removeAttribute('aria-busy');
+    status.classList.remove('is-loading');
+  };
+
   let rooms: Room[];
+  let categories: Category[] = [];
   try {
     rooms = await loadRooms();
+    if (config.enableFilters && rooms.length) categories = await loadCategories(config.rootTag, rooms);
   } catch (error) {
     console.warn('[room-listing] Could not load rooms.', error);
+    finishLoading();
     status.textContent = 'Rooms are not available right now.';
     return;
   }
+  finishLoading();
   if (!rooms.length) {
     status.textContent = 'No rooms are available.';
     return;
   }
 
-  const categories = config.enableFilters ? await loadCategories(config.rootTag, rooms) : [];
   const compare = createCompare(
     block,
     rooms,
@@ -1020,6 +1063,11 @@ export default function decorate(block: HTMLElement): void {
   block.dataset.testid = 'room-listing';
   const header = buildHeader(eyebrowRow, titleRow);
   const filters = el('div', 'room-listing-filters-container');
+  if (config.enableFilters) {
+    const placeholder = el('div', 'room-listing-filters-skeleton room-listing-bone');
+    placeholder.setAttribute('aria-hidden', 'true');
+    filters.append(placeholder);
+  }
   const status = el('p', 'room-listing-status');
   status.setAttribute('role', 'status');
   const grid = el('div', 'room-listing-grid');

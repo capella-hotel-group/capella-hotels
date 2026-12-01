@@ -619,6 +619,98 @@
     display: none;
 }
 
+/* ---------- loading states (not in Figma; sized from the card's own tokens) ---------- */
+
+.room-listing .room-listing-status.is-loading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.room-listing .room-listing-bone,
+.room-listing .room-listing-skeleton .room-listing-media,
+.room-listing .room-listing-media.is-loading {
+    background: linear-gradient(
+            90deg,
+            var(--color-surface-general-light) 25%,
+            var(--color-surface-general-subtle) 50%,
+            var(--color-surface-general-light) 75%
+        )
+        0 0 / 200% 100%;
+    animation: room-listing-shimmer 1.4s linear infinite;
+}
+
+.room-listing .room-listing-bone {
+    display: block;
+}
+
+.room-listing .room-listing-filters-skeleton {
+    width: min(360px, 100%);
+    /* Figma raw: menu row height */
+    height: 11px;
+}
+
+.room-listing .room-listing-bone-eyebrow {
+    width: 15%;
+    font-size: var(--typography-fontsize-body-eyebrow);
+    height: 1cap;
+}
+
+.room-listing .room-listing-bone-title {
+    width: 55%;
+    height: var(--typography-line-height-heading-subtitle);
+}
+
+.room-listing .room-listing-skeleton-lines {
+    display: grid;
+    gap: calc(var(--typography-line-height-body-md) - 1cap);
+    font-size: var(--typography-fontsize-body-m);
+}
+
+.room-listing .room-listing-bone-line,
+.room-listing .room-listing-bone-line-short {
+    height: 1cap;
+}
+
+.room-listing .room-listing-bone-line-short {
+    width: 70%;
+}
+
+.room-listing .room-listing-bone-specs {
+    width: 70%;
+    height: 24px;
+}
+
+.room-listing .room-listing-bone-button {
+    width: 200px;
+    height: 40px;
+}
+
+.room-listing .room-listing-bone-link {
+    width: 80px;
+    height: var(--typography-line-height-body-md);
+}
+
+/* images fade in over the shimmer once they arrive */
+.room-listing .room-listing-track img {
+    opacity: 0;
+    transition: opacity 0.4s var(--room-listing-ease);
+}
+
+.room-listing .room-listing-track img.is-loaded {
+    opacity: 1;
+}
+
+@keyframes room-listing-shimmer {
+    to {
+        background-position: -200% 0;
+    }
+}
+
 /* ---------- compare tray ---------- */
 
 .room-listing .room-listing-tray {
