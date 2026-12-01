@@ -35,6 +35,7 @@
       "filters-grid",
       "experience-events-grid",
       "offers-carousel",
+      "content-carousel",
       "text-with-cta",
       "accordion",
       "hero-video",
@@ -119,6 +120,15 @@
       "button",
       "title"
     ]
+  },
+  {
+    "id": "content-carousel",
+    "components": [
+      "content-carousel-item"
+    ],
+    "minItems": 1,
+    "maxItems": 10,
+    "customErrorMsg": "Add between 1 and 10 carousel images."
   },
   {
     "id": "culturist-carousel",

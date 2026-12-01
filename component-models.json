@@ -914,6 +914,108 @@
     ]
   },
   {
+    "id": "content-carousel",
+    "fields": [
+      {
+        "component": "text",
+        "name": "id",
+        "valueType": "string",
+        "label": "Block ID",
+        "description": "Anchor ID for the block.",
+        "value": "",
+        "placeholder": "e.g., accommodations"
+      },
+      {
+        "component": "text",
+        "name": "dataTestId",
+        "valueType": "string",
+        "label": "Data Test ID",
+        "description": "Test ID for QA automation.",
+        "value": "",
+        "placeholder": "content-carousel"
+      },
+      {
+        "component": "text",
+        "name": "eyebrow",
+        "valueType": "string",
+        "label": "Eyebrow Text",
+        "description": "Label at the top of the block.",
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "title",
+        "valueType": "string",
+        "label": "Main Heading",
+        "description": "Primary title of the block.",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "description",
+        "valueType": "string",
+        "label": "Brief Description",
+        "description": "Summary paragraph below the heading.",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "aem-content",
+        "name": "cta",
+        "valueType": "string",
+        "label": "CTA URL",
+        "description": "Page the bottom link opens."
+      },
+      {
+        "component": "text",
+        "name": "ctaText",
+        "valueType": "string",
+        "label": "CTA Label",
+        "description": "Text of the bottom link.",
+        "value": ""
+      },
+      {
+        "component": "boolean",
+        "name": "ctaOpenInNewTab",
+        "valueType": "boolean",
+        "label": "CTA Open in new tab",
+        "description": "Opens the CTA link in a new browser tab.",
+        "value": false
+      },
+      {
+        "component": "boolean",
+        "name": "classes_autoplay",
+        "valueType": "boolean",
+        "label": "Auto-rotate",
+        "description": "Rotates the images automatically on all screen sizes.",
+        "value": true
+      }
+    ]
+  },
+  {
+    "id": "content-carousel-item",
+    "fields": [
+      {
+        "component": "reference",
+        "name": "image",
+        "valueType": "string",
+        "label": "Image",
+        "description": "Image shown in the carousel.",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "imageAlt",
+        "valueType": "string",
+        "label": "Image Alt Text",
+        "description": "Describes the image for screen readers.",
+        "required": true,
+        "value": ""
+      }
+    ]
+  },
+  {
     "id": "content-listing",
     "fields": [
       {
