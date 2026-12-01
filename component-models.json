@@ -941,6 +941,29 @@
         "required": true
       },
       {
+        "component": "select",
+        "name": "reviewLinkType",
+        "label": "Review Link Type",
+        "valueType": "string",
+        "multi": false,
+        "options": [
+          {
+            "name": "Floor Plan",
+            "value": "floorPlan"
+          },
+          {
+            "name": "360 Degree View",
+            "value": "view360"
+          }
+        ]
+      },
+      {
+        "component": "aem-content",
+        "name": "reviewLink",
+        "label": "Review Link",
+        "valueType": "string"
+      },
+      {
         "component": "text",
         "name": "title",
         "label": "Card Title",
