@@ -241,16 +241,31 @@ describe('featured-highlights', () => {
       expect(translateX(block)).toBe(-600);
     });
 
-    it('resists past the first card and settles back on it', () => {
+    it('stops at the first card instead of overshooting, and responds at once when reversed', () => {
       const block = mobileCarousel();
       const events = [-40, -40, -20].map((deltaX) => wheel(block, { deltaX }));
 
       expect(events.every((event) => event.defaultPrevented)).toBe(true);
-      expect(translateX(block)).toBe(30);
+      expect(translateX(block)).toBe(0);
+
+      wheel(block, { deltaX: 20 });
+      expect(translateX(block)).toBe(-20);
 
       settle();
       expect(activeDot(block)).toBe(0);
       expect(translateX(block)).toBe(0);
+    });
+
+    it('stops at the last card instead of overshooting', () => {
+      const block = mobileCarousel();
+      [40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40].forEach(
+        (deltaX) => wheel(block, { deltaX }),
+      );
+      expect(translateX(block)).toBe(-900);
+
+      settle();
+      expect(activeDot(block)).toBe(3);
+      expect(translateX(block)).toBe(-900);
     });
 
     it('slides one card per notch of a line-based mouse wheel', () => {

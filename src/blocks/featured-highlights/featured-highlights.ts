@@ -228,7 +228,7 @@ interface Carousel {
   isRtl(): boolean;
   stepWidth(): number;
   visualTranslate(): number;
-  follow(from: number, offset: number): void;
+  follow(from: number, offset: number, clamp?: boolean): number;
   settle(offset: number, steps: number): void;
   goTo(requested: number, animate?: boolean): void;
   pause(reason: string): void;
@@ -275,15 +275,17 @@ function createCarousel(viewport: HTMLElement, track: HTMLElement, cards: HTMLEl
     return Number.isFinite(current) ? current : translate;
   }
 
-  // tracks a drag or wheel gesture, with a rubber band past either end like Swiper's resistance
-  function follow(from: number, offset: number): void {
+  // tracks a drag or wheel gesture past either end with Swiper's rubber band, or stops dead there when clamped
+  function follow(from: number, offset: number, clamp = false): number {
     const end = positionOf(pageCount() - 1);
     const lower = Math.min(0, end);
     const upper = Math.max(0, end);
+    const resist = clamp ? 0 : EDGE_RESISTANCE;
     let next = from + offset;
-    if (next > upper) next = upper + (next - upper) * EDGE_RESISTANCE;
-    if (next < lower) next = lower + (next - lower) * EDGE_RESISTANCE;
+    if (next > upper) next = upper + (next - upper) * resist;
+    if (next < lower) next = lower + (next - lower) * resist;
     applyTranslate(next, false);
+    return next;
   }
 
   function setActive(next: number): void {
@@ -512,9 +514,9 @@ function bindWheel(viewport: HTMLElement, carousel: Carousel): void {
       gesture = { from: carousel.visualTranslate(), offset: 0 };
       carousel.pause('wheel');
     }
-    // scrolling right moves the content left
-    gesture.offset -= dx;
-    carousel.follow(gesture.from, gesture.offset);
+    // scrolling right moves the content left; the wheel never overshoots the first or last card, and the
+    // offset is kept at the edge so reversing responds at once
+    gesture.offset = carousel.follow(gesture.from, gesture.offset - dx, true) - gesture.from;
 
     window.clearTimeout(silence);
     silence = window.setTimeout(finish, WHEEL_SETTLE_MS);
