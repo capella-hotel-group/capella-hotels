@@ -36,6 +36,7 @@
       "filters-grid",
       "experience-events-grid",
       "offers-carousel",
+      "featured-highlights",
       "content-carousel",
       "text-with-cta",
       "accordion",
@@ -165,6 +166,12 @@
     ],
     "minItems": 1,
     "customErrorMsg": "Add at least 1 slide."
+  },
+  {
+    "id": "featured-highlights",
+    "components": [
+      "featured-highlights-item"
+    ]
   },
   {
     "id": "filters-grid",

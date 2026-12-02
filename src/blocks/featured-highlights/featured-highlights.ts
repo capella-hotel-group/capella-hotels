@@ -1,0 +1,511 @@
+import { applyBlockIdentity } from '@/utils/block-identity';
+import { isUniversalEditor } from '@/utils/env';
+
+const ITEM_MODEL = 'featured-highlights-item';
+const HIDDEN_CLASS = 'featured-highlights-hidden';
+
+// the authoring spec allows up to ten cards; extras stay in the DOM for the editor but are not shown
+const CARD_LIMIT = 10;
+
+// keep in sync with the breakpoints in featured-highlights.css / src/styles/tokens.css
+const TABLET_QUERY = '(min-width: 768px)';
+const DESKTOP_QUERY = '(min-width: 1200px)';
+
+const AUTOPLAY_MS = 5000;
+
+// motion tokens (CAP-135); the durations themselves live in the stylesheet
+const CARD_STAGGER_MS = 80;
+// cards revealed together with the intro wait this long, so the intro always leads
+const INTRO_LEAD_MS = 300;
+const INTRO_THRESHOLD = 0.2;
+const DESKTOP_CARD_THRESHOLD = 0.15;
+const MOBILE_CARD_THRESHOLD = 0.2;
+
+function matches(query: string): boolean {
+  return window.matchMedia?.(query).matches ?? false;
+}
+
+function prefersReducedMotion(): boolean {
+  return matches('(prefers-reduced-motion: reduce)');
+}
+
+function cardsPerView(): number {
+  if (matches(DESKTOP_QUERY)) return 4;
+  if (matches(TABLET_QUERY)) return 2;
+  return 1;
+}
+
+// in the editor every item row carries the item model; outside it we fall back to the cell shape
+function isCardRow(row: HTMLElement): boolean {
+  if (row.dataset.aueModel) return row.dataset.aueModel === ITEM_MODEL;
+  return row.children.length >= 2 || !!row.querySelector('picture, img');
+}
+
+function getField(root: Element, property: string): HTMLElement | null {
+  return root.querySelector<HTMLElement>(`[data-aue-prop="${property}"]`);
+}
+
+// walks past the wrapper divs to the element that directly holds the authored content
+function resolveField(row: HTMLElement): HTMLElement {
+  let field = row;
+  while (field.children.length === 1 && field.firstElementChild?.tagName === 'DIV') {
+    field = field.firstElementChild as HTMLElement;
+  }
+  return field;
+}
+
+function hasText(element: Element | undefined): boolean {
+  return !!element?.textContent?.trim();
+}
+
+function decorateIntro(eyebrowRow?: HTMLElement, titleRow?: HTMLElement, descriptionRow?: HTMLElement): HTMLElement {
+  const intro = document.createElement('div');
+  intro.className = 'featured-highlights-intro';
+
+  const editing = isUniversalEditor();
+
+  if (eyebrowRow && (hasText(eyebrowRow) || editing)) {
+    eyebrowRow.classList.add('featured-highlights-eyebrow');
+    intro.append(eyebrowRow);
+  } else {
+    eyebrowRow?.classList.add(HIDDEN_CLASS);
+  }
+
+  if (titleRow) {
+    titleRow.classList.add('featured-highlights-title');
+    const field = resolveField(titleRow);
+    if (!field.querySelector('h1, h2, h3, h4, h5, h6')) {
+      field.setAttribute('role', 'heading');
+      field.setAttribute('aria-level', '2');
+    }
+    intro.append(titleRow);
+  }
+
+  if (descriptionRow) {
+    descriptionRow.classList.add('featured-highlights-description');
+    intro.append(descriptionRow);
+  }
+
+  return intro;
+}
+
+// cells are identified by what they hold, since a field left empty may drop its cell entirely
+function decorateCard(row: HTMLElement): void {
+  row.classList.add('featured-highlights-card');
+  row.setAttribute('role', 'listitem');
+
+  const cells = [...row.children] as HTMLElement[];
+  let media = cells.find((cell) => cell.querySelector('picture, img'));
+  const texts = cells.filter((cell) => cell !== media);
+
+  const pick = (property: string, fallback: HTMLElement | undefined): HTMLElement | undefined =>
+    texts.find((cell) => cell.matches(`[data-aue-prop="${property}"]`) || getField(cell, property)) || fallback;
+
+  const title = pick('cardTitle', texts[0]);
+  const description = pick(
+    'cardDescription',
+    texts.find((cell) => cell !== title),
+  );
+
+  // an image-less card still reserves the 4:5 frame so the row keeps its rhythm
+  if (!media) {
+    media = document.createElement('div');
+    row.prepend(media);
+  }
+  media.classList.add('featured-highlights-card-media');
+
+  if (title) {
+    title.classList.add('featured-highlights-card-title');
+    title.setAttribute('role', 'heading');
+    title.setAttribute('aria-level', '3');
+  }
+  description?.classList.add('featured-highlights-card-description');
+
+  // keep the authored order regardless of which cells were present
+  row.append(...[title, description].filter((cell): cell is HTMLElement => !!cell));
+}
+
+/**
+ * Scroll-triggered entrance: intro first, then each card's clip reveal with its copy fading in
+ * just before the image settles. Plays once per page load and never resets on scroll back.
+ * The hidden start state only exists under `.is-animated`, so content stays visible without JS.
+ */
+function setupReveal(block: HTMLElement, intro: HTMLElement, cards: HTMLElement[]): void {
+  if (prefersReducedMotion() || isUniversalEditor() || !('IntersectionObserver' in window)) return;
+
+  block.classList.add('is-animated');
+
+  const pending = new Set<HTMLElement>([intro, ...cards]);
+  let introRevealedAt = 0;
+  let scrollFrame = 0;
+
+  const introObserver = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) reveal(intro);
+    },
+    { threshold: INTRO_THRESHOLD },
+  );
+
+  const cardObserver = new IntersectionObserver(
+    (entries) => {
+      const entering = entries
+        .filter((entry) => entry.isIntersecting && pending.has(entry.target as HTMLElement))
+        .map((entry) => entry.target as HTMLElement)
+        .sort((a, b) => cards.indexOf(a) - cards.indexOf(b));
+      if (!entering.length) return;
+
+      if (pending.has(intro)) reveal(intro);
+      const lead = Math.max(0, introRevealedAt + INTRO_LEAD_MS - performance.now());
+      // the stagger only spans the cards entering together, so a late card never inherits a long delay
+      entering.forEach((card, index) => reveal(card, lead + index * CARD_STAGGER_MS));
+    },
+    { threshold: matches(DESKTOP_QUERY) ? DESKTOP_CARD_THRESHOLD : MOBILE_CARD_THRESHOLD },
+  );
+
+  function cleanup(): void {
+    introObserver.disconnect();
+    cardObserver.disconnect();
+    window.removeEventListener('scroll', onScroll);
+    window.cancelAnimationFrame(scrollFrame);
+  }
+
+  function reveal(element: HTMLElement, delay = 0): void {
+    if (!pending.delete(element)) return;
+    if (element === intro) {
+      introRevealedAt = performance.now();
+      introObserver.unobserve(element);
+    } else {
+      cardObserver.unobserve(element);
+    }
+    element.style.setProperty('--featured-highlights-delay', `${Math.round(delay)}ms`);
+    element.classList.add('is-revealed');
+    if (!pending.size) cleanup();
+  }
+
+  // a fast jump can carry an element past the viewport between two observer samples; anything
+  // already above the fold is revealed so it is never left hidden
+  function onScroll(): void {
+    if (scrollFrame) return;
+    scrollFrame = window.requestAnimationFrame(() => {
+      scrollFrame = 0;
+      [...pending]
+        .filter((element) => element.getBoundingClientRect().bottom < 0)
+        .forEach((element) => reveal(element));
+    });
+  }
+
+  introObserver.observe(intro);
+  cards.forEach((card) => cardObserver.observe(card));
+  window.addEventListener('scroll', onScroll, { passive: true });
+}
+
+// Swiper-like slide tuning (the slide speed lives in the stylesheet): the drag distance (fraction of a card) or flick
+// velocity that commits a step, the rubber-band factor past either end, and the movement that
+// decides whether a gesture is a horizontal drag or a vertical page scroll
+const DRAG_COMMIT_RATIO = 0.2;
+const FLICK_VELOCITY = 0.35;
+const FLICK_MIN_PX = 12;
+const EDGE_RESISTANCE = 0.3;
+const AXIS_LOCK_PX = 6;
+
+/**
+ * A transform-driven slider that behaves like Swiper: 1 / 2 / 4 cards per view, one card per
+ * step, mouse and touch drag that follows the pointer with edge resistance, flick to advance,
+ * clickable dots, and an autoplay that rewinds to the first card after the last. Vertical
+ * gestures stay with the page (`touch-action: pan-y`). With four cards or fewer on desktop
+ * nothing overflows, so dragging, autoplay and the dots switch off and the row sits left-aligned.
+ */
+function setupCarousel(
+  block: HTMLElement,
+  viewport: HTMLElement,
+  track: HTMLElement,
+  cards: HTMLElement[],
+  dots: HTMLElement,
+): void {
+  const canAutoplay = !prefersReducedMotion() && !isUniversalEditor();
+  const pauses = new Set<string>();
+  let index = 0;
+  let timer = 0;
+  let translate = 0;
+
+  const pageCount = (): number => Math.max(1, cards.length - cardsPerView() + 1);
+  const isScrollable = (): boolean => pageCount() > 1;
+  const isRtl = (): boolean => getComputedStyle(track).direction === 'rtl';
+
+  // translateX that brings a card to the leading edge; offsetLeft already mirrors in RTL
+  const positionOf = (cardIndex: number): number => {
+    const first = cards[0];
+    const card = cards[cardIndex];
+    return first && card ? first.offsetLeft - card.offsetLeft : 0;
+  };
+
+  const stepWidth = (): number => Math.abs(positionOf(1)) || viewport.clientWidth;
+
+  function applyTranslate(value: number, animate: boolean): void {
+    translate = value;
+    track.style.transition = animate && !prefersReducedMotion() ? '' : 'none';
+    track.style.transform = value ? `translate3d(${value}px, 0, 0)` : '';
+  }
+
+  function setActive(next: number): void {
+    index = next;
+    [...dots.children].forEach((dot, dotIndex) => {
+      dot.setAttribute('aria-current', String(dotIndex === index));
+      (dot as HTMLElement).tabIndex = dotIndex === index ? 0 : -1;
+    });
+  }
+
+  function schedule(): void {
+    window.clearTimeout(timer);
+    if (!canAutoplay || pauses.size || !isScrollable()) return;
+    timer = window.setTimeout(() => goTo((index + 1) % pageCount()), AUTOPLAY_MS);
+  }
+
+  function goTo(requested: number, animate = true): void {
+    const next = Math.min(Math.max(requested, 0), pageCount() - 1);
+    applyTranslate(positionOf(next), animate);
+    setActive(next);
+    schedule();
+  }
+
+  function pause(reason: string): void {
+    pauses.add(reason);
+    window.clearTimeout(timer);
+  }
+
+  function resume(reason: string): void {
+    pauses.delete(reason);
+    schedule();
+  }
+
+  function renderDots(): void {
+    const count = pageCount();
+    dots.hidden = count < 2;
+    viewport.classList.toggle('is-draggable', count > 1 && !isUniversalEditor());
+    if (dots.children.length !== count) {
+      dots.replaceChildren(
+        ...Array.from({ length: count }, (_, dotIndex) => {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = 'featured-highlights-dot';
+          dot.dataset.testid = 'featured-highlights-dot';
+          dot.setAttribute('aria-label', `Show highlight ${dotIndex + 1} of ${count}`);
+          return dot;
+        }),
+      );
+    }
+    setActive(Math.min(index, count - 1));
+  }
+
+  dots.addEventListener('click', (event) => {
+    const dot = (event.target as Element).closest('.featured-highlights-dot');
+    if (dot) goTo([...dots.children].indexOf(dot));
+  });
+
+  dots.addEventListener('keydown', (event) => {
+    const keys: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, Home: -Infinity, End: Infinity };
+    const key = keys[event.key];
+    if (key === undefined) return;
+    event.preventDefault();
+    const step = Math.abs(key) === 1 && isRtl() ? -key : key;
+    const next = Math.min(Math.max(index + step, 0), pageCount() - 1);
+    goTo(next);
+    (dots.children[next] as HTMLElement | undefined)?.focus();
+  });
+
+  // ---------- drag / swipe ----------
+
+  let drag: {
+    id: number;
+    x: number;
+    y: number;
+    from: number;
+    axis: 'x' | 'y' | null;
+    samples: { x: number; t: number }[];
+  } | null = null;
+  let suppressClick = false;
+
+  viewport.addEventListener('pointerdown', (event) => {
+    if (!isScrollable() || isUniversalEditor() || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    // grabbing mid-slide continues from where the track visibly is, not from its destination
+    const current = new DOMMatrixReadOnly(getComputedStyle(track).transform).m41;
+    drag = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      from: Number.isFinite(current) ? current : translate,
+      axis: null,
+      samples: [{ x: event.clientX, t: event.timeStamp }],
+    };
+  });
+
+  viewport.addEventListener('pointermove', (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+
+    if (!drag.axis) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < AXIS_LOCK_PX) return;
+      drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (drag.axis === 'y') {
+        drag = null;
+        return;
+      }
+      viewport.setPointerCapture(event.pointerId);
+      viewport.classList.add('is-dragging');
+      pause('drag');
+    }
+
+    event.preventDefault();
+    const min = positionOf(pageCount() - 1);
+    const lower = Math.min(0, min);
+    const upper = Math.max(0, min);
+    let next = drag.from + dx;
+    // rubber band past either end, like Swiper's resistance
+    if (next > upper) next = upper + (next - upper) * EDGE_RESISTANCE;
+    if (next < lower) next = lower + (next - lower) * EDGE_RESISTANCE;
+    applyTranslate(next, false);
+
+    drag.samples.push({ x: event.clientX, t: event.timeStamp });
+    if (drag.samples.length > 5) drag.samples.shift();
+  });
+
+  const endDrag = (event: PointerEvent): void => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const { axis, x, samples } = drag;
+    drag = null;
+    if (axis !== 'x') return;
+
+    viewport.classList.remove('is-dragging');
+    if (viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
+    pauses.delete('drag');
+
+    const dx = event.clientX - x;
+    const first = samples[0]!;
+    const velocity = (event.clientX - first.x) / Math.max(1, event.timeStamp - first.t);
+    // a drag towards the start edge (left in LTR) shows the next card
+    const forward = isRtl() ? dx > 0 : dx < 0;
+    const distance = Math.abs(dx);
+
+    let steps = 0;
+    if (distance > stepWidth() * DRAG_COMMIT_RATIO) {
+      steps = Math.max(1, Math.round(distance / stepWidth()));
+    } else if (Math.abs(velocity) > FLICK_VELOCITY && distance > FLICK_MIN_PX) {
+      steps = 1;
+    }
+
+    goTo(index + (forward ? steps : -steps));
+
+    // the click that ends a drag must not act on whatever sits under the pointer
+    if (distance > AXIS_LOCK_PX) {
+      suppressClick = true;
+      window.setTimeout(() => {
+        suppressClick = false;
+      }, 0);
+    }
+  };
+
+  viewport.addEventListener('pointerup', endDrag);
+  viewport.addEventListener('pointercancel', endDrag);
+  viewport.addEventListener(
+    'click',
+    (event) => {
+      if (!suppressClick) return;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    true,
+  );
+  // stops the browser's native image drag from hijacking a mouse swipe
+  viewport.addEventListener('dragstart', (event) => event.preventDefault());
+
+  // ---------- autoplay pauses ----------
+
+  block.addEventListener('pointerenter', (event) => {
+    if (event.pointerType === 'mouse') pause('hover');
+  });
+  block.addEventListener('pointerleave', () => resume('hover'));
+  // only keyboard focus pauses; a tapped or clicked dot keeps focus but the visitor has moved on
+  block.addEventListener('focusin', (event) => {
+    if ((event.target as Element).matches?.(':focus-visible')) pause('focus');
+  });
+  block.addEventListener('focusout', (event) => {
+    if (!block.contains(event.relatedTarget as Node | null)) resume('focus');
+  });
+
+  // never rotate while the visitor cannot see it
+  if ('IntersectionObserver' in window) {
+    pause('offscreen');
+    new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) resume('offscreen');
+      else pause('offscreen');
+    }).observe(viewport);
+  }
+
+  // card widths change with the viewport, so the offset is recomputed without animating
+  const relayout = (): void => {
+    renderDots();
+    goTo(index, false);
+  };
+  if ('ResizeObserver' in window) new ResizeObserver(relayout).observe(viewport);
+  [DESKTOP_QUERY, TABLET_QUERY].forEach((query) => {
+    window.matchMedia?.(query).addEventListener?.('change', relayout);
+  });
+
+  // selecting a card in the editor rail, or editing it inline, slides it into view
+  const revealFromEvent = (event: Event): void => {
+    const card = (event.target as Element | null)?.closest?.('.featured-highlights-card');
+    const cardIndex = card ? cards.indexOf(card as HTMLElement) : -1;
+    if (cardIndex >= 0) goTo(cardIndex, false);
+  };
+  block.addEventListener('aue:ui-select', revealFromEvent);
+  block.addEventListener('focusin', revealFromEvent);
+
+  renderDots();
+  schedule();
+}
+
+export default function decorate(block: HTMLElement): void {
+  if (block.querySelector(':scope > .featured-highlights-intro')) return;
+
+  block.dataset.testid = 'featured-highlights';
+
+  const rows = [...block.children] as HTMLElement[];
+  const cardRows = rows.filter(isCardRow);
+  const [eyebrowRow, titleRow, descriptionRow] = applyBlockIdentity(
+    block,
+    rows.filter((row) => !cardRows.includes(row)),
+    { hiddenClass: HIDDEN_CLASS, contentRows: 3 },
+  );
+
+  const intro = decorateIntro(eyebrowRow, titleRow, descriptionRow);
+
+  const track = document.createElement('div');
+  track.className = 'featured-highlights-track';
+  track.setAttribute('role', 'list');
+
+  const cards = cardRows.slice(0, CARD_LIMIT);
+  cards.forEach((row) => {
+    decorateCard(row);
+    track.append(row);
+  });
+  cardRows.slice(CARD_LIMIT).forEach((row) => row.classList.add(HIDDEN_CLASS));
+
+  const dots = document.createElement('div');
+  dots.className = 'featured-highlights-dots';
+  dots.setAttribute('role', 'group');
+  dots.setAttribute('aria-label', 'Highlights pagination');
+
+  const viewport = document.createElement('div');
+  viewport.className = 'featured-highlights-viewport';
+  viewport.append(track);
+
+  const carousel = document.createElement('div');
+  carousel.className = 'featured-highlights-carousel';
+  carousel.append(viewport, dots);
+
+  block.append(intro, carousel);
+
+  setupReveal(block, intro, cards);
+  if (cards.length) setupCarousel(block, viewport, track, cards, dots);
+}
