@@ -82,6 +82,12 @@
     overflow-wrap: anywhere;
 }
 
+/* Figma seats GoudyWtcT 0.175em lower in its line box than browsers do; this restores its ink gaps. */
+.hero-banner-overview :is(.hero-banner-overview-heading, .hero-banner-overview-description) {
+    position: relative;
+    top: 0.175em;
+}
+
 .hero-banner-overview .hero-banner-overview-toggle {
     position: absolute;
     bottom: 24px;
