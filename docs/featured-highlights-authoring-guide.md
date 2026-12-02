@@ -23,7 +23,7 @@ Each **Highlight Card** has: Card Image, Image Alt Text, Card Heading, Card Desc
 | Tablet (768–1199px) | 2              | Carousel, steps one card at a time.                                  |
 | Desktop (≥ 1200px)  | 4              | 1–4 cards: static row, aligned from the left. More than 4: carousel. |
 
-The carousel behaves like a Swiper slider: mouse and touch drag that follows the pointer, rubber-band resistance past either end, flick to advance, one card per step, clickable pagination dots (Tab to the dots, then arrow keys / Home / End), and autoplay every 5 s that rewinds to the first card after the last. Vertical swipes keep scrolling the page. Rotation pauses on mouse hover, keyboard focus, while dragging, when the block is off-screen, under reduced motion and in the Universal Editor.
+The carousel behaves like a Swiper slider: mouse and touch drag that follows the pointer, rubber-band resistance past either end, flick to advance, one card per step, horizontal trackpad swipe / mousewheel (or Shift + wheel) where the row follows the swipe and settles on the nearest card, and a notched mouse wheel slides one card per notch, clickable pagination dots (Tab to the dots, then arrow keys / Home / End), and autoplay every 5 s that rewinds to the first card after the last. Vertical swipes keep scrolling the page. Rotation pauses on mouse hover, keyboard focus, while dragging, when the block is off-screen, under reduced motion and in the Universal Editor.
 
 ## Entrance animation
 
