@@ -125,10 +125,7 @@
     "id": "content-carousel",
     "components": [
       "content-carousel-item"
-    ],
-    "minItems": 1,
-    "maxItems": 10,
-    "customErrorMsg": "Add between 1 and 10 carousel images."
+    ]
   },
   {
     "id": "culturist-carousel",
