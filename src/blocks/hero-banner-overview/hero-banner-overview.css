@@ -24,6 +24,10 @@
     pointer-events: none;
 }
 
+.hero-banner-overview.no-overlay .hero-banner-overview-media::after {
+    display: none;
+}
+
 .hero-banner-overview .hero-banner-overview-media picture {
     display: block;
     height: 100%;

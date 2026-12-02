@@ -7,6 +7,8 @@ const BLOCK = 'hero-banner-overview';
 const TEXT_ROW_COUNT = 3;
 const IDENTITY_ROW_COUNT = 2;
 const MEDIA_TYPES = ['image', 'video'];
+const BOOLEAN_TEXTS = ['true', 'false', 'yes', 'no'];
+const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
 
 const LABEL_PAUSE = 'Pause background video';
 const LABEL_PLAY = 'Play background video';
@@ -22,6 +24,7 @@ interface RowLayout {
   isVideo: boolean;
   assetRow?: HTMLElement;
   mobileRow?: HTMLElement;
+  overlayRow?: HTMLElement;
   textRows: HTMLElement[];
 }
 
@@ -39,13 +42,27 @@ function locateRows(rows: HTMLElement[]): RowLayout {
   else if (typeIndex >= 0) mediaIndex = typeIndex;
 
   const typeRow = head[mediaIndex];
+  const afterAsset = assetIndex >= 0 ? assetIndex + 1 : mediaIndex + 1;
   return {
     identityCount: Math.min(mediaIndex, IDENTITY_ROW_COUNT),
     isVideo: typeRow !== undefined && !hasMedia(typeRow) && textOf(typeRow).toLowerCase() === 'video',
     assetRow: assetIndex >= 0 ? head[assetIndex] : undefined,
     mobileRow: assetIndex >= 0 ? head.slice(assetIndex + 1).find(hasMedia) : undefined,
+    overlayRow: head
+      .slice(afterAsset)
+      .find((row) => !hasMedia(row) && BOOLEAN_TEXTS.includes(textOf(row).toLowerCase())),
     textRows: rows.slice(head.length),
   };
+}
+
+// One <img> serves both sizes: the mobile source goes first so it wins below the breakpoint.
+function applyMobileSource(picture: Element, mobileRow?: Element): void {
+  const src = mobileRow?.querySelector('img')?.getAttribute('src');
+  if (!src) return;
+  const source = document.createElement('source');
+  source.media = MOBILE_MEDIA_QUERY;
+  source.srcset = src;
+  picture.prepend(source);
 }
 
 // Alt text collapses into the asset cell as a sibling of the picture when the img carries none.
@@ -128,9 +145,10 @@ function buildBackgroundVideo(desktopSrc: string, mobileSrc: string): Background
 
 export default function decorate(block: HTMLElement): void {
   const rows = [...block.children] as HTMLElement[];
-  const { identityCount, isVideo, assetRow, mobileRow, textRows } = locateRows(rows);
+  const { identityCount, isVideo, assetRow, mobileRow, overlayRow, textRows } = locateRows(rows);
   applyBlockIdentity(block, rows, { contentRows: rows.length - identityCount });
   const [eyebrowRow, headingRow, descriptionRow] = textRows;
+  const showOverlay = !['false', 'no'].includes(textOf(overlayRow).toLowerCase());
 
   const media = document.createElement('div');
   media.className = `${BLOCK}-media`;
@@ -147,6 +165,7 @@ export default function decorate(block: HTMLElement): void {
     const picture = assetRow?.querySelector('picture');
     if (picture) {
       applyAlt(assetRow?.firstElementChild, picture);
+      applyMobileSource(picture, mobileRow);
       media.append(picture);
     }
   }
@@ -162,6 +181,7 @@ export default function decorate(block: HTMLElement): void {
   );
 
   block.setAttribute('data-testid', BLOCK);
+  block.classList.toggle('no-overlay', !showOverlay);
   block.replaceChildren(media, content, ...(background ? [background.toggle] : []));
   background?.start();
 }
