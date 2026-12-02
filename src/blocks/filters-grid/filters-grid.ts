@@ -11,7 +11,9 @@ export { normalizeChoice, resolveCardHref };
 
 const PERSISTED_QUERY = '/graphql/execute.json/capella-hotels/Filter-grid-card';
 const PAGE_SIZE = 6;
-const CARD_STAGGER = 60;
+const CARD_STAGGER = 80;
+const CARD_SHRINK_MS = 400;
+const CARD_GROW_MS = 600;
 
 const canAnimate = () =>
   typeof Element.prototype.animate === 'function' &&
@@ -853,9 +855,9 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
             { transform: 'scale(1)', opacity: 1 },
           ],
           {
-            duration: 400,
+            duration: CARD_GROW_MS,
             delay: index * CARD_STAGGER,
-            easing: 'cubic-bezier(0.2, 0, 0, 1)',
+            easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)',
             fill: 'backwards',
           },
         ),
@@ -874,9 +876,9 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
           { transform: 'scale(0)', opacity: 0 },
         ],
         {
-          duration: 300,
+          duration: CARD_SHRINK_MS,
           delay: index * CARD_STAGGER,
-          easing: 'ease-in',
+          easing: 'ease-in-out',
           fill: 'forwards',
         },
       ),
