@@ -18,6 +18,7 @@ interface Fields {
   media?: string;
   asset?: string;
   mobile?: string;
+  overlay?: string;
   eyebrow?: string;
   heading?: string;
   description?: string;
@@ -33,6 +34,7 @@ function buildBlock(fields: Fields, { withIdentity = true, withMobileRow = true 
     fields.media ?? 'image',
     fields.asset ?? '',
     ...(withMobileRow ? [fields.mobile ?? ''] : []),
+    ...(fields.overlay === undefined ? [] : [fields.overlay]),
     fields.eyebrow ?? '',
     fields.heading ?? '',
     fields.description ?? '',
@@ -200,6 +202,82 @@ describe('hero-banner-overview', () => {
       const heading = block.querySelector('h1');
       expect(heading?.getAttribute('data-aue-prop')).toBe('heading');
       expect(heading?.getAttribute('data-aue-type')).toBe('text');
+    });
+  });
+
+  describe('overlay toggle', () => {
+    it.each([['true'], [''], [undefined]])('keeps the overlay when the field is %p', (overlay) => {
+      const block = buildBlock({ ...FULL_IMAGE, overlay });
+      decorate(block);
+
+      expect(block.classList.contains('no-overlay')).toBe(false);
+      expect(block.querySelector('h1')?.textContent).toBe('A Rainforest Retreat');
+    });
+
+    it.each([['false'], ['No']])('turns the overlay off when the field is %p', (overlay) => {
+      const block = buildBlock({ ...FULL_IMAGE, overlay });
+      decorate(block);
+
+      expect(block.classList.contains('no-overlay')).toBe(true);
+      expect(block.querySelector('.hero-banner-overview-eyebrow')?.textContent).toBe('Accommodation');
+      expect(block.querySelector('h1')?.textContent).toBe('A Rainforest Retreat');
+      expect(block.querySelector('.hero-banner-overview-description')?.textContent).toBe(FULL_IMAGE.description);
+    });
+
+    it('finds the overlay row when the optional mobile row is absent', () => {
+      const block = buildBlock({ ...FULL_IMAGE, overlay: 'false' }, { withMobileRow: false });
+      decorate(block);
+
+      expect(block.classList.contains('no-overlay')).toBe(true);
+      expect(block.querySelector('.hero-banner-overview-media picture')).not.toBeNull();
+      expect(block.querySelector('h1')?.textContent).toBe('A Rainforest Retreat');
+    });
+
+    it('works for video blocks too', () => {
+      const block = buildBlock({ ...FULL_IMAGE, media: 'video', asset: VIDEO, overlay: 'false' });
+      decorate(block);
+
+      expect(block.classList.contains('no-overlay')).toBe(true);
+      expect(block.querySelector('video')).not.toBeNull();
+    });
+  });
+
+  describe('mobile image', () => {
+    const MOBILE_PICTURE = '<picture><img src="/media/room-mobile.jpg" alt=""></picture>';
+
+    it('adds a mobile source in front of the desktop sources', () => {
+      const block = buildBlock({ ...FULL_IMAGE, mobile: MOBILE_PICTURE });
+      decorate(block);
+
+      const picture = block.querySelector('.hero-banner-overview-media picture');
+      const source = picture?.firstElementChild as HTMLSourceElement;
+      expect(source.tagName).toBe('SOURCE');
+      expect(source.getAttribute('media')).toBe('(max-width: 767px)');
+      expect(source.getAttribute('srcset')).toBe('/media/room-mobile.jpg');
+      expect(picture?.querySelector('img')?.getAttribute('src')).toBe('/media/room.jpg');
+      expect(picture?.querySelector('img')?.getAttribute('alt')).toBe('Rainforest suite');
+    });
+
+    it('adds no source when no mobile image is authored', () => {
+      const block = buildBlock(FULL_IMAGE);
+      decorate(block);
+
+      expect(block.querySelector('.hero-banner-overview-media source')).toBeNull();
+    });
+
+    it('ignores a stale mobile video link in image mode', () => {
+      const block = buildBlock({ ...FULL_IMAGE, mobile: VIDEO_MOBILE });
+      decorate(block);
+
+      expect(block.querySelector('.hero-banner-overview-media source')).toBeNull();
+    });
+
+    it('keeps the mobile image when the overlay row follows it', () => {
+      const block = buildBlock({ ...FULL_IMAGE, mobile: MOBILE_PICTURE, overlay: 'true' });
+      decorate(block);
+
+      expect(block.querySelector('.hero-banner-overview-media source')).not.toBeNull();
+      expect(block.querySelector('.hero-banner-overview-eyebrow')?.textContent).toBe('Accommodation');
     });
   });
 

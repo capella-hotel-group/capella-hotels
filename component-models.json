@@ -2505,17 +2505,17 @@
       {
         "component": "reference",
         "name": "mediaAssetMobile",
-        "label": "Mobile Video",
-        "description": "Optional MP4 used below 768px. Falls back to the Background Asset.",
-        "valueType": "string",
-        "condition": {
-          "===": [
-            {
-              "var": "media"
-            },
-            "video"
-          ]
-        }
+        "label": "Mobile Asset",
+        "description": "Optional image or MP4 video (matching Media Type) used below 768px. Falls back to the Background Asset.",
+        "valueType": "string"
+      },
+      {
+        "component": "boolean",
+        "name": "showOverlay",
+        "label": "Show Media Overlay",
+        "description": "Dark gradient that keeps the text readable. Turn off only when the media is already dark enough.",
+        "valueType": "boolean",
+        "value": true
       },
       {
         "component": "text",

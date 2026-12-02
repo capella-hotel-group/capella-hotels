@@ -97,6 +97,19 @@
     line-height: var(--typography-line-height-heading-h2);
 }
 
+/* Figma centres GoudyWtcT's cap height in each line box; the Centered face does this where text-box is unsupported (Firefox). */
+.featured-highlights .featured-highlights-title :is(p, h1, h2, h3, h4, h5, h6) {
+    font-family: 'GoudyWtcT Centered', var(--type-font-family-heading);
+}
+
+/* Chrome and Safari: trim each line to cap/baseline and add the half-leading back, independent of font metrics. */
+@supports (text-box: trim-both cap alphabetic) {
+    .featured-highlights .featured-highlights-title :is(p, h1, h2, h3, h4, h5, h6) {
+        padding-block: calc((var(--typography-line-height-heading-h2) - 1cap) / 2);
+        text-box: trim-both cap alphabetic;
+    }
+}
+
 .featured-highlights .featured-highlights-description {
     width: 100%;
     margin-block-start: var(--dimension-spacing-heading-to-content);

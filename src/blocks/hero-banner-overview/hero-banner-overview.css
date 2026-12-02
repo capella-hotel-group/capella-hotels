@@ -24,6 +24,10 @@
     pointer-events: none;
 }
 
+.hero-banner-overview.no-overlay .hero-banner-overview-media::after {
+    display: none;
+}
+
 .hero-banner-overview .hero-banner-overview-media picture {
     display: block;
     height: 100%;
@@ -76,6 +80,26 @@
     font-weight: 400;
     line-height: var(--typography-line-height-heading-subtitle);
     overflow-wrap: anywhere;
+}
+
+/* Figma centres GoudyWtcT's cap height in each line box; the override face does this where text-box is unsupported (Firefox). */
+.hero-banner-overview :is(.hero-banner-overview-heading, .hero-banner-overview-description) {
+    font-family: 'GoudyWtcT Centered', var(--type-font-family-heading);
+}
+
+/* Chrome and Safari: trim to cap/baseline and add the half-leading back, independent of font metrics. */
+@supports (text-box: trim-both cap alphabetic) {
+    .hero-banner-overview :is(.hero-banner-overview-heading, .hero-banner-overview-description) {
+        text-box: trim-both cap alphabetic;
+    }
+
+    .hero-banner-overview .hero-banner-overview-heading {
+        padding-block: calc((var(--typography-line-height-heading-h1) - 1cap) / 2);
+    }
+
+    .hero-banner-overview .hero-banner-overview-description {
+        padding-block: calc((var(--typography-line-height-heading-subtitle) - 1cap) / 2);
+    }
 }
 
 .hero-banner-overview .hero-banner-overview-toggle {

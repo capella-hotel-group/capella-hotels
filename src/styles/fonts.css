@@ -13,6 +13,17 @@
     font-display: swap;
 }
 
+/* GoudyWtcT with Figma's vertical metrics (cap height centred in the line box); used where text-box is unsupported (Firefox). */
+@font-face {
+    font-family: 'GoudyWtcT Centered';
+    src: url('../fonts/goudywtc-regular.woff2') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+    ascent-override: 86.5%;
+    descent-override: 13.5%;
+    line-gap-override: 0%;
+}
+
 @font-face {
     font-family: 'calibre';
     src: url('../fonts/calibre-regular.woff2') format('woff2');
