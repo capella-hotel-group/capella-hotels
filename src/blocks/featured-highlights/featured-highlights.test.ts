@@ -1,5 +1,20 @@
 import decorate from './featured-highlights';
 
+jest.mock(
+  '@/app/scripts',
+  () => ({
+    moveInstrumentation: (source: HTMLElement, target: HTMLElement | null) => {
+      [...source.attributes]
+        .filter(({ name }) => name.startsWith('data-aue-'))
+        .forEach(({ name, value }) => {
+          target?.setAttribute(name, value);
+          source.removeAttribute(name);
+        });
+    },
+  }),
+  { virtual: true },
+);
+
 jest.mock('@/utils/env', () => ({
   isUniversalEditor: () => false,
 }));
@@ -25,6 +40,8 @@ function intersect(record: ObserverRecord, targets: Element[]): void {
   const entries = targets.map((target) => ({ target, isIntersecting: true }) as IntersectionObserverEntry);
   record.callback(entries, {} as IntersectionObserver);
 }
+
+const REAL_CARD = '.featured-highlights-card:not(.featured-highlights-card-clone)';
 
 function createBlock(cardCount: number, eyebrow = 'Guest privileges'): HTMLElement {
   const cards = Array.from(
@@ -83,7 +100,13 @@ describe('featured-highlights', () => {
     expect(block.querySelectorAll('.featured-highlights-intro')).toHaveLength(1);
     expect(block.querySelector('.featured-highlights-eyebrow')).toBeNull();
     expect(block.querySelector('.featured-highlights-title h2')).not.toBeNull();
-    expect(block.querySelectorAll('.featured-highlights-track > .featured-highlights-card')).toHaveLength(10);
+    expect(block.querySelectorAll(`.featured-highlights-track > ${REAL_CARD}`)).toHaveLength(10);
+    // a full set of loop clones on each side, hidden from assistive tech and the test hooks
+    const clones = block.querySelectorAll<HTMLElement>('.featured-highlights-card-clone');
+    expect(clones).toHaveLength(20);
+    expect([...clones].every((clone) => clone.getAttribute('aria-hidden') === 'true' && !clone.dataset.testid)).toBe(
+      true,
+    );
     const extras = [...block.querySelectorAll(':scope > .featured-highlights-hidden')].filter((row) =>
       row.querySelector('picture'),
     );
@@ -93,11 +116,11 @@ describe('featured-highlights', () => {
 
   it.each([
     { viewport: 'mobile', desktop: false, tablet: false, cards: 4, dots: 4 },
-    { viewport: 'tablet', desktop: false, tablet: true, cards: 4, dots: 3 },
+    { viewport: 'tablet', desktop: false, tablet: true, cards: 4, dots: 4 },
     { viewport: 'desktop', desktop: true, tablet: false, cards: 4, dots: 0 },
     { viewport: 'desktop', desktop: true, tablet: false, cards: 3, dots: 0 },
-    { viewport: 'desktop', desktop: true, tablet: false, cards: 7, dots: 4 },
-  ])('steps one card at a time on $viewport with $cards cards', ({ desktop, tablet, cards, dots }) => {
+    { viewport: 'desktop', desktop: true, tablet: false, cards: 7, dots: 7 },
+  ])('loops one card at a time on $viewport with $cards cards', ({ desktop, tablet, cards, dots }) => {
     media.desktop = desktop;
     media.tablet = tablet;
     const block = createBlock(cards);
@@ -121,13 +144,18 @@ describe('featured-highlights', () => {
     expect(introObserver!.options?.threshold).toBe(0.2);
     expect(cardObserver!.options?.threshold).toBe(0.15);
 
-    const cards = [...block.querySelectorAll<HTMLElement>('.featured-highlights-card')];
+    const cards = [...block.querySelectorAll<HTMLElement>(REAL_CARD)];
+    const clones = [...block.querySelectorAll<HTMLElement>('.featured-highlights-card-clone')];
     jest.spyOn(performance, 'now').mockReturnValue(1000);
-    intersect(cardObserver!, [cards[1]!, cards[0]!]);
+    // the trailing clone of card 1 entering reveals card 1 itself
+    intersect(cardObserver!, [clones[5]!, cards[0]!]);
 
     expect(block.querySelector('.featured-highlights-intro')?.classList.contains('is-revealed')).toBe(true);
     expect(cards[0]!.style.getPropertyValue('--featured-highlights-delay')).toBe('300ms');
     expect(cards[1]!.style.getPropertyValue('--featured-highlights-delay')).toBe('380ms');
+    // twins reveal in the same frame with the same delay, so a loop swap is invisible
+    expect(clones[1]!.classList.contains('is-revealed')).toBe(true);
+    expect(clones[1]!.style.getPropertyValue('--featured-highlights-delay')).toBe('380ms');
 
     // a card arriving later (e.g. the next mobile slide) starts without an inherited delay
     jest.spyOn(performance, 'now').mockReturnValue(5000);
@@ -142,6 +170,52 @@ describe('featured-highlights', () => {
     decorate(block);
 
     expect(block.classList.contains('is-animated')).toBe(false);
+  });
+
+  describe('card hover', () => {
+    function pointer(card: Element, type: string, pointerType: string): void {
+      const event = new Event(type);
+      Object.defineProperty(event, 'pointerType', { value: pointerType });
+      card.dispatchEvent(event);
+    }
+
+    function finishScale(image: Element): void {
+      const event = new Event('transitionend', { bubbles: true });
+      Object.defineProperty(event, 'propertyName', { value: 'scale' });
+      image.dispatchEvent(event);
+    }
+
+    it('waits for each image entrance to finish before enabling its independent hover layer', () => {
+      const block = createBlock(2);
+      const image = block.querySelector('img')!;
+      image.dataset.aueProp = 'image';
+      decorate(block);
+      const cards = [...block.querySelectorAll(REAL_CARD)];
+      pointer(cards[0]!, 'pointerenter', 'mouse');
+      expect(cards[0]!.classList.contains('is-hovered')).toBe(true);
+      expect(cards[0]!.classList.contains('is-hover-ready')).toBe(false);
+
+      intersect(observers[1]!, [cards[0]!]);
+      finishScale(image);
+      expect(cards[0]!.classList.contains('is-hover-ready')).toBe(true);
+      expect(cards[1]!.classList.contains('is-hover-ready')).toBe(false);
+      expect(cards[0]!.querySelector('.featured-highlights-card-zoom img')).toBe(image);
+      expect(image.dataset.aueProp).toBe('image');
+      pointer(cards[0]!, 'pointerleave', 'mouse');
+      expect(cards[0]!.classList.contains('is-hovered')).toBe(false);
+    });
+
+    it('ignores touch hover and enables mouse hover when there is no entrance animation', () => {
+      delete (window as Partial<Window>).IntersectionObserver;
+      const block = createBlock(1);
+      decorate(block);
+      const card = block.querySelector(REAL_CARD)!;
+      expect(card.classList.contains('is-hover-ready')).toBe(true);
+      pointer(card, 'pointerenter', 'touch');
+      expect(card.classList.contains('is-hovered')).toBe(false);
+      pointer(card, 'pointerenter', 'mouse');
+      expect(card.classList.contains('is-hovered')).toBe(true);
+    });
   });
 
   describe('mousewheel control', () => {
@@ -164,13 +238,19 @@ describe('featured-highlights', () => {
       block.querySelectorAll<HTMLElement>('.featured-highlights-card').forEach((card, index) => {
         Object.defineProperty(card, 'offsetLeft', { configurable: true, value: (rtl ? -index : index) * 300 });
       });
-      if (rtl) block.querySelector<HTMLElement>('.featured-highlights-track')!.style.direction = 'rtl';
+      const track = block.querySelector<HTMLElement>('.featured-highlights-track')!;
+      if (rtl) track.style.direction = 'rtl';
+      // re-measure now that the cards have a layout
+      track.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'transform' }));
+      block.querySelector<HTMLElement>('.featured-highlights-dot')!.click();
       return block;
     }
 
+    // track offset relative to the first real card, which sits after four leading clones
     function translateX(block: HTMLElement): number {
-      const transform = block.querySelector<HTMLElement>('.featured-highlights-track')!.style.transform;
-      return Number(/translate3d\((-?[\d.]+)px/.exec(transform)?.[1] ?? 0);
+      const track = block.querySelector<HTMLElement>('.featured-highlights-track')!;
+      const raw = Number(/translate3d\((-?[\d.]+)px/.exec(track.style.transform)?.[1] ?? 0);
+      return raw + (track.style.direction === 'rtl' ? -1200 : 1200);
     }
 
     const settle = (): void => {
@@ -241,31 +321,52 @@ describe('featured-highlights', () => {
       expect(translateX(block)).toBe(-600);
     });
 
-    it('stops at the first card instead of overshooting, and responds at once when reversed', () => {
+    const landOnTwin = (block: HTMLElement): void => {
+      const track = block.querySelector<HTMLElement>('.featured-highlights-track')!;
+      track.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'transform' }));
+    };
+
+    it('glides back past the first card onto the last, then swaps the clone for the real card', () => {
       const block = mobileCarousel();
-      const events = [-40, -40, -20].map((deltaX) => wheel(block, { deltaX }));
-
-      expect(events.every((event) => event.defaultPrevented)).toBe(true);
-      expect(translateX(block)).toBe(0);
-
-      wheel(block, { deltaX: 20 });
-      expect(translateX(block)).toBe(-20);
-
-      settle();
-      expect(activeDot(block)).toBe(0);
-      expect(translateX(block)).toBe(0);
-    });
-
-    it('stops at the last card instead of overshooting', () => {
-      const block = mobileCarousel();
-      [40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40].forEach(
-        (deltaX) => wheel(block, { deltaX }),
-      );
-      expect(translateX(block)).toBe(-900);
+      [-40, -40, -20].forEach((deltaX) => wheel(block, { deltaX }));
+      expect(translateX(block)).toBe(100);
 
       settle();
       expect(activeDot(block)).toBe(3);
+      expect(translateX(block)).toBe(300);
+
+      landOnTwin(block);
       expect(translateX(block)).toBe(-900);
+      expect(block.querySelector<HTMLElement>('.featured-highlights-track')!.style.transition).toBe('none');
+      expect(activeDot(block)).toBe(3);
+    });
+
+    it('keeps going forward past the last card instead of stopping', () => {
+      const block = mobileCarousel();
+      Array.from({ length: 40 }, () => 40).forEach((deltaX) => wheel(block, { deltaX }));
+      expect(translateX(block)).toBe(-1600);
+
+      settle();
+      expect(activeDot(block)).toBe(1);
+      expect(translateX(block)).toBe(-1500);
+
+      landOnTwin(block);
+      expect(translateX(block)).toBe(-300);
+    });
+
+    it('autoplays forward from the last card onto the first instead of rewinding', () => {
+      const block = mobileCarousel();
+      intersect(observers[2]!, [block.querySelector('.featured-highlights-viewport')!]);
+      jest.advanceTimersByTime(5000 * 3);
+      expect(activeDot(block)).toBe(3);
+      expect(translateX(block)).toBe(-900);
+
+      jest.advanceTimersByTime(5000);
+      expect(activeDot(block)).toBe(0);
+      expect(translateX(block)).toBe(-1200);
+
+      landOnTwin(block);
+      expect(translateX(block)).toBe(0);
     });
 
     it('slides one card per notch of a line-based mouse wheel', () => {

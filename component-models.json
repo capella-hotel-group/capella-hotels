@@ -2521,8 +2521,7 @@
         "component": "text",
         "name": "eyebrow",
         "label": "Eyebrow Text",
-        "valueType": "string",
-        "required": true
+        "valueType": "string"
       },
       {
         "component": "text",

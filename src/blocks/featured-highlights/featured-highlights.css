@@ -1,5 +1,5 @@
 /* Featured Highlights (CAP-135): centred intro above a row of 4:5 highlight cards.
-   Mobile 1 / tablet 2 / desktop 4 cards per view; the track scrolls one card at a time
+   Mobile 1 / tablet 2 / desktop 4 cards per view; the track loops one card at a time
    whenever there are more cards than fit, otherwise the row stays left-aligned. */
 
 .featured-highlights {
@@ -15,6 +15,8 @@
     --featured-highlights-text-duration: 400ms;
     --featured-highlights-title-delay: 680ms;
     --featured-highlights-copy-delay: 760ms;
+    --featured-highlights-hover-duration: 900ms;
+    --featured-highlights-hover-scale: 1.08;
     --featured-highlights-shift: 14px;
     --featured-highlights-delay: 0ms;
     /* slide transition */
@@ -197,6 +199,28 @@
     font-size: var(--typography-fontsize-heading-subtitle);
     font-weight: var(--type-font-weight-subtitle);
     line-height: var(--typography-line-height-heading-subtitle);
+}
+
+.featured-highlights .featured-highlights-card-zoom {
+    position: absolute;
+    inset: 0;
+    transform: scale(1);
+    transform-origin: center center;
+}
+
+/* a loop clone swapped for its real card carries its zoom over without replaying it */
+.featured-highlights .featured-highlights-track.is-recentering .featured-highlights-card-zoom {
+    transition: none;
+}
+
+@media (width >= 768px) and (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .featured-highlights .featured-highlights-card-zoom {
+        transition: transform var(--featured-highlights-hover-duration) var(--featured-highlights-ease);
+    }
+
+    .featured-highlights .featured-highlights-card.is-hover-ready.is-hovered .featured-highlights-card-zoom {
+        transform: scale(var(--featured-highlights-hover-scale));
+    }
 }
 
 .featured-highlights .featured-highlights-card-description {
