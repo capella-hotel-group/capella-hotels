@@ -1,0 +1,377 @@
+jest.mock('@/app/scripts.js', () => ({
+  moveInstrumentation: (from: Element, to: Element) => {
+    [...from.attributes]
+      .filter(({ name }) => name.startsWith('data-aue-'))
+      .forEach(({ name, value }) => {
+        to.setAttribute(name, value);
+        from.removeAttribute(name);
+      });
+  },
+}));
+jest.mock('@/utils/env.js', () => ({ resolveDAMUrl: (url: string) => `https://publish.example${url}` }));
+
+type Decorate = (block: HTMLElement) => void;
+
+interface Fields {
+  id?: string;
+  testId?: string;
+  media?: string;
+  asset?: string;
+  mobile?: string;
+  eyebrow?: string;
+  heading?: string;
+  description?: string;
+}
+
+const PICTURE = '<picture><img src="/media/room.jpg" alt="Rainforest suite"></picture>';
+const VIDEO = '<a href="/content/dam/capella/room.mp4">room.mp4</a>';
+const VIDEO_MOBILE = '<a href="/content/dam/capella/room-mobile.mp4">room-mobile.mp4</a>';
+
+function buildBlock(fields: Fields, { withIdentity = true, withMobileRow = true } = {}): HTMLElement {
+  const cells = [
+    ...(withIdentity ? [fields.id ?? '', fields.testId ?? ''] : []),
+    fields.media ?? 'image',
+    fields.asset ?? '',
+    ...(withMobileRow ? [fields.mobile ?? ''] : []),
+    fields.eyebrow ?? '',
+    fields.heading ?? '',
+    fields.description ?? '',
+  ];
+  const block = document.createElement('div');
+  block.className = 'hero-banner-overview block';
+  block.innerHTML = cells.map((cell) => `<div><div>${cell}</div></div>`).join('');
+  document.body.append(block);
+  return block;
+}
+
+const FULL_IMAGE: Fields = {
+  asset: PICTURE,
+  eyebrow: 'Accommodation',
+  heading: 'A Rainforest Retreat',
+  description: 'Wherever you choose to stay, a private outdoor space waits.',
+};
+
+interface FakeMql {
+  matches: boolean;
+  media: string;
+  listeners: Array<() => void>;
+  addEventListener: (type: string, listener: () => void) => void;
+  removeEventListener: () => void;
+}
+
+function stubMatchMedia(state: { mobile?: boolean; reducedMotion?: boolean } = {}): FakeMql[] {
+  const created: FakeMql[] = [];
+  window.matchMedia = jest.fn((media: string) => {
+    const mql: FakeMql = {
+      matches: media.includes('prefers-reduced-motion') ? Boolean(state.reducedMotion) : Boolean(state.mobile),
+      media,
+      listeners: [],
+      addEventListener: (_type, listener) => {
+        mql.listeners.push(listener);
+      },
+      removeEventListener: () => {},
+    };
+    created.push(mql);
+    return mql as unknown as MediaQueryList;
+  }) as unknown as typeof window.matchMedia;
+  return created;
+}
+
+describe('hero-banner-overview', () => {
+  let decorate: Decorate;
+
+  beforeEach(async () => {
+    document.body.innerHTML = '';
+    stubMatchMedia();
+    HTMLMediaElement.prototype.play = jest.fn().mockResolvedValue(undefined);
+    HTMLMediaElement.prototype.pause = jest.fn();
+    HTMLMediaElement.prototype.load = jest.fn();
+    jest.resetModules();
+    ({ default: decorate } = await import('./hero-banner-overview'));
+  });
+
+  describe('image background and text', () => {
+    it('moves the authored picture into the media layer with its alt intact', () => {
+      const block = buildBlock(FULL_IMAGE);
+      const picture = block.querySelector('picture');
+      decorate(block);
+
+      const media = block.querySelector('.hero-banner-overview-media');
+      expect(media?.querySelector('picture')).toBe(picture);
+      expect(media?.querySelector('img')?.getAttribute('alt')).toBe('Rainforest suite');
+      expect(block.querySelector('video')).toBeNull();
+      expect(block.querySelector('.hero-banner-overview-toggle')).toBeNull();
+    });
+
+    it('renders eyebrow, h1 heading and description in the content layer', () => {
+      const block = buildBlock(FULL_IMAGE);
+      decorate(block);
+
+      const content = block.querySelector('.hero-banner-overview-content');
+      const eyebrow = content?.querySelector('p.hero-banner-overview-eyebrow');
+      const heading = content?.querySelector('h1.hero-banner-overview-heading');
+      const description = content?.querySelector('p.hero-banner-overview-description');
+      expect(eyebrow?.textContent).toBe('Accommodation');
+      expect(heading?.textContent).toBe('A Rainforest Retreat');
+      expect(description?.textContent).toBe('Wherever you choose to stay, a private outdoor space waits.');
+    });
+
+    it('replaces the authored rows with the media and content layers only', () => {
+      const block = buildBlock(FULL_IMAGE);
+      decorate(block);
+
+      expect([...block.children].map((child) => child.className)).toEqual([
+        'hero-banner-overview-media',
+        'hero-banner-overview-content',
+      ]);
+    });
+
+    it('sets the root data-testid and applies the authored identity', () => {
+      const block = buildBlock({ ...FULL_IMAGE, id: 'rainforest', testId: 'overview-qa' });
+      decorate(block);
+
+      expect(block.getAttribute('data-testid')).toBe('hero-banner-overview');
+      expect(block.id).toBe('rainforest');
+      expect(block.dataset.testId).toBe('overview-qa');
+    });
+
+    it('parses content authored before the identity fields existed', () => {
+      const block = buildBlock(FULL_IMAGE, { withIdentity: false });
+      decorate(block);
+
+      expect(block.querySelector('h1')?.textContent).toBe('A Rainforest Retreat');
+      expect(block.querySelector('.hero-banner-overview-media picture')).not.toBeNull();
+    });
+
+    it('parses image content when the conditionally hidden mobile row is absent', () => {
+      const block = buildBlock({ ...FULL_IMAGE, id: 'rainforest', testId: 'overview-qa' }, { withMobileRow: false });
+      decorate(block);
+
+      expect(block.id).toBe('rainforest');
+      expect(block.dataset.testId).toBe('overview-qa');
+      expect(block.querySelector('.hero-banner-overview-media picture')).not.toBeNull();
+      expect(block.querySelector('.hero-banner-overview-eyebrow')?.textContent).toBe('Accommodation');
+      expect(block.querySelector('h1')?.textContent).toBe('A Rainforest Retreat');
+      expect(block.querySelector('.hero-banner-overview-description')?.textContent).toBe(FULL_IMAGE.description);
+    });
+
+    it('uses the alt text delivered beside the picture when the img has none', () => {
+      const block = buildBlock({
+        ...FULL_IMAGE,
+        asset: '<picture><img src="/media/room.jpg" alt=""></picture><p>Rainforest suite</p>',
+      });
+      decorate(block);
+
+      expect(block.querySelector('.hero-banner-overview-media img')?.getAttribute('alt')).toBe('Rainforest suite');
+    });
+
+    it('omits empty eyebrow and description without throwing', () => {
+      const block = buildBlock({ asset: PICTURE, heading: 'A Rainforest Retreat' });
+      expect(() => decorate(block)).not.toThrow();
+
+      expect(block.querySelector('.hero-banner-overview-eyebrow')).toBeNull();
+      expect(block.querySelector('.hero-banner-overview-description')).toBeNull();
+      expect(block.querySelector('h1')?.textContent).toBe('A Rainforest Retreat');
+    });
+
+    it('keeps the media layer when the heading is empty', () => {
+      const block = buildBlock({ asset: PICTURE });
+      decorate(block);
+
+      expect(block.querySelector('h1')).toBeNull();
+      expect(block.querySelector('.hero-banner-overview-media picture')).not.toBeNull();
+    });
+
+    it('treats an empty media type as image', () => {
+      const block = buildBlock({ ...FULL_IMAGE, media: '' });
+      decorate(block);
+
+      expect(block.querySelector('.hero-banner-overview-media picture')).not.toBeNull();
+      expect(block.querySelector('video')).toBeNull();
+    });
+
+    it('carries Universal Editor instrumentation onto the rendered text', () => {
+      const block = buildBlock({
+        ...FULL_IMAGE,
+        heading: '<p data-aue-prop="heading" data-aue-type="text">A Rainforest Retreat</p>',
+      });
+      decorate(block);
+
+      const heading = block.querySelector('h1');
+      expect(heading?.getAttribute('data-aue-prop')).toBe('heading');
+      expect(heading?.getAttribute('data-aue-type')).toBe('text');
+    });
+  });
+
+  describe('video background', () => {
+    const FULL_VIDEO: Fields = { ...FULL_IMAGE, media: 'video', asset: VIDEO };
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    function videoOf(block: HTMLElement): HTMLVideoElement {
+      return block.querySelector('.hero-banner-overview-media video') as HTMLVideoElement;
+    }
+
+    function toggleOf(block: HTMLElement): HTMLButtonElement {
+      return block.querySelector('.hero-banner-overview-toggle') as HTMLButtonElement;
+    }
+
+    it('renders a muted, looping, inline, decorative video with a resolved source', () => {
+      const block = buildBlock(FULL_VIDEO);
+      decorate(block);
+
+      const video = videoOf(block);
+      expect(video).not.toBeNull();
+      expect(video.muted).toBe(true);
+      expect(video.hasAttribute('muted')).toBe(true);
+      expect(video.loop).toBe(true);
+      expect(video.hasAttribute('playsinline')).toBe(true);
+      expect(video.getAttribute('preload')).toBe('metadata');
+      expect(video.getAttribute('aria-hidden')).toBe('true');
+      expect(video.querySelector('source')?.getAttribute('src')).toBe(
+        'https://publish.example/content/dam/capella/room.mp4',
+      );
+      expect(block.querySelector('picture')).toBeNull();
+    });
+
+    it('appends the toggle after the content layer with its test id', () => {
+      const block = buildBlock(FULL_VIDEO);
+      decorate(block);
+
+      const toggle = toggleOf(block);
+      expect(block.lastElementChild).toBe(toggle);
+      expect(toggle.type).toBe('button');
+      expect(toggle.getAttribute('data-testid')).toBe('hero-banner-overview-toggle');
+      expect(toggle.querySelector('.hero-banner-overview-toggle-icon')?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('uses the mobile video below 768px', () => {
+      stubMatchMedia({ mobile: true });
+      const block = buildBlock({ ...FULL_VIDEO, mobile: VIDEO_MOBILE });
+      decorate(block);
+
+      expect(videoOf(block).querySelector('source')?.getAttribute('src')).toBe(
+        'https://publish.example/content/dam/capella/room-mobile.mp4',
+      );
+    });
+
+    it('falls back to the main video on mobile when no mobile video is set', () => {
+      stubMatchMedia({ mobile: true });
+      const block = buildBlock(FULL_VIDEO);
+      decorate(block);
+
+      expect(videoOf(block).querySelector('source')?.getAttribute('src')).toBe(
+        'https://publish.example/content/dam/capella/room.mp4',
+      );
+    });
+
+    it('swaps the source and reloads when crossing the 768px breakpoint', () => {
+      const queries = stubMatchMedia({ mobile: false });
+      const block = buildBlock({ ...FULL_VIDEO, mobile: VIDEO_MOBILE });
+      decorate(block);
+
+      const mobileQuery = queries.find((mql) => mql.media.includes('768px')) as FakeMql;
+      mobileQuery.matches = true;
+      mobileQuery.listeners.forEach((listener) => listener());
+
+      expect(videoOf(block).querySelector('source')?.getAttribute('src')).toBe(
+        'https://publish.example/content/dam/capella/room-mobile.mp4',
+      );
+      expect(HTMLMediaElement.prototype.load).toHaveBeenCalledTimes(1);
+    });
+
+    it('autoplays when reduced motion is not requested', () => {
+      const block = buildBlock(FULL_VIDEO);
+      decorate(block);
+
+      expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not autoplay under prefers-reduced-motion and offers Play', () => {
+      stubMatchMedia({ reducedMotion: true });
+      const block = buildBlock(FULL_VIDEO);
+      decorate(block);
+
+      const toggle = toggleOf(block);
+      expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+      expect(toggle.dataset.state).toBe('paused');
+      expect(toggle.getAttribute('aria-label')).toBe('Play background video');
+    });
+
+    it('mirrors the video play and pause events on the toggle', () => {
+      const block = buildBlock(FULL_VIDEO);
+      decorate(block);
+      const video = videoOf(block);
+      const toggle = toggleOf(block);
+
+      video.dispatchEvent(new Event('play'));
+      expect(toggle.dataset.state).toBe('playing');
+      expect(toggle.getAttribute('aria-label')).toBe('Pause background video');
+
+      video.dispatchEvent(new Event('pause'));
+      expect(toggle.dataset.state).toBe('paused');
+      expect(toggle.getAttribute('aria-label')).toBe('Play background video');
+    });
+
+    it('pauses on click while playing and plays on click while paused', () => {
+      stubMatchMedia({ reducedMotion: true });
+      const block = buildBlock(FULL_VIDEO);
+      decorate(block);
+      const video = videoOf(block);
+      const toggle = toggleOf(block);
+
+      toggle.click();
+      expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
+
+      video.dispatchEvent(new Event('play'));
+      toggle.click();
+      expect(HTMLMediaElement.prototype.pause).toHaveBeenCalledTimes(1);
+    });
+
+    it('falls back to paused when play() is rejected', async () => {
+      HTMLMediaElement.prototype.play = jest.fn().mockRejectedValue(new Error('NotAllowedError'));
+      const block = buildBlock(FULL_VIDEO);
+      decorate(block);
+      videoOf(block).dispatchEvent(new Event('play'));
+
+      await flush();
+
+      expect(toggleOf(block).dataset.state).toBe('paused');
+      expect(toggleOf(block).getAttribute('aria-label')).toBe('Play background video');
+    });
+
+    it('renders nothing in the media layer when video is selected without a video link', () => {
+      const block = buildBlock({ ...FULL_IMAGE, media: 'video', asset: PICTURE });
+      expect(() => decorate(block)).not.toThrow();
+
+      expect(block.querySelector('.hero-banner-overview-media')?.children).toHaveLength(0);
+      expect(block.querySelector('.hero-banner-overview-toggle')).toBeNull();
+      expect(block.querySelector('h1')?.textContent).toBe('A Rainforest Retreat');
+    });
+
+    it('parses video content when the optional mobile row is absent', () => {
+      const block = buildBlock({ ...FULL_VIDEO, id: 'rainforest' }, { withMobileRow: false });
+      decorate(block);
+
+      expect(block.id).toBe('rainforest');
+      expect(videoOf(block)).not.toBeNull();
+      expect(toggleOf(block)).not.toBeNull();
+      expect(block.querySelector('h1')?.textContent).toBe('A Rainforest Retreat');
+    });
+
+    it('keeps each toggle bound to its own video', () => {
+      stubMatchMedia({ reducedMotion: true });
+      const first = buildBlock(FULL_VIDEO);
+      const second = buildBlock(FULL_VIDEO);
+      decorate(first);
+      decorate(second);
+
+      videoOf(second).dispatchEvent(new Event('play'));
+      toggleOf(second).click();
+
+      const pause = HTMLMediaElement.prototype.pause as jest.Mock;
+      expect(pause).toHaveBeenCalledTimes(1);
+      expect(pause.mock.contexts[0]).toBe(videoOf(second));
+      expect(toggleOf(first).dataset.state).toBe('paused');
+    });
+  });
+});

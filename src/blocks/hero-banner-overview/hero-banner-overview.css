@@ -1,0 +1,128 @@
+.hero-banner-overview {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 620px;
+    padding: 0 var(--dimension-layout-module-padding-inline-s) 92px;
+    overflow: hidden;
+    color: var(--color-text-main-inverse-heading);
+    text-align: center;
+}
+
+.hero-banner-overview .hero-banner-overview-media {
+    position: absolute;
+    inset: 0;
+}
+
+.hero-banner-overview .hero-banner-overview-media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(0 0 0 / 35%) 0%, rgb(0 0 0 / 0%) 30%, rgb(0 0 0 / 65%) 100%);
+    pointer-events: none;
+}
+
+.hero-banner-overview .hero-banner-overview-media picture {
+    display: block;
+    height: 100%;
+}
+
+.hero-banner-overview .hero-banner-overview-media :is(img, video) {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hero-banner-overview .hero-banner-overview-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--dimension-spacing-general-s);
+    width: 100%;
+}
+
+.hero-banner-overview .hero-banner-overview-eyebrow {
+    margin: 0;
+    font-family: var(--type-font-family-body);
+    font-size: var(--typography-fontsize-body-eyebrow);
+    font-weight: 400;
+    line-height: var(--typography-line-height-body-eyebrow);
+    letter-spacing: var(--typography-letter-spacing-body-eyebrow);
+    text-transform: uppercase;
+    text-box: trim-both cap alphabetic;
+}
+
+.hero-banner-overview .hero-banner-overview-heading {
+    margin: 0;
+    color: inherit;
+    font-family: var(--type-font-family-heading);
+    font-size: var(--typography-fontsize-heading-h1);
+    font-weight: 400;
+    line-height: var(--typography-line-height-heading-h1);
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.hero-banner-overview .hero-banner-overview-description {
+    max-width: 600px;
+    margin: 0;
+    font-family: var(--type-font-family-subtitle);
+    font-size: var(--typography-fontsize-heading-subtitle);
+    font-weight: 400;
+    line-height: var(--typography-line-height-heading-subtitle);
+    overflow-wrap: anywhere;
+}
+
+.hero-banner-overview .hero-banner-overview-toggle {
+    position: absolute;
+    bottom: 24px;
+    inset-inline-end: var(--dimension-layout-module-padding-inline-s);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: var(--corner-radius-round);
+    background: rgb(0 0 0 / 35%);
+    color: var(--color-icon-action-opaque-inverse);
+    cursor: pointer;
+}
+
+.hero-banner-overview .hero-banner-overview-toggle:focus-visible {
+    outline: 2px solid var(--color-icon-on-action-default);
+    outline-offset: 2px;
+}
+
+.hero-banner-overview .hero-banner-overview-toggle-icon {
+    display: block;
+    width: 14px;
+    height: 14px;
+}
+
+.hero-banner-overview .hero-banner-overview-toggle[data-state='playing'] .hero-banner-overview-toggle-icon {
+    background: linear-gradient(to right, currentcolor 0 38%, transparent 38% 62%, currentcolor 62% 100%);
+}
+
+.hero-banner-overview .hero-banner-overview-toggle[data-state='paused'] .hero-banner-overview-toggle-icon {
+    background: currentcolor;
+    clip-path: polygon(15% 0%, 100% 50%, 15% 100%);
+}
+
+/* No 1920 artboard for this block: hold the 1440 values instead of the global desktop-xl step-up. */
+@media (width >= 1920px) {
+    .hero-banner-overview {
+        --typography-fontsize-heading-h1: 48px;
+        --typography-line-height-heading-h1: 48px;
+        --typography-fontsize-heading-subtitle: 24px;
+        --typography-line-height-heading-subtitle: 24px;
+        --typography-line-height-body-eyebrow: 16px;
+        --dimension-layout-module-padding-inline-s: 80px;
+    }
+}
