@@ -1,3 +1,7 @@
 main .content-listing {
     display: none;
 }
+
+main .content-listing .content-listing-hidden {
+    display: none;
+}

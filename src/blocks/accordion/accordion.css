@@ -226,17 +226,13 @@
         padding-inline-end: 21.3%;
     }
 
-    .accordion .accordion-item:last-child {
-        border-block-end: var(--stroke-weight-s) solid var(--color-stroke-main-secondary);
-    }
-
     .accordion .accordion-trigger {
         font-size: 28px;
         line-height: 28px;
     }
 
     .accordion .accordion-answer {
-        padding-inline-end: calc(var(--accordion-icon-size) + var(--dimension-spacing-general-s));
+        padding-inline-end: 80px;
     }
 
     .accordion .accordion-answer-content,

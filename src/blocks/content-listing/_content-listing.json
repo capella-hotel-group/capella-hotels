@@ -45,6 +45,23 @@
           "required": true
         },
         {
+          "component": "select",
+          "name": "reviewLinkType",
+          "label": "Review Link Type",
+          "valueType": "string",
+          "multi": false,
+          "options": [
+            { "name": "Floor Plan", "value": "floorPlan" },
+            { "name": "360 Degree View", "value": "view360" }
+          ]
+        },
+        {
+          "component": "aem-content",
+          "name": "reviewLink",
+          "label": "Review Link",
+          "valueType": "string"
+        },
+        {
           "component": "text",
           "name": "title",
           "label": "Card Title",
@@ -73,12 +90,20 @@
           "multi": true,
           "fields": [
             {
-              "component": "reference",
-              "name": "icon",
-              "label": "Detail Icon",
+              "component": "select",
+              "name": "type",
+              "label": "Detail Type",
               "valueType": "string",
               "required": true,
-              "description": "Icon/image to display for this detail"
+              "value": "size",
+              "options": [
+                { "name": "Size", "value": "size" },
+                { "name": "Guests", "value": "guests" },
+                { "name": "View", "value": "view" },
+                { "name": "Bed", "value": "bed" },
+                { "name": "Living Space", "value": "livingSpace" },
+                { "name": "Highlights", "value": "highlights" }
+              ]
             },
             {
               "component": "text",
@@ -113,33 +138,42 @@
           ]
         },
         {
-          "component": "container",
-          "name": "ctas",
-          "label": "CTAs",
-          "multi": true,
-          "fields": [
-            {
-              "component": "text",
-              "name": "label",
-              "label": "CTA Label",
-              "valueType": "string",
-              "required": true
-            },
-            {
-              "component": "aem-content",
-              "name": "link",
-              "label": "CTA Link",
-              "valueType": "string",
-              "required": true
-            },
-            {
-              "component": "boolean",
-              "name": "openInNewTab",
-              "label": "Open in New Tab",
-              "valueType": "boolean",
-              "value": false
-            }
-          ]
+          "component": "text",
+          "name": "bookingCtaLabel",
+          "label": "Booking CTA Label",
+          "valueType": "string"
+        },
+        {
+          "component": "aem-content",
+          "name": "bookingCtaLink",
+          "label": "Booking CTA Link",
+          "valueType": "string"
+        },
+        {
+          "component": "boolean",
+          "name": "bookingCtaOpenInNewTab",
+          "label": "Booking CTA: Open in New Tab",
+          "valueType": "boolean",
+          "value": false
+        },
+        {
+          "component": "text",
+          "name": "detailCtaLabel",
+          "label": "Details CTA Label",
+          "valueType": "string"
+        },
+        {
+          "component": "aem-content",
+          "name": "detailCtaLink",
+          "label": "Details CTA Link",
+          "valueType": "string"
+        },
+        {
+          "component": "boolean",
+          "name": "detailCtaOpenInNewTab",
+          "label": "Details CTA: Open in New Tab",
+          "valueType": "boolean",
+          "value": false
         }
       ]
     }

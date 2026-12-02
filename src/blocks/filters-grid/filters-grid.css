@@ -232,7 +232,7 @@ main .filters-grid .filters-grid-tab + .filters-grid-tab::before {
     left: 0;
     width: 1px;
     height: 11px;
-    background: var(--color-stroke-main-primary);
+    background: var(--filters-grid-heading);
     content: '';
     transform: translateY(-50%);
 }
@@ -266,9 +266,20 @@ main .filters-grid .filters-grid-filter {
     font-size: var(--typography-fontsize-heading-h4);
     line-height: var(--typography-line-height-heading-h4);
     white-space: nowrap;
+    transition:
+        transform 300ms cubic-bezier(0.2, 0, 0, 1),
+        color 300ms ease-in-out;
 }
 
 main .filters-grid .filters-grid-filter[aria-pressed='true'] {
+    color: var(--filters-grid-heading);
+}
+
+main .filters-grid .filters-grid-filter:is(:hover, :focus-visible) {
+    transform: translateX(8px);
+}
+
+main .filters-grid .filters-grid-filter:is(:hover, :focus-visible) {
     color: var(--filters-grid-heading);
 }
 
@@ -327,6 +338,11 @@ main .filters-grid .filters-grid-card {
     position: relative;
     aspect-ratio: 160 / 195;
     overflow: hidden;
+    transition: transform 300ms cubic-bezier(0.2, 0, 0.8, 1);
+}
+
+main .filters-grid .filters-grid-card-action:is(:hover, :focus-within) .filters-grid-card {
+    transform: scale(1.05);
 }
 
 main .filters-grid .filters-grid-card img {
@@ -565,5 +581,10 @@ main .filters-grid .filters-grid-error {
 @media (prefers-reduced-motion: reduce) {
     main .filters-grid * {
         scroll-behavior: auto;
+    }
+
+    main .filters-grid .filters-grid-card,
+    main .filters-grid .filters-grid-filter {
+        transition: none;
     }
 }
