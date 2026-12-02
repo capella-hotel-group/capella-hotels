@@ -208,21 +208,28 @@ const FLICK_MIN_PX = 12;
 const EDGE_RESISTANCE = 0.3;
 const AXIS_LOCK_PX = 6;
 
-// Mousewheel (Swiper `forceToAxis`): only horizontal wheel/trackpad input steps the carousel, one card per
-// gesture; the gesture ends after a short silence so trackpad inertia never adds extra steps
-const WHEEL_STEP_PX = 40;
-const WHEEL_GESTURE_END_MS = 200;
+// Mousewheel (Swiper `forceToAxis`): horizontal wheel/trackpad input moves the track 1:1, trackpad momentum
+// included, and the track settles on a card once the wheel falls silent; vertical input stays with the page
+const WHEEL_COMMIT_RATIO = 0.1;
+const WHEEL_SETTLE_MS = 150;
 const WHEEL_LINE_PX = 16;
+// a notched mouse wheel opens with one large delta; trackpads start with small ones
+const WHEEL_NOTCH_PX = 50;
+
+// cards a gesture of `distance` px commits to; 0 springs back to the current card
+function commitSteps(distance: number, stepWidth: number, ratio: number): number {
+  return distance > stepWidth * ratio ? Math.max(1, Math.round(distance / stepWidth)) : 0;
+}
 
 interface Carousel {
   index(): number;
-  translate(): number;
   pageCount(): number;
   isScrollable(): boolean;
   isRtl(): boolean;
-  positionOf(cardIndex: number): number;
   stepWidth(): number;
-  applyTranslate(value: number, animate: boolean): void;
+  visualTranslate(): number;
+  follow(from: number, offset: number): void;
+  settle(offset: number, steps: number): void;
   goTo(requested: number, animate?: boolean): void;
   pause(reason: string): void;
   resume(reason: string): void;
@@ -261,6 +268,24 @@ function createCarousel(viewport: HTMLElement, track: HTMLElement, cards: HTMLEl
     track.style.transform = value ? `translate3d(${value}px, 0, 0)` : '';
   }
 
+  // grabbing mid-slide continues from where the track visibly is, not from its destination
+  function visualTranslate(): number {
+    if (typeof DOMMatrixReadOnly !== 'function') return translate;
+    const current = new DOMMatrixReadOnly(getComputedStyle(track).transform).m41;
+    return Number.isFinite(current) ? current : translate;
+  }
+
+  // tracks a drag or wheel gesture, with a rubber band past either end like Swiper's resistance
+  function follow(from: number, offset: number): void {
+    const end = positionOf(pageCount() - 1);
+    const lower = Math.min(0, end);
+    const upper = Math.max(0, end);
+    let next = from + offset;
+    if (next > upper) next = upper + (next - upper) * EDGE_RESISTANCE;
+    if (next < lower) next = lower + (next - lower) * EDGE_RESISTANCE;
+    applyTranslate(next, false);
+  }
+
   function setActive(next: number): void {
     index = next;
     [...dots.children].forEach((dot, dotIndex) => {
@@ -280,6 +305,12 @@ function createCarousel(viewport: HTMLElement, track: HTMLElement, cards: HTMLEl
     applyTranslate(positionOf(next), animate);
     setActive(next);
     schedule();
+  }
+
+  function settle(offset: number, steps: number): void {
+    // moving the track towards the start edge (left in LTR) shows the next card
+    const forward = isRtl() ? offset > 0 : offset < 0;
+    goTo(index + (forward ? steps : -steps));
   }
 
   function pause(reason: string): void {
@@ -313,13 +344,13 @@ function createCarousel(viewport: HTMLElement, track: HTMLElement, cards: HTMLEl
 
   return {
     index: () => index,
-    translate: () => translate,
     pageCount,
     isScrollable,
     isRtl,
-    positionOf,
     stepWidth,
-    applyTranslate,
+    visualTranslate,
+    follow,
+    settle,
     goTo,
     pause,
     resume,
@@ -350,7 +381,7 @@ function bindDots(dots: HTMLElement, carousel: Carousel): void {
  * Mouse and touch drag that follows the pointer with edge resistance and flick to advance, like
  * Swiper. Vertical gestures stay with the page (`touch-action: pan-y`).
  */
-function bindDrag(viewport: HTMLElement, track: HTMLElement, carousel: Carousel): void {
+function bindDrag(viewport: HTMLElement, carousel: Carousel): void {
   let drag: {
     id: number;
     x: number;
@@ -365,13 +396,11 @@ function bindDrag(viewport: HTMLElement, track: HTMLElement, carousel: Carousel)
     if (!carousel.isScrollable() || isUniversalEditor() || (event.pointerType === 'mouse' && event.button !== 0)) {
       return;
     }
-    // grabbing mid-slide continues from where the track visibly is, not from its destination
-    const current = new DOMMatrixReadOnly(getComputedStyle(track).transform).m41;
     drag = {
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
-      from: Number.isFinite(current) ? current : carousel.translate(),
+      from: carousel.visualTranslate(),
       axis: null,
       samples: [{ x: event.clientX, t: event.timeStamp }],
     };
@@ -395,14 +424,7 @@ function bindDrag(viewport: HTMLElement, track: HTMLElement, carousel: Carousel)
     }
 
     event.preventDefault();
-    const min = carousel.positionOf(carousel.pageCount() - 1);
-    const lower = Math.min(0, min);
-    const upper = Math.max(0, min);
-    let next = drag.from + dx;
-    // rubber band past either end, like Swiper's resistance
-    if (next > upper) next = upper + (next - upper) * EDGE_RESISTANCE;
-    if (next < lower) next = lower + (next - lower) * EDGE_RESISTANCE;
-    carousel.applyTranslate(next, false);
+    carousel.follow(drag.from, dx);
 
     drag.samples.push({ x: event.clientX, t: event.timeStamp });
     if (drag.samples.length > 5) drag.samples.shift();
@@ -421,19 +443,9 @@ function bindDrag(viewport: HTMLElement, track: HTMLElement, carousel: Carousel)
     const dx = event.clientX - x;
     const first = samples[0]!;
     const velocity = (event.clientX - first.x) / Math.max(1, event.timeStamp - first.t);
-    // a drag towards the start edge (left in LTR) shows the next card
-    const forward = carousel.isRtl() ? dx > 0 : dx < 0;
     const distance = Math.abs(dx);
-    const stepWidth = carousel.stepWidth();
-
-    let steps = 0;
-    if (distance > stepWidth * DRAG_COMMIT_RATIO) {
-      steps = Math.max(1, Math.round(distance / stepWidth));
-    } else if (Math.abs(velocity) > FLICK_VELOCITY && distance > FLICK_MIN_PX) {
-      steps = 1;
-    }
-
-    carousel.goTo(carousel.index() + (forward ? steps : -steps));
+    const flicked = Math.abs(velocity) > FLICK_VELOCITY && distance > FLICK_MIN_PX;
+    carousel.settle(dx, commitSteps(distance, carousel.stepWidth(), DRAG_COMMIT_RATIO) || (flicked ? 1 : 0));
 
     // the click that ends a drag must not act on whatever sits under the pointer
     if (distance > AXIS_LOCK_PX) {
@@ -472,9 +484,16 @@ function horizontalWheelDelta(event: WheelEvent, pagePx: number): number {
 }
 
 function bindWheel(viewport: HTMLElement, carousel: Carousel): void {
-  let accumulated = 0;
-  let stepped = false;
-  let gestureTimer = 0;
+  let gesture: { from: number; offset: number } | null = null;
+  let silence = 0;
+
+  const finish = (): void => {
+    if (!gesture) return;
+    const { offset } = gesture;
+    gesture = null;
+    carousel.resume('wheel');
+    carousel.settle(offset, commitSteps(Math.abs(offset), carousel.stepWidth(), WHEEL_COMMIT_RATIO));
+  };
 
   const onWheel = (event: WheelEvent): void => {
     if (!carousel.isScrollable() || isUniversalEditor()) return;
@@ -483,19 +502,22 @@ function bindWheel(viewport: HTMLElement, carousel: Carousel): void {
     // also at either end, so a sideways swipe never turns into the browser's back/forward gesture
     event.preventDefault();
 
-    window.clearTimeout(gestureTimer);
-    gestureTimer = window.setTimeout(() => {
-      accumulated = 0;
-      stepped = false;
-    }, WHEEL_GESTURE_END_MS);
+    // a notch would jump the track in one frame, so it slides one card with the eased transition instead
+    if (!gesture && (event.deltaMode !== 0 || Math.abs(dx) >= WHEEL_NOTCH_PX)) {
+      carousel.settle(-dx, 1);
+      return;
+    }
 
-    if (stepped) return;
-    accumulated += dx;
-    if (Math.abs(accumulated) < WHEEL_STEP_PX) return;
+    if (!gesture) {
+      gesture = { from: carousel.visualTranslate(), offset: 0 };
+      carousel.pause('wheel');
+    }
+    // scrolling right moves the content left
+    gesture.offset -= dx;
+    carousel.follow(gesture.from, gesture.offset);
 
-    stepped = true;
-    const forward = carousel.isRtl() ? accumulated < 0 : accumulated > 0;
-    carousel.goTo(carousel.index() + (forward ? 1 : -1));
+    window.clearTimeout(silence);
+    silence = window.setTimeout(finish, WHEEL_SETTLE_MS);
   };
 
   viewport.addEventListener('wheel', onWheel, { passive: false });
@@ -556,7 +578,7 @@ function setupCarousel(
 ): void {
   const carousel = createCarousel(viewport, track, cards, dots);
   bindDots(dots, carousel);
-  bindDrag(viewport, track, carousel);
+  bindDrag(viewport, carousel);
   bindWheel(viewport, carousel);
   bindAutoplayPauses(block, viewport, carousel);
   bindRelayout(viewport, carousel);

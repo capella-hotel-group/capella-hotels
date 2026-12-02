@@ -157,11 +157,25 @@ describe('featured-highlights', () => {
       );
     }
 
-    function mobileCarousel(): HTMLElement {
+    function mobileCarousel(rtl = false): HTMLElement {
       const block = createBlock(4);
       decorate(block);
+      // jsdom has no layout: give the cards a 300px pitch (mirrored in RTL)
+      block.querySelectorAll<HTMLElement>('.featured-highlights-card').forEach((card, index) => {
+        Object.defineProperty(card, 'offsetLeft', { configurable: true, value: (rtl ? -index : index) * 300 });
+      });
+      if (rtl) block.querySelector<HTMLElement>('.featured-highlights-track')!.style.direction = 'rtl';
       return block;
     }
+
+    function translateX(block: HTMLElement): number {
+      const transform = block.querySelector<HTMLElement>('.featured-highlights-track')!.style.transform;
+      return Number(/translate3d\((-?[\d.]+)px/.exec(transform)?.[1] ?? 0);
+    }
+
+    const settle = (): void => {
+      jest.advanceTimersByTime(200);
+    };
 
     beforeEach(() => {
       jest.useFakeTimers();
@@ -171,75 +185,101 @@ describe('featured-highlights', () => {
       jest.useRealTimers();
     });
 
-    it('steps to the next card on a horizontal swipe and keeps the browser from navigating', () => {
+    it('follows a horizontal swipe 1:1, then snaps to the next card once the wheel falls silent', () => {
       const block = mobileCarousel();
-      const event = wheel(block, { deltaX: 60 });
+      const events = [20, 20, 20].map((deltaX) => wheel(block, { deltaX }));
 
+      expect(events.every((event) => event.defaultPrevented)).toBe(true);
+      expect(translateX(block)).toBe(-60);
+      expect(block.querySelector<HTMLElement>('.featured-highlights-track')!.style.transition).toBe('none');
+      expect(activeDot(block)).toBe(0);
+
+      settle();
       expect(activeDot(block)).toBe(1);
-      expect(event.defaultPrevented).toBe(true);
+      expect(translateX(block)).toBe(-300);
     });
 
     it('leaves vertical scrolling to the page', () => {
       const block = mobileCarousel();
       const event = wheel(block, { deltaY: 120 });
+      settle();
 
-      expect(activeDot(block)).toBe(0);
       expect(event.defaultPrevented).toBe(false);
+      expect(translateX(block)).toBe(0);
+      expect(activeDot(block)).toBe(0);
     });
 
     it('treats Shift + vertical wheel as horizontal', () => {
       const block = mobileCarousel();
-      wheel(block, { deltaY: 60, shiftKey: true });
+      [20, 20, 20].forEach((deltaY) => wheel(block, { deltaY, shiftKey: true }));
+      settle();
 
       expect(activeDot(block)).toBe(1);
     });
 
-    it('accumulates small deltas until they reach the step threshold', () => {
+    it('springs back when the swipe is too short to commit', () => {
       const block = mobileCarousel();
-      wheel(block, { deltaX: 15 });
-      wheel(block, { deltaX: 15 });
+      wheel(block, { deltaX: 20 });
+      expect(translateX(block)).toBe(-20);
+
+      settle();
       expect(activeDot(block)).toBe(0);
-
-      wheel(block, { deltaX: 15 });
-      expect(activeDot(block)).toBe(1);
+      expect(translateX(block)).toBe(0);
     });
 
-    it('moves one card per gesture, ignoring trackpad inertia until the gesture ends', () => {
+    it('keeps gliding through trackpad momentum and a follow-up swipe instead of swallowing them', () => {
       const block = mobileCarousel();
-      for (let i = 0; i < 10; i += 1) wheel(block, { deltaX: 30 });
-      expect(activeDot(block)).toBe(1);
+      [30, 60, 90, 60, 30].forEach((deltaX) => wheel(block, { deltaX }));
+      jest.advanceTimersByTime(50);
+      [20, 15, 10].forEach((deltaX) => wheel(block, { deltaX }));
+      jest.advanceTimersByTime(50);
+      [60, 90, 90, 60].forEach((deltaX) => wheel(block, { deltaX }));
+      expect(translateX(block)).toBe(-615);
 
-      jest.advanceTimersByTime(250);
-      wheel(block, { deltaX: 60 });
+      settle();
+      expect(activeDot(block)).toBe(2);
+      expect(translateX(block)).toBe(-600);
+    });
+
+    it('resists past the first card and settles back on it', () => {
+      const block = mobileCarousel();
+      const events = [-40, -40, -20].map((deltaX) => wheel(block, { deltaX }));
+
+      expect(events.every((event) => event.defaultPrevented)).toBe(true);
+      expect(translateX(block)).toBe(30);
+
+      settle();
+      expect(activeDot(block)).toBe(0);
+      expect(translateX(block)).toBe(0);
+    });
+
+    it('slides one card per notch of a line-based mouse wheel', () => {
+      const block = mobileCarousel();
+      wheel(block, { deltaX: 3, deltaMode: 1 });
+      expect(activeDot(block)).toBe(1);
+      expect(translateX(block)).toBe(-300);
+      expect(block.querySelector<HTMLElement>('.featured-highlights-track')!.style.transition).toBe('');
+
+      wheel(block, { deltaX: 3, deltaMode: 1 });
       expect(activeDot(block)).toBe(2);
     });
 
-    it('steps back on a reverse swipe and stops at the first card', () => {
+    it('slides one card per large pixel notch instead of jumping the track', () => {
       const block = mobileCarousel();
-      wheel(block, { deltaX: 60 });
-      jest.advanceTimersByTime(250);
-      wheel(block, { deltaX: -60 });
-      expect(activeDot(block)).toBe(0);
-
-      jest.advanceTimersByTime(250);
-      const event = wheel(block, { deltaX: -60 });
-      expect(activeDot(block)).toBe(0);
-      expect(event.defaultPrevented).toBe(true);
-    });
-
-    it('normalises line-based wheel deltas to pixels', () => {
-      const block = mobileCarousel();
-      wheel(block, { deltaX: 3, deltaMode: 1 });
+      wheel(block, { deltaY: 120, shiftKey: true });
 
       expect(activeDot(block)).toBe(1);
+      expect(translateX(block)).toBe(-300);
     });
 
     it('reverses the direction in RTL', () => {
-      const block = mobileCarousel();
-      block.querySelector<HTMLElement>('.featured-highlights-track')!.style.direction = 'rtl';
-      wheel(block, { deltaX: -60 });
+      const block = mobileCarousel(true);
+      [-20, -20, -20].forEach((deltaX) => wheel(block, { deltaX }));
+      expect(translateX(block)).toBe(60);
 
+      settle();
       expect(activeDot(block)).toBe(1);
+      expect(translateX(block)).toBe(300);
     });
 
     it('does nothing when every card already fits', () => {
