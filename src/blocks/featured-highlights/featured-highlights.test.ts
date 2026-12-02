@@ -143,4 +143,112 @@ describe('featured-highlights', () => {
 
     expect(block.classList.contains('is-animated')).toBe(false);
   });
+
+  describe('mousewheel control', () => {
+    function wheel(block: HTMLElement, init: WheelEventInit): WheelEvent {
+      const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init });
+      block.querySelector('.featured-highlights-viewport')!.dispatchEvent(event);
+      return event;
+    }
+
+    function activeDot(block: HTMLElement): number {
+      return [...block.querySelectorAll('.featured-highlights-dot')].findIndex(
+        (dot) => dot.getAttribute('aria-current') === 'true',
+      );
+    }
+
+    function mobileCarousel(): HTMLElement {
+      const block = createBlock(4);
+      decorate(block);
+      return block;
+    }
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('steps to the next card on a horizontal swipe and keeps the browser from navigating', () => {
+      const block = mobileCarousel();
+      const event = wheel(block, { deltaX: 60 });
+
+      expect(activeDot(block)).toBe(1);
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('leaves vertical scrolling to the page', () => {
+      const block = mobileCarousel();
+      const event = wheel(block, { deltaY: 120 });
+
+      expect(activeDot(block)).toBe(0);
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('treats Shift + vertical wheel as horizontal', () => {
+      const block = mobileCarousel();
+      wheel(block, { deltaY: 60, shiftKey: true });
+
+      expect(activeDot(block)).toBe(1);
+    });
+
+    it('accumulates small deltas until they reach the step threshold', () => {
+      const block = mobileCarousel();
+      wheel(block, { deltaX: 15 });
+      wheel(block, { deltaX: 15 });
+      expect(activeDot(block)).toBe(0);
+
+      wheel(block, { deltaX: 15 });
+      expect(activeDot(block)).toBe(1);
+    });
+
+    it('moves one card per gesture, ignoring trackpad inertia until the gesture ends', () => {
+      const block = mobileCarousel();
+      for (let i = 0; i < 10; i += 1) wheel(block, { deltaX: 30 });
+      expect(activeDot(block)).toBe(1);
+
+      jest.advanceTimersByTime(250);
+      wheel(block, { deltaX: 60 });
+      expect(activeDot(block)).toBe(2);
+    });
+
+    it('steps back on a reverse swipe and stops at the first card', () => {
+      const block = mobileCarousel();
+      wheel(block, { deltaX: 60 });
+      jest.advanceTimersByTime(250);
+      wheel(block, { deltaX: -60 });
+      expect(activeDot(block)).toBe(0);
+
+      jest.advanceTimersByTime(250);
+      const event = wheel(block, { deltaX: -60 });
+      expect(activeDot(block)).toBe(0);
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('normalises line-based wheel deltas to pixels', () => {
+      const block = mobileCarousel();
+      wheel(block, { deltaX: 3, deltaMode: 1 });
+
+      expect(activeDot(block)).toBe(1);
+    });
+
+    it('reverses the direction in RTL', () => {
+      const block = mobileCarousel();
+      block.querySelector<HTMLElement>('.featured-highlights-track')!.style.direction = 'rtl';
+      wheel(block, { deltaX: -60 });
+
+      expect(activeDot(block)).toBe(1);
+    });
+
+    it('does nothing when every card already fits', () => {
+      media.desktop = true;
+      const block = createBlock(4);
+      decorate(block);
+      const event = wheel(block, { deltaX: 60 });
+
+      expect(event.defaultPrevented).toBe(false);
+    });
+  });
 });
