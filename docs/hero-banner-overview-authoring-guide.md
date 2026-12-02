@@ -9,7 +9,7 @@ Hero Banner Overview is the full-width introductory banner at the top of an acco
 - **Image Alt Text**: Required for images. Describe the image for visitors using assistive technology.
 - **Mobile Asset**: Optional. An image (Media Type **Image**) or an MP4 (Media Type **Video**) used on screens narrower than 768px, e.g. a portrait crop. It must match the Media Type; if empty, the Background Asset is used everywhere. The image's alt text is shared with the Background Asset.
 - **Show Media Overlay**: On by default. Turns the dark gradient over the media on or off. Switch it off only when the media is already dark enough for the white text to stay readable.
-- **Eyebrow Text**: Required. Short category label above the heading, e.g. "Accommodation". Displayed in capitals.
+- **Eyebrow Text**: Optional. Short category label above the heading, e.g. "Accommodation". Displayed in capitals. Leave empty to hide the label.
 - **Main Heading**: Required. The page title; it is the page's main heading (H1), so use only one Hero Banner Overview per page. Displayed in capitals.
 - **Brief Description**: Required. One short paragraph (about 30 words) shown below the heading.
 - **Block ID**: Optional anchor ID, e.g. `rainforest-retreat`.
