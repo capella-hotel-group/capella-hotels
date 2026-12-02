@@ -1,0 +1,89 @@
+import { createCarousel } from './carousel-state';
+import type { Carousel } from './carousel-state';
+import { bindDrag, bindWheel } from './gestures';
+import { DESKTOP_QUERY, TABLET_QUERY } from './media';
+
+function bindDots(dots: HTMLElement, carousel: Carousel): void {
+  dots.addEventListener('click', (event) => {
+    const dot = (event.target as Element).closest('.featured-highlights-dot');
+    if (dot) carousel.goTo([...dots.children].indexOf(dot));
+  });
+
+  dots.addEventListener('keydown', (event) => {
+    const keys: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, Home: -Infinity, End: Infinity };
+    const key = keys[event.key];
+    if (key === undefined) return;
+    event.preventDefault();
+    const step = Math.abs(key) === 1 && carousel.isRtl() ? -key : key;
+    const next = Math.min(Math.max(carousel.index() + step, 0), carousel.pageCount() - 1);
+    carousel.goTo(next);
+    (dots.children[next] as HTMLElement | undefined)?.focus();
+  });
+}
+
+function bindAutoplayPauses(block: HTMLElement, viewport: HTMLElement, carousel: Carousel): void {
+  block.addEventListener('pointerenter', (event) => {
+    if (event.pointerType === 'mouse') carousel.pause('hover');
+  });
+  block.addEventListener('pointerleave', () => carousel.resume('hover'));
+  // only keyboard focus pauses; a tapped or clicked dot keeps focus but the visitor has moved on
+  block.addEventListener('focusin', (event) => {
+    if ((event.target as Element).matches?.(':focus-visible')) carousel.pause('focus');
+  });
+  block.addEventListener('focusout', (event) => {
+    if (!block.contains(event.relatedTarget as Node | null)) carousel.resume('focus');
+  });
+
+  // never rotate while the visitor cannot see it
+  if ('IntersectionObserver' in window) {
+    carousel.pause('offscreen');
+    new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) carousel.resume('offscreen');
+      else carousel.pause('offscreen');
+    }).observe(viewport);
+  }
+}
+
+// card widths change with the viewport, so the offset is recomputed without animating
+function bindRelayout(viewport: HTMLElement, carousel: Carousel): void {
+  const relayout = (): void => {
+    carousel.renderDots();
+    carousel.goTo(carousel.index(), false);
+  };
+  if ('ResizeObserver' in window) new ResizeObserver(relayout).observe(viewport);
+  [DESKTOP_QUERY, TABLET_QUERY].forEach((query) => {
+    window.matchMedia?.(query).addEventListener?.('change', relayout);
+  });
+}
+
+// selecting a card in the editor rail, or editing it inline, slides it into view
+function bindEditorReveal(block: HTMLElement, cards: HTMLElement[], carousel: Carousel): void {
+  const revealFromEvent = (event: Event): void => {
+    const card = (event.target as Element | null)?.closest?.('.featured-highlights-card');
+    const cardIndex = card ? cards.indexOf(card as HTMLElement) : -1;
+    if (cardIndex >= 0) carousel.goTo(cardIndex, false);
+  };
+  block.addEventListener('aue:ui-select', revealFromEvent);
+  block.addEventListener('focusin', revealFromEvent);
+}
+
+export function setupCarousel(
+  block: HTMLElement,
+  viewport: HTMLElement,
+  track: HTMLElement,
+  cards: HTMLElement[],
+  dots: HTMLElement,
+  twins?: Map<HTMLElement, HTMLElement[]>,
+): void {
+  const carousel = createCarousel(viewport, track, cards, dots, twins);
+  bindDots(dots, carousel);
+  bindDrag(viewport, carousel);
+  bindWheel(viewport, carousel);
+  bindAutoplayPauses(block, viewport, carousel);
+  bindRelayout(viewport, carousel);
+  bindEditorReveal(block, cards, carousel);
+
+  carousel.renderDots();
+  // lands on the first real card, past the leading loop clones
+  carousel.goTo(0, false);
+}
