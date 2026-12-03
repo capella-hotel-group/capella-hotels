@@ -155,6 +155,7 @@
     .hero-banner-overview .hero-banner-overview-description {
         width: 100%;
         min-width: 480px;
+        contain: inline-size;
     }
 }
 

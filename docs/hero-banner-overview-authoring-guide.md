@@ -20,6 +20,7 @@ Hero Banner Overview is the full-width introductory banner at the top of an acco
 
 - The banner is at least 620px tall on every screen size and grows if the text needs more room.
 - Videos play automatically, muted and looped. A pause/play button in the bottom corner is hidden visually and appears only when a keyboard user tabs to it; visitors who ask their device to reduce motion see the video paused.
+- On desktop (1200px and wider) the description is as wide as the heading, so a very short heading also makes the description narrower, but never below 480px.
 - The site header overlays the top of the banner; it is not part of this block.
 
 ## Before publishing
