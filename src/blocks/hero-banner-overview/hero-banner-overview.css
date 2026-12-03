@@ -117,9 +117,14 @@
     background: rgb(0 0 0 / 35%);
     color: var(--color-icon-action-opaque-inverse);
     cursor: pointer;
+    /* Not part of the hero banner design: hidden until keyboard focus, keeping the WCAG 2.2.2 pause mechanism. */
+    opacity: 0;
+    pointer-events: none;
 }
 
 .hero-banner-overview .hero-banner-overview-toggle:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
     outline: 2px solid var(--color-icon-on-action-default);
     outline-offset: 2px;
 }
@@ -137,6 +142,21 @@
 .hero-banner-overview .hero-banner-overview-toggle[data-state='paused'] .hero-banner-overview-toggle-icon {
     background: currentcolor;
     clip-path: polygon(15% 0%, 100% 50%, 15% 100%);
+}
+
+/* Desktop Figma hugs the text column to the heading, so the description wraps at the heading's width (max 600).
+   The min-width keeps short headings (e.g. "SPA") from squeezing the description into a narrow column. */
+@media (width >= 1200px) {
+    .hero-banner-overview .hero-banner-overview-content {
+        width: fit-content;
+        max-width: 100%;
+    }
+
+    .hero-banner-overview .hero-banner-overview-description {
+        width: 100%;
+        min-width: 480px;
+        contain: inline-size;
+    }
 }
 
 /* No 1920 artboard for this block: hold the 1440 values instead of the global desktop-xl step-up. */

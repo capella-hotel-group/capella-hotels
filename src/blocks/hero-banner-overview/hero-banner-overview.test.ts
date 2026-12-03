@@ -17,6 +17,7 @@ interface Fields {
   testId?: string;
   media?: string;
   asset?: string;
+  videoAlt?: string;
   mobile?: string;
   overlay?: string;
   eyebrow?: string;
@@ -33,6 +34,7 @@ function buildBlock(fields: Fields, { withIdentity = true, withMobileRow = true 
     ...(withIdentity ? [fields.id ?? '', fields.testId ?? ''] : []),
     fields.media ?? 'image',
     fields.asset ?? '',
+    ...(fields.videoAlt === undefined ? [] : [fields.videoAlt]),
     ...(withMobileRow ? [fields.mobile ?? ''] : []),
     ...(fields.overlay === undefined ? [] : [fields.overlay]),
     fields.eyebrow ?? '',
@@ -309,6 +311,33 @@ describe('hero-banner-overview', () => {
         'https://publish.example/content/dam/capella/room.mp4',
       );
       expect(block.querySelector('picture')).toBeNull();
+    });
+
+    it('exposes the video as an image named by the authored alt text', () => {
+      const block = buildBlock({
+        ...FULL_VIDEO,
+        videoAlt: 'Guests walking to their villa',
+        mobile: VIDEO_MOBILE,
+        overlay: 'false',
+      });
+      decorate(block);
+
+      const video = videoOf(block);
+      expect(video.hasAttribute('aria-hidden')).toBe(false);
+      expect(video.getAttribute('role')).toBe('img');
+      expect(video.getAttribute('aria-label')).toBe('Guests walking to their villa');
+      expect(block.classList.contains('no-overlay')).toBe(true);
+      expect(block.querySelector('.hero-banner-overview-eyebrow')?.textContent).toBe('Accommodation');
+    });
+
+    it('keeps the video decorative when the alt text row is empty', () => {
+      const block = buildBlock({ ...FULL_VIDEO, videoAlt: '', mobile: VIDEO_MOBILE, overlay: 'true' });
+      decorate(block);
+
+      const video = videoOf(block);
+      expect(video.getAttribute('aria-hidden')).toBe('true');
+      expect(video.hasAttribute('role')).toBe(false);
+      expect(video.hasAttribute('aria-label')).toBe(false);
     });
 
     it('appends the toggle after the content layer with its test id', () => {
