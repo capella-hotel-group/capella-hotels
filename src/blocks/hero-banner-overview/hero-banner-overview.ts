@@ -23,6 +23,7 @@ interface RowLayout {
   identityCount: number;
   isVideo: boolean;
   assetRow?: HTMLElement;
+  videoAltRow?: HTMLElement;
   mobileRow?: HTMLElement;
   overlayRow?: HTMLElement;
   textRows: HTMLElement[];
@@ -43,14 +44,17 @@ function locateRows(rows: HTMLElement[]): RowLayout {
 
   const typeRow = head[mediaIndex];
   const afterAsset = assetIndex >= 0 ? assetIndex + 1 : mediaIndex + 1;
+  const tail = head.slice(afterAsset);
+  const overlayRow = [...tail]
+    .reverse()
+    .find((row) => !hasMedia(row) && BOOLEAN_TEXTS.includes(textOf(row).toLowerCase()));
   return {
     identityCount: Math.min(mediaIndex, IDENTITY_ROW_COUNT),
     isVideo: typeRow !== undefined && !hasMedia(typeRow) && textOf(typeRow).toLowerCase() === 'video',
     assetRow: assetIndex >= 0 ? head[assetIndex] : undefined,
+    videoAltRow: tail.find((row) => row !== overlayRow && !hasMedia(row) && textOf(row) !== ''),
     mobileRow: assetIndex >= 0 ? head.slice(assetIndex + 1).find(hasMedia) : undefined,
-    overlayRow: head
-      .slice(afterAsset)
-      .find((row) => !hasMedia(row) && BOOLEAN_TEXTS.includes(textOf(row).toLowerCase())),
+    overlayRow,
     textRows: rows.slice(head.length),
   };
 }
@@ -83,7 +87,7 @@ function buildText(tag: 'p' | 'h1', part: string, cell: Element | null | undefin
   return el;
 }
 
-function buildBackgroundVideo(desktopSrc: string, mobileSrc: string): BackgroundVideo {
+function buildBackgroundVideo(desktopSrc: string, mobileSrc: string, alt: string): BackgroundVideo {
   const mqMobile = window.matchMedia('(width < 768px)');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pickSrc = () => (mqMobile.matches && mobileSrc ? mobileSrc : desktopSrc);
@@ -95,7 +99,12 @@ function buildBackgroundVideo(desktopSrc: string, mobileSrc: string): Background
   // iOS only allows muted inline autoplay when these exist as attributes
   video.setAttribute('muted', '');
   video.setAttribute('playsinline', '');
-  video.setAttribute('aria-hidden', 'true');
+  if (alt) {
+    video.setAttribute('role', 'img');
+    video.setAttribute('aria-label', alt);
+  } else {
+    video.setAttribute('aria-hidden', 'true');
+  }
   const source = document.createElement('source');
   source.type = 'video/mp4';
   source.src = pickSrc();
@@ -145,7 +154,7 @@ function buildBackgroundVideo(desktopSrc: string, mobileSrc: string): Background
 
 export default function decorate(block: HTMLElement): void {
   const rows = [...block.children] as HTMLElement[];
-  const { identityCount, isVideo, assetRow, mobileRow, overlayRow, textRows } = locateRows(rows);
+  const { identityCount, isVideo, assetRow, videoAltRow, mobileRow, overlayRow, textRows } = locateRows(rows);
   applyBlockIdentity(block, rows, { contentRows: rows.length - identityCount });
   const [eyebrowRow, headingRow, descriptionRow] = textRows;
   const showOverlay = !['false', 'no'].includes(textOf(overlayRow).toLowerCase());
@@ -158,7 +167,11 @@ export default function decorate(block: HTMLElement): void {
     const href = assetRow?.querySelector('a')?.getAttribute('href');
     if (href) {
       const mobileHref = mobileRow?.querySelector('a')?.getAttribute('href');
-      background = buildBackgroundVideo(resolveDAMUrl(href), mobileHref ? resolveDAMUrl(mobileHref) : '');
+      background = buildBackgroundVideo(
+        resolveDAMUrl(href),
+        mobileHref ? resolveDAMUrl(mobileHref) : '',
+        textOf(videoAltRow),
+      );
       media.append(background.video);
     }
   } else {

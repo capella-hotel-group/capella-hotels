@@ -117,9 +117,14 @@
     background: rgb(0 0 0 / 35%);
     color: var(--color-icon-action-opaque-inverse);
     cursor: pointer;
+    /* Not part of the hero banner design: hidden until keyboard focus, keeping the WCAG 2.2.2 pause mechanism. */
+    opacity: 0;
+    pointer-events: none;
 }
 
 .hero-banner-overview .hero-banner-overview-toggle:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
     outline: 2px solid var(--color-icon-on-action-default);
     outline-offset: 2px;
 }
