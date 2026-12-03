@@ -144,6 +144,20 @@
     clip-path: polygon(15% 0%, 100% 50%, 15% 100%);
 }
 
+/* Desktop Figma hugs the text column to the heading, so the description wraps at the heading's width (max 600).
+   The min-width keeps short headings (e.g. "SPA") from squeezing the description into a narrow column. */
+@media (width >= 1200px) {
+    .hero-banner-overview .hero-banner-overview-content {
+        width: fit-content;
+        max-width: 100%;
+    }
+
+    .hero-banner-overview .hero-banner-overview-description {
+        width: 100%;
+        min-width: 480px;
+    }
+}
+
 /* No 1920 artboard for this block: hold the 1440 values instead of the global desktop-xl step-up. */
 @media (width >= 1920px) {
     .hero-banner-overview {
