@@ -96,6 +96,8 @@ const ICONS = {
 };
 
 const textOf = (element?: Element | null): string => element?.textContent?.trim() || '';
+// aem-content renders as a link; fall back to the cell text
+const rowLinkOrText = (row: Element): string => row.querySelector('a')?.getAttribute('href')?.trim() || textOf(row);
 const str = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
@@ -1099,7 +1101,7 @@ export default function decorate(block: HTMLElement): void {
     pageSize: Number.isFinite(pageSize) && pageSize >= 1 ? pageSize : DEFAULT_PAGE_SIZE,
     moreLabel: textOf(moreLabelRow) || DEFAULT_MORE_LABEL,
     eyebrow: textOf(eyebrowRow),
-    fragmentPath: fragmentRow?.querySelector('a')?.getAttribute('href')?.trim() || textOf(fragmentRow),
+    fragmentPath: fragmentRow ? rowLinkOrText(fragmentRow) : '',
   };
 
   block.dataset.testid = 'room-listing';
