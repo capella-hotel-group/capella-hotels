@@ -1,6 +1,7 @@
 import decorate from './room-listing';
 
 jest.mock('@/utils/env.js', () => ({
+  getBasePathBasedOnEnv: () => 'https://publish.example',
   isUniversalEditor: () => true,
   resolveDAMUrl: (src: string) => `https://publish.example${src}`,
 }));
@@ -22,22 +23,33 @@ jest.mock('@/utils/tags.js', () => ({
 }));
 
 const ROOT = 'capella-hotels:accomodation';
+const FOLDER = '/content/dam/capella-hotels/assets/fragments/listing-fragments/accomodation/en';
+const FOLDER_ROW = `<div><div><a href="${FOLDER}">${FOLDER}</a></div></div>`;
 
+// mirrors one item of the PageListing persisted query
 function room(index: number, category: 'rooms' | 'suites', extra: Record<string, unknown> = {}) {
   return {
-    id: `room-${index}`,
-    category: { id: `${ROOT}/${category}`, label: category === 'rooms' ? 'Room' : 'Suite' },
+    _path: `${FOLDER}/room-${index}`,
+    category: [`${ROOT}/${category}`],
     title: `Room ${index}`,
-    images: [{ src: `/img/${index}.jpg`, alt: '' }],
-    reviewLinks: [],
-    specs: { size: '77 m²', guests: '2 adults', view: 'Sea' },
-    bookingUrl: 'https://booking.example/',
-    detailUrl: `/rooms/${index}`,
+    description: { plaintext: `Description ${index}` },
+    carouselImages: [
+      { _path: `/content/dam/img/${index}.jpg`, _publishUrl: `https://publish.example/img/${index}.jpg` },
+    ],
+    carouselImageAltText: `Room ${index} alt`,
+    specifications: { size: '77 m²', guests: '2 adults', view: 'Sea' },
+    availabilityctalabel: 'Check availability',
+    availabilityCtaExternalLink: 'https://booking.example/',
+    availabilityCtaOpenInNewTab: false,
+    detailsCtaLabel: 'Discover',
+    detailsCtaInternalLink: { _path: `/content/capella-hotels/global/en/rooms/${index}` },
+    detailsCtaExternalLink: 'https://ignored.example/',
+    detailsCtaOpenInNewTab: true,
     ...extra,
   };
 }
 
-function createBlock(itemsPerPage = '3', moreLabel = '', fragmentRow = ''): HTMLElement {
+function createBlock(itemsPerPage = '3', moreLabel = '', fragmentRow = FOLDER_ROW): HTMLElement {
   const block = document.createElement('div');
   block.className = 'room-listing';
   block.innerHTML = `
@@ -59,7 +71,10 @@ async function render(
   moreLabel?: string,
   fragmentRow?: string,
 ): Promise<HTMLElement> {
-  global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ items }) })) as unknown as typeof fetch;
+  global.fetch = jest.fn(async () => ({
+    ok: true,
+    json: async () => ({ data: { listContentList: { items } } }),
+  })) as unknown as typeof fetch;
   const block = createBlock(itemsPerPage, moreLabel, fragmentRow);
   decorate(block);
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -135,27 +150,41 @@ describe('room-listing', () => {
     expect(boxes.slice(3).every((box) => box.disabled)).toBe(true);
   });
 
-  it('requests rooms from the authored Content Fragment folder', async () => {
-    const folder = '/content/dam/capella-hotels/assets/fragments/listing-fragments/accommodation/fr';
-    const block = await render([room(1, 'rooms')], '3', '', `<div><div><a href="${folder}">${folder}</a></div></div>`);
-    const requested = new URL(String((global.fetch as jest.Mock).mock.calls[0][0]));
+  it('queries the PageListing persisted query for the authored folder', async () => {
+    const block = await render([room(1, 'rooms')]);
 
-    expect(requested.searchParams.get('path')).toBe(folder);
+    expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toBe(
+      `https://publish.example/graphql/execute.json/capella-hotels/PageListing;path=${FOLDER}`,
+    );
     expect(visibleCards(block)).toHaveLength(1);
   });
 
-  it('sends no folder until the author picks one', async () => {
-    await render([room(1, 'rooms')]);
-    const requested = new URL(String((global.fetch as jest.Mock).mock.calls[0][0]));
+  it('does not query until the author picks a folder', async () => {
+    const block = await render([room(1, 'rooms')], '3', '', '');
 
-    expect(requested.searchParams.has('path')).toBe(false);
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(block.querySelector('.room-listing-status')?.textContent).toBe('No rooms are available.');
+  });
+
+  it('maps fragment CTAs: internal page through paths.json, otherwise the external url', async () => {
+    const block = await render([room(1, 'rooms')]);
+    const details = block.querySelector<HTMLAnchorElement>('[data-testid="room-listing-discover"]')!;
+    const booking = block.querySelector<HTMLAnchorElement>('[data-testid="room-listing-check-availability"]')!;
+
+    expect(details.getAttribute('href')).toBe('/global/en/rooms/1');
+    expect(details.target).toBe('_blank');
+    expect(booking.getAttribute('href')).toBe('https://booking.example/');
+    expect(booking.target).toBe('');
+    expect(block.querySelector('.room-listing-card-eyebrow')?.textContent).toBe('Rooms');
   });
 
   it('drops unsafe urls from the payload', async () => {
     const block = await render([
       room(1, 'rooms', {
-        detailUrl: 'javascript:alert(1)',
-        reviewLinks: [{ type: 'floorPlan', url: 'javascript:alert(1)' }],
+        detailsCtaInternalLink: null,
+        detailsCtaExternalLink: 'javascript:alert(1)',
+        reviewLinkType: 'floorPlan',
+        reviewLinkUrl: 'javascript:alert(1)',
       }),
     ]);
 

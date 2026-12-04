@@ -1,9 +1,13 @@
 import { applyBlockIdentity } from '@/utils/block-identity.js';
-import { isUniversalEditor, resolveDAMUrl } from '@/utils/env.js';
+import { getBasePathBasedOnEnv, isUniversalEditor, resolveDAMUrl } from '@/utils/env.js';
 import { fetchTagChildren, normalizeTag } from '@/utils/tags.js';
 
-// Sample payload until the rooms API is live; the API must return the same `{ items: Room[] }` shape.
-const ROOMS_ENDPOINT = '/mocks/room-listing/rooms.json';
+// AEM persisted query listing the accommodation Content Fragments under `;path=<folder>`
+const ROOMS_QUERY = '/graphql/execute.json/capella-hotels/PageListing';
+// paths.json maps /content/capella-hotels/* to the site root
+const SITE_CONTENT_ROOT = '/content/capella-hotels';
+const DEFAULT_AVAILABILITY_LABEL = 'Check availability';
+const DEFAULT_DETAILS_LABEL = 'Discover';
 const DEFAULT_ROOT_TAG = 'capella-hotels:accomodation';
 // identity rows + the content rows below; the fragment folder row trails them and is optional
 const ROWS_BEFORE_FRAGMENT_PATH = 2 + 6;
@@ -46,8 +50,14 @@ interface Room {
   images: RoomImage[];
   reviewLinks: ReviewLink[];
   specs: RoomSpecs;
-  bookingUrl: string;
-  detailUrl: string;
+  availability: RoomCta | null;
+  details: RoomCta | null;
+}
+
+interface RoomCta {
+  label: string;
+  url: string;
+  newTab: boolean;
 }
 
 interface Category {
@@ -133,27 +143,47 @@ function safeUrl(value: unknown): string {
   }
 }
 
+// a Content Fragment reference arrives as { _path, _publishUrl }; site pages map through paths.json
+function referencePath(value: unknown): string {
+  const ref = record(value);
+  return str(ref._path) || str(ref._publishUrl) || str(value);
+}
+
+function pageUrl(path: string): string {
+  if (!path.startsWith(`${SITE_CONTENT_ROOT}/`)) return safeUrl(path);
+  return safeUrl(path.slice(SITE_CONTENT_ROOT.length).replace(/\.html$/, ''));
+}
+
+// internal page reference wins over the external URL, as in the other CF-driven blocks
+function parseCta(data: Record<string, unknown>, prefix: string, labelKey: string, fallback: string): RoomCta | null {
+  const internal = referencePath(data[`${prefix}InternalLink`]);
+  const url = internal ? pageUrl(internal) : safeUrl(data[`${prefix}ExternalLink`]);
+  if (!url) return null;
+  return { label: str(data[labelKey]) || fallback, url, newTab: data[`${prefix}OpenInNewTab`] === true };
+}
+
 function parseRoom(value: unknown, index: number): Room | null {
   const data = record(value);
   const title = str(data.title);
   if (!title) return null;
-  const category = record(data.category);
-  const specs = record(data.specs);
-  const images = (Array.isArray(data.images) ? data.images : [])
-    .map(record)
-    .map((image) => ({ src: safeUrl(image.src), alt: str(image.alt) }))
-    .filter((image) => image.src);
-  const reviewLinks = (Array.isArray(data.reviewLinks) ? data.reviewLinks : [])
-    .map(record)
-    .filter((link) => link.type === 'floorPlan' || link.type === '360')
-    .map((link) => ({ type: link.type as ReviewLinkType, url: safeUrl(link.url) }))
-    .filter((link) => link.url);
+  const specs = record(data.specifications);
+  const alt = str(data.carouselImageAltText);
+  const images = (Array.isArray(data.carouselImages) ? data.carouselImages : [])
+    .map((image) => safeUrl(referencePath(image)))
+    .filter(Boolean)
+    .map((src) => ({ src, alt }));
+  const reviewType = data.reviewLinkType;
+  const reviewUrl = safeUrl(data.reviewLinkUrl);
+  const reviewLinks: ReviewLink[] =
+    (reviewType === 'floorPlan' || reviewType === '360') && reviewUrl ? [{ type: reviewType, url: reviewUrl }] : [];
+  const category = Array.isArray(data.category) ? data.category[0] : data.category;
   return {
-    id: str(data.id) || `room-${index + 1}`,
-    categoryId: normalizeTag(str(category.id)),
-    categoryLabel: str(category.label),
+    id: str(data._path) || `room-${index + 1}`,
+    categoryId: normalizeTag(str(category)),
+    // the fragment carries only the tag id; the label is filled in from the tag titles
+    categoryLabel: '',
     title,
-    description: str(data.description),
+    description: str(record(data.description).plaintext) || str(data.description),
     images,
     reviewLinks,
     specs: {
@@ -164,22 +194,23 @@ function parseRoom(value: unknown, index: number): Room | null {
       livingSpace: str(specs.livingSpace),
       highlights: str(specs.highlights),
     },
-    bookingUrl: safeUrl(data.bookingUrl),
-    detailUrl: safeUrl(data.detailUrl),
+    availability: parseCta(data, 'availabilityCta', 'availabilityctalabel', DEFAULT_AVAILABILITY_LABEL),
+    details: parseCta(data, 'detailsCta', 'detailsCtaLabel', DEFAULT_DETAILS_LABEL),
   };
 }
 
-// the authored Content Fragment folder tells the rooms API which fragments to list
 async function loadRooms(fragmentPath: string): Promise<Room[]> {
-  const url = new URL(ROOMS_ENDPOINT, window.location.origin);
-  if (fragmentPath) url.searchParams.set('path', fragmentPath);
-  const response = await fetch(url, {
+  const folder = fragmentPath.replace(/\.(?:html|json)$/i, '');
+  // nothing to list until the author picks a folder; the pattern also keeps the path out of the query syntax
+  if (!/^\/content\/dam\/[\w\-/.]+$/.test(folder)) return [];
+  const response = await fetch(`${getBasePathBasedOnEnv()}${ROOMS_QUERY};path=${folder}`, {
     headers: { Accept: 'application/json' },
   });
   if (!response.ok) throw new Error(`Rooms request failed: ${response.status}`);
   const payload = record(await response.json());
+  const items = record(record(payload.data).listContentList).items;
   const seen = new Set<string>();
-  return (Array.isArray(payload.items) ? payload.items : []).map(parseRoom).filter((room): room is Room => {
+  return (Array.isArray(items) ? items : []).map(parseRoom).filter((room): room is Room => {
     if (!room || seen.has(room.id)) return false;
     seen.add(room.id);
     return true;
@@ -380,22 +411,24 @@ function createReviewLinks(room: Room): HTMLElement | null {
   return links;
 }
 
+function ctaLink(cta: RoomCta, className: string, testId: string, room: Room): HTMLAnchorElement {
+  const anchor = el('a', className, cta.label);
+  anchor.href = cta.url;
+  anchor.dataset.testid = testId;
+  anchor.setAttribute('aria-label', `${cta.label}, ${room.title}${cta.newTab ? ' (opens in a new tab)' : ''}`);
+  if (cta.newTab) {
+    anchor.target = '_blank';
+    anchor.rel = 'noopener noreferrer';
+  }
+  return anchor;
+}
+
 function createActions(room: Room, scope: string): HTMLElement {
   const actions = el('div', 'room-listing-actions');
-  if (room.bookingUrl) {
-    const booking = el('a', 'room-listing-button', 'Check availability');
-    booking.href = room.bookingUrl;
-    booking.dataset.testid = `${scope}-check-availability`;
-    booking.setAttribute('aria-label', `Check availability, ${room.title}`);
-    actions.append(booking);
+  if (room.availability) {
+    actions.append(ctaLink(room.availability, 'room-listing-button', `${scope}-check-availability`, room));
   }
-  if (room.detailUrl) {
-    const discover = el('a', 'room-listing-link', 'Discover');
-    discover.href = room.detailUrl;
-    discover.dataset.testid = `${scope}-discover`;
-    discover.setAttribute('aria-label', `Discover ${room.title}`);
-    actions.append(discover);
-  }
+  if (room.details) actions.append(ctaLink(room.details, 'room-listing-link', `${scope}-discover`, room));
   return actions;
 }
 
@@ -972,7 +1005,8 @@ async function renderListing(
   let categories: Category[] = [];
   try {
     rooms = await loadRooms(config.fragmentPath);
-    if (config.enableFilters && rooms.length) categories = await loadCategories(config.rootTag, rooms);
+    // tag titles name both the filter tabs and each card's room type
+    if (rooms.length) categories = await loadCategories(config.rootTag, rooms);
   } catch (error) {
     console.warn('[room-listing] Could not load rooms.', error);
     finishLoading();
@@ -985,12 +1019,12 @@ async function renderListing(
     return;
   }
 
-  const compare = createCompare(
-    block,
-    rooms,
-    config.eyebrow,
-    new Map(categories.map((category) => [category.id, category.label])),
-  );
+  const categoryLabels = new Map(categories.map((category) => [category.id, category.label]));
+  rooms.forEach((room) => {
+    room.categoryLabel =
+      categoryLabels.get(room.categoryId) || (room.categoryId.split('/').pop() || '').replace(/[-_]/g, ' ');
+  });
+  const compare = createCompare(block, rooms, config.eyebrow, categoryLabels);
   const cards = rooms.map((room) => createCard(room, compare));
   grid.append(...cards);
   status.textContent = '';
@@ -1016,7 +1050,7 @@ async function renderListing(
     added[0]?.querySelector<HTMLElement>('a, button, [tabindex="0"]')?.focus({ preventScroll: true });
   });
 
-  if (categories.length) {
+  if (config.enableFilters && categories.length) {
     const filters = el('div', 'room-listing-filters');
     filters.setAttribute('role', 'group');
     filters.setAttribute('aria-label', 'Filter by room type');

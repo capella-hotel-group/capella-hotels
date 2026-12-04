@@ -4144,7 +4144,7 @@
         "label": "Accommodation Fragments Folder",
         "description": "Pick the Content Fragment folder the room list is read from.",
         "valueType": "string",
-        "rootPath": "/content/dam/capella-hotels/assets/fragments/listing-fragments/accommodation",
+        "rootPath": "/content/dam/capella-hotels/assets/fragments/listing-fragments",
         "required": true
       }
     ]
