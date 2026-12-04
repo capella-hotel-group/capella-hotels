@@ -24,7 +24,7 @@ jest.mock('@/utils/tags.js', () => ({
 
 const ROOT = 'capella-hotels:accomodation';
 const FOLDER = '/content/dam/capella-hotels/assets/fragments/listing-fragments/accomodation/en';
-const FOLDER_ROW = `<div><div><a href="${FOLDER}">${FOLDER}</a></div></div>`;
+const FOLDER_CELL = `<a href="${FOLDER}">${FOLDER}</a>`;
 
 // mirrors one item of the PageListing persisted query
 function room(index: number, category: 'rooms' | 'suites', extra: Record<string, unknown> = {}) {
@@ -49,7 +49,7 @@ function room(index: number, category: 'rooms' | 'suites', extra: Record<string,
   };
 }
 
-function createBlock(itemsPerPage = '3', moreLabel = '', fragmentRow = FOLDER_ROW): HTMLElement {
+function createBlock(itemsPerPage = '3', moreLabel = '', fragmentCell = FOLDER_CELL): HTMLElement {
   const block = document.createElement('div');
   block.className = 'room-listing';
   block.innerHTML = `
@@ -59,8 +59,9 @@ function createBlock(itemsPerPage = '3', moreLabel = '', fragmentRow = FOLDER_RO
     <div><div><p>Unhurried<br>Private living</p></div></div>
     <div><div>true</div></div>
     <div><div>${ROOT}</div></div>
+    <div><div>${fragmentCell}</div></div>
     <div><div>${itemsPerPage}</div></div>
-    <div><div>${moreLabel}</div></div>${fragmentRow}`;
+    <div><div>${moreLabel}</div></div>`;
   document.body.append(block);
   return block;
 }
@@ -69,13 +70,13 @@ async function render(
   items: unknown[],
   itemsPerPage?: string,
   moreLabel?: string,
-  fragmentRow?: string,
+  fragmentCell?: string,
 ): Promise<HTMLElement> {
   global.fetch = jest.fn(async () => ({
     ok: true,
     json: async () => ({ data: { listContentList: { items } } }),
   })) as unknown as typeof fetch;
-  const block = createBlock(itemsPerPage, moreLabel, fragmentRow);
+  const block = createBlock(itemsPerPage, moreLabel, fragmentCell);
   decorate(block);
   await new Promise((resolve) => setTimeout(resolve, 0));
   return block;
