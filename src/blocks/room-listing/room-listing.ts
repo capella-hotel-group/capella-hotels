@@ -9,8 +9,6 @@ const SITE_CONTENT_ROOT = '/content/capella-hotels';
 const DEFAULT_AVAILABILITY_LABEL = 'Check availability';
 const DEFAULT_DETAILS_LABEL = 'Discover';
 const DEFAULT_ROOT_TAG = 'capella-hotels:accomodation';
-// identity rows + the content rows below; the fragment folder row trails them and is optional
-const ROWS_BEFORE_FRAGMENT_PATH = 2 + 6;
 const DEFAULT_PAGE_SIZE = 6;
 const DEFAULT_MORE_LABEL = 'Show more';
 const COMPARE_MAX = 3;
@@ -1083,17 +1081,16 @@ async function renderListing(
 export default function decorate(block: HTMLElement): void {
   if (block.querySelector(':scope > .room-listing-grid')) return;
 
-  // rows: eyebrow, title, enableCategoryFilters, categoryRootTag, itemsPerPage, loadMoreLabel,
-  // then the optional fragmentPath; it is split off first so content authored before the field
-  // existed keeps its identity rows aligned
+  // rows: eyebrow, title, enableCategoryFilters, categoryRootTag, fragmentPath, itemsPerPage, loadMoreLabel
   const rows = [...block.children] as HTMLElement[];
-  const fragmentRow = rows.length > ROWS_BEFORE_FRAGMENT_PATH ? rows.pop() : undefined;
-  fragmentRow?.classList.add('room-listing-config');
-  const [eyebrowRow, titleRow, filterRow, rootRow, pageSizeRow, moreLabelRow] = applyBlockIdentity(block, rows, {
-    contentRows: 6,
-    hiddenClass: 'room-listing-config',
-  });
-  [filterRow, rootRow, pageSizeRow, moreLabelRow].forEach((row) => row?.classList.add('room-listing-config'));
+  const [eyebrowRow, titleRow, filterRow, rootRow, fragmentRow, pageSizeRow, moreLabelRow] = applyBlockIdentity(
+    block,
+    rows,
+    { contentRows: 7, hiddenClass: 'room-listing-config' },
+  );
+  [filterRow, rootRow, fragmentRow, pageSizeRow, moreLabelRow].forEach((row) =>
+    row?.classList.add('room-listing-config'),
+  );
 
   const pageSize = Number.parseInt(textOf(pageSizeRow), 10);
   const config: ListingConfig = {
