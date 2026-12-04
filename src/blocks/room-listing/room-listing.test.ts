@@ -37,7 +37,7 @@ function room(index: number, category: 'rooms' | 'suites', extra: Record<string,
   };
 }
 
-function createBlock(itemsPerPage = '3', moreLabel = ''): HTMLElement {
+function createBlock(itemsPerPage = '3', moreLabel = '', fragmentRow = ''): HTMLElement {
   const block = document.createElement('div');
   block.className = 'room-listing';
   block.innerHTML = `
@@ -48,14 +48,19 @@ function createBlock(itemsPerPage = '3', moreLabel = ''): HTMLElement {
     <div><div>true</div></div>
     <div><div>${ROOT}</div></div>
     <div><div>${itemsPerPage}</div></div>
-    <div><div>${moreLabel}</div></div>`;
+    <div><div>${moreLabel}</div></div>${fragmentRow}`;
   document.body.append(block);
   return block;
 }
 
-async function render(items: unknown[], itemsPerPage?: string, moreLabel?: string): Promise<HTMLElement> {
+async function render(
+  items: unknown[],
+  itemsPerPage?: string,
+  moreLabel?: string,
+  fragmentRow?: string,
+): Promise<HTMLElement> {
   global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ items }) })) as unknown as typeof fetch;
-  const block = createBlock(itemsPerPage, moreLabel);
+  const block = createBlock(itemsPerPage, moreLabel, fragmentRow);
   decorate(block);
   await new Promise((resolve) => setTimeout(resolve, 0));
   return block;
@@ -128,6 +133,22 @@ describe('room-listing', () => {
     expect(open.disabled).toBe(false);
     expect(block.querySelectorAll('.room-listing-tray-slot')).toHaveLength(3);
     expect(boxes.slice(3).every((box) => box.disabled)).toBe(true);
+  });
+
+  it('requests rooms from the authored Content Fragment folder', async () => {
+    const folder = '/content/dam/capella-hotels/assets/fragments/listing-fragments/accommodation/fr';
+    const block = await render([room(1, 'rooms')], '3', '', `<div><div><a href="${folder}">${folder}</a></div></div>`);
+    const requested = new URL(String((global.fetch as jest.Mock).mock.calls[0][0]));
+
+    expect(requested.searchParams.get('path')).toBe(folder);
+    expect(visibleCards(block)).toHaveLength(1);
+  });
+
+  it('sends no folder until the author picks one', async () => {
+    await render([room(1, 'rooms')]);
+    const requested = new URL(String((global.fetch as jest.Mock).mock.calls[0][0]));
+
+    expect(requested.searchParams.has('path')).toBe(false);
   });
 
   it('drops unsafe urls from the payload', async () => {

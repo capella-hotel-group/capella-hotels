@@ -5,6 +5,8 @@ import { fetchTagChildren, normalizeTag } from '@/utils/tags.js';
 // Sample payload until the rooms API is live; the API must return the same `{ items: Room[] }` shape.
 const ROOMS_ENDPOINT = '/mocks/room-listing/rooms.json';
 const DEFAULT_ROOT_TAG = 'capella-hotels:accomodation';
+// identity rows + the content rows below; the fragment folder row trails them and is optional
+const ROWS_BEFORE_FRAGMENT_PATH = 2 + 6;
 const DEFAULT_PAGE_SIZE = 6;
 const DEFAULT_MORE_LABEL = 'Show more';
 const COMPARE_MAX = 3;
@@ -167,8 +169,11 @@ function parseRoom(value: unknown, index: number): Room | null {
   };
 }
 
-async function loadRooms(): Promise<Room[]> {
-  const response = await fetch(new URL(ROOMS_ENDPOINT, window.location.origin), {
+// the authored Content Fragment folder tells the rooms API which fragments to list
+async function loadRooms(fragmentPath: string): Promise<Room[]> {
+  const url = new URL(ROOMS_ENDPOINT, window.location.origin);
+  if (fragmentPath) url.searchParams.set('path', fragmentPath);
+  const response = await fetch(url, {
     headers: { Accept: 'application/json' },
   });
   if (!response.ok) throw new Error(`Rooms request failed: ${response.status}`);
@@ -934,6 +939,7 @@ function reveal(cards: HTMLElement[]): void {
 }
 
 interface ListingConfig {
+  fragmentPath: string;
   enableFilters: boolean;
   rootTag: string;
   pageSize: number;
@@ -965,7 +971,7 @@ async function renderListing(
   let rooms: Room[];
   let categories: Category[] = [];
   try {
-    rooms = await loadRooms();
+    rooms = await loadRooms(config.fragmentPath);
     if (config.enableFilters && rooms.length) categories = await loadCategories(config.rootTag, rooms);
   } catch (error) {
     console.warn('[room-listing] Could not load rooms.', error);
@@ -1043,8 +1049,12 @@ async function renderListing(
 export default function decorate(block: HTMLElement): void {
   if (block.querySelector(':scope > .room-listing-grid')) return;
 
-  // rows: eyebrow, title, enableCategoryFilters, categoryRootTag, itemsPerPage, loadMoreLabel
+  // rows: eyebrow, title, enableCategoryFilters, categoryRootTag, itemsPerPage, loadMoreLabel,
+  // then the optional fragmentPath; it is split off first so content authored before the field
+  // existed keeps its identity rows aligned
   const rows = [...block.children] as HTMLElement[];
+  const fragmentRow = rows.length > ROWS_BEFORE_FRAGMENT_PATH ? rows.pop() : undefined;
+  fragmentRow?.classList.add('room-listing-config');
   const [eyebrowRow, titleRow, filterRow, rootRow, pageSizeRow, moreLabelRow] = applyBlockIdentity(block, rows, {
     contentRows: 6,
     hiddenClass: 'room-listing-config',
@@ -1058,6 +1068,7 @@ export default function decorate(block: HTMLElement): void {
     pageSize: Number.isFinite(pageSize) && pageSize >= 1 ? pageSize : DEFAULT_PAGE_SIZE,
     moreLabel: textOf(moreLabelRow) || DEFAULT_MORE_LABEL,
     eyebrow: textOf(eyebrowRow),
+    fragmentPath: fragmentRow?.querySelector('a')?.getAttribute('href')?.trim() || textOf(fragmentRow),
   };
 
   block.dataset.testid = 'room-listing';
