@@ -1,5 +1,5 @@
 mountpoints:
   /:
-    url: "https://author-p152536-e1711606.adobeaemcloud.com/bin/franklin.delivery/capella-hotel-group/capella-hotels/stage"
+    url: "https://author-p152536-e1711606.adobeaemcloud.com/bin/franklin.delivery/capella-hotel-group/capella-hotels-stage/stage"
     type: "markup"
     suffix: ".html"
