@@ -22,9 +22,13 @@ export const ENV_CONFIG: EnvConfigEntry[] = [
   },
   {
     env: 'stage',
-    publishUrl: 'https://publish-p000000-e0000000.adobeaemcloud.com',
-    hostnames: [],
-    hcaptchaSiteKey: '',
+    publishUrl: 'https://publish-p152536-e1711606.adobeaemcloud.com',
+    hostnames: [
+      'author-p152536-e1711606.adobeaemcloud.com',
+      'main--capella-hotels-stage--capella-hotel-group.aem.page',
+      'main--capella-hotels-stage--capella-hotel-group.aem.live',
+    ],
+    hcaptchaSiteKey: '740c6c8a-6f1e-4a52-9ce0-069ce33451fc',
   },
   {
     env: 'dev',
