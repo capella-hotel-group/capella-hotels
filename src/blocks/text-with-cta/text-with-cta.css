@@ -429,6 +429,10 @@
     line-height: var(--typography-line-height-body-sm);
 }
 
+.text-with-cta .text-with-cta-status.is-error {
+    color: var(--color-text-main-error);
+}
+
 .text-with-cta .text-with-cta-status:empty {
     display: none;
 }
