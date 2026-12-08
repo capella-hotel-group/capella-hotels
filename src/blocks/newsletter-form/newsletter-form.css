@@ -184,7 +184,7 @@ body.newsletter-modal-open {
 
 .newsletter-form-element input:user-invalid,
 .newsletter-form-element select:user-invalid {
-    border-color: #c0392b;
+    border-color: var(--color-text-main-error);
 }
 
 /* Two fields side-by-side; stacks on small screens */
@@ -253,7 +253,7 @@ body.newsletter-modal-open {
 }
 
 .newsletter-form-element .newsletter-message.is-error {
-    color: #c0392b;
+    color: var(--color-text-main-error);
 }
 
 @media (width <=767px) {
