@@ -868,7 +868,11 @@ export default async function decorate(block: HTMLElement): Promise<void> {
 
   let loadedNavPath = navPath;
   let fragment = navPath ? await loadFragment(navPath) : null;
-  const fallbackPaths = [...new Set([getSiblingNavPath(), `${getFragmentBasePath()}/nav`, '/nav'])];
+  // A root-level sibling is just `/nav`; it must not outrank the site/language nav (e.g. a redirected `/en`).
+  const siblingNavPath = getSiblingNavPath();
+  const fallbackPaths = [
+    ...new Set([...(siblingNavPath === '/nav' ? [] : [siblingNavPath]), `${getFragmentBasePath()}/nav`, '/nav']),
+  ];
   for (const path of fallbackPaths) {
     if (!fragment) {
       fragment = await loadFragment(path);

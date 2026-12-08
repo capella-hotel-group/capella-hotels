@@ -30,6 +30,8 @@ Activated when the meta tag is absent **or** when `loadFragment(metadataPath)` r
 
 Parses `window.location.pathname` to compute the path automatically.
 
+**Header order:** a nested page's sibling `nav` (if any) first, then `/{site}/{lang}/nav`, then the root `/nav`. A root-level sibling (`/nav`) is skipped as a first choice, so a redirected `/en` still tries `/global/en/nav` (default site `global`) before `/nav`.
+
 ### Logic
 
 | Step     | Rule                                                                                                                                                                            |
