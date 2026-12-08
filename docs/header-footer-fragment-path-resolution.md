@@ -83,7 +83,7 @@ Defined once in `src/app/scripts.ts` (compiled to `scripts/scripts.js` — never
 
 | Constant               | Purpose                                                                                            |
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
-| `SUPPORTED_SITES`      | Identifies the site segment in the URL (`global`, `bangkok`, `sanya`, `test-pages`)                |
+| `SUPPORTED_SITES`      | Identifies the site segment in the URL (`global`, `bangkok`, `sanya`, `singapore`, `test-pages`)   |
 | `DEFAULT_SITE_SEGMENT` | Site segment used when the URL has no recognized site segment (currently `''` — see toggle above)  |
 | `LANG_MAP`             | Maps alias slugs to BCP 47 tags (`jp → ja`, `zh-cn → zh-CN`)                                       |
 | `VALID_LANG_PRIMARIES` | Set of valid ISO 639-1 language primaries used to distinguish lang codes from market/country codes |
