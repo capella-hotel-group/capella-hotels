@@ -276,6 +276,17 @@ describe('header overlay theme', () => {
     expect(header.dataset.theme).toBe('overlay');
   });
 
+  it('probes the un-translated header edge while the header is slid away', async () => {
+    const { block, header } = await themedHeader();
+    block.dataset.headerTheme = 'overlay';
+    setRect(block, 103, 1000);
+    setRect(header, -104, 0);
+
+    flushAnimationFrames();
+
+    expect(header.dataset.theme).toBe('overlay');
+  });
+
   it('does not apply a theme when a declared block does not intersect the header bottom edge', async () => {
     const { block, header } = await themedHeader();
     block.dataset.headerTheme = 'overlay';

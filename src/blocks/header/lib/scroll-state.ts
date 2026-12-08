@@ -18,10 +18,10 @@ function shouldBeSolid(header: HTMLElement): boolean {
   return window.scrollY > window.innerHeight * FALLBACK_VIEWPORT_RATIO;
 }
 
-function isLocked(header: HTMLElement): boolean {
+function isLocked(header: HTMLElement, keyboardFocus: boolean): boolean {
   return (
     isUniversalEditor() ||
-    header.contains(document.activeElement) ||
+    (keyboardFocus && header.contains(document.activeElement)) ||
     !!header.querySelector('.header-menu-panel.is-open, .header-lang-dropdown.is-open')
   );
 }
@@ -30,6 +30,8 @@ function isLocked(header: HTMLElement): boolean {
 export function watchHeaderScroll(header: HTMLElement): void {
   let frame = 0;
   let lastY = Math.max(0, window.scrollY);
+  // Mouse clicks leave focus on header controls; only keyboard focus should pin the header.
+  let keyboardFocus = false;
 
   const show = (y: number): void => {
     header.classList.remove('is-hidden');
@@ -41,7 +43,7 @@ export function watchHeaderScroll(header: HTMLElement): void {
     header.classList.toggle('is-scrolled', shouldBeSolid(header));
 
     const y = Math.max(0, window.scrollY);
-    if (isLocked(header) || y <= header.getBoundingClientRect().height) {
+    if (isLocked(header, keyboardFocus) || y <= header.getBoundingClientRect().height) {
       show(y);
     } else if (y - lastY >= DIRECTION_THRESHOLD) {
       header.classList.add('is-hidden');
@@ -56,6 +58,8 @@ export function watchHeaderScroll(header: HTMLElement): void {
 
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', schedule);
+  window.addEventListener('keydown', () => (keyboardFocus = true), true);
+  window.addEventListener('pointerdown', () => (keyboardFocus = false), true);
   header.addEventListener('focusin', () => show(Math.max(0, window.scrollY)));
   update();
 }

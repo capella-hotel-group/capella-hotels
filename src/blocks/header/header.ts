@@ -23,7 +23,8 @@ function watchHeaderTheme(header: HTMLElement): void {
   let frame = 0;
   const update = (): void => {
     frame = 0;
-    const probe = header.getBoundingClientRect().bottom - 1;
+    // The header is fixed at the top, so its height is its resting bottom edge even while slid out of view.
+    const probe = header.getBoundingClientRect().height - 1;
     const match = [...document.querySelectorAll<HTMLElement>('[data-header-theme]')].find((element) => {
       const { top, bottom } = element.getBoundingClientRect();
       return top <= probe && probe < bottom;
@@ -39,10 +40,6 @@ function watchHeaderTheme(header: HTMLElement): void {
 
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', schedule);
-  // The header's rect is translated while it slides, so re-probe once the slide has finished.
-  header.addEventListener('transitionend', (event) => {
-    if (event.propertyName === 'transform') schedule();
-  });
   new MutationObserver(schedule).observe(document.body, {
     childList: true,
     subtree: true,

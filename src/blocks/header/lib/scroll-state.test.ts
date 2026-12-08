@@ -177,12 +177,23 @@ describe('header hide on scroll', () => {
     expect(header.classList.contains('is-hidden')).toBe(false);
   });
 
-  it('never hides while focus is inside the header', () => {
+  it('never hides while keyboard focus is inside the header', () => {
     const header = watch();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
     header.querySelector<HTMLElement>('.header-menu-toggle')?.focus();
 
     scrollTo(200);
     expect(header.classList.contains('is-hidden')).toBe(false);
+  });
+
+  it('still hides after a pointer left focus on a header control', () => {
+    const header = watch();
+    const toggle = header.querySelector<HTMLElement>('.header-menu-toggle');
+    toggle?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    toggle?.focus();
+
+    scrollTo(200);
+    expect(header.classList.contains('is-hidden')).toBe(true);
   });
 
   it('never hides while the language dropdown is open', () => {
