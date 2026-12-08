@@ -30,6 +30,9 @@ header {
 header:has(.header-menu-panel.is-open) {
     background: var(--site-header-surface);
     box-shadow: none;
+    /* Drops `transform` so a slide-in still running when the menu opens is cancelled at once; a transformed header
+       would become the containing block of the fixed panel and squeeze it into the bar. */
+    transition-property: background-color, height, box-shadow;
 }
 
 header {
@@ -1078,6 +1081,7 @@ body:not([data-hero-intro='intro']) header.is-scrolled[data-theme='overlay']:not
     --site-header-focus: #fff;
 
     background: transparent;
+    box-shadow: none;
 
     .header-menu-toggle,
     .header-lang-trigger,

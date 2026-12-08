@@ -29,16 +29,21 @@ function scrollTo(y: number): void {
   flushAnimationFrames();
 }
 
-function addHero(bottom: number): HTMLElement {
+function addHero(bottom: number, sectionIndex = 0): HTMLElement {
   let main = document.querySelector('main');
   if (!main) {
     main = document.createElement('main');
     document.body.append(main);
   }
+  while (main.children.length <= sectionIndex) {
+    const section = document.createElement('div');
+    section.className = 'section';
+    main.append(section);
+  }
   const hero = document.createElement('div');
   hero.className = 'hero-banner block';
   setRect(hero, 0, bottom);
-  main.append(hero);
+  main.children[sectionIndex].append(hero);
   return hero;
 }
 
@@ -104,6 +109,14 @@ describe('header solid state', () => {
     addHero(500);
     scrollTo(452);
     expect(header.classList.contains('is-scrolled')).toBe(false);
+  });
+
+  it('ignores a hero that is not in the first section', () => {
+    addHero(5000, 1);
+    const header = watch();
+
+    scrollTo(451);
+    expect(header.classList.contains('is-scrolled')).toBe(true);
   });
 
   it('recomputes the solid state on resize', () => {
