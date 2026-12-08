@@ -826,7 +826,7 @@ header .header-menu-category-content.nav-destination .header-menu-merged-row {
 
     .header-inner {
         grid-template-columns: 250px 1fr 250px;
-        padding: 40px var(--site-header-inline) 0;
+        padding: 0 var(--site-header-inline);
     }
 
     .header-menu-body {
