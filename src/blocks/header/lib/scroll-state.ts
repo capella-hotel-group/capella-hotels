@@ -1,0 +1,61 @@
+import { isUniversalEditor } from '@/utils/env';
+
+// Movement needed before a scroll direction change toggles the header, so jitter and trackpad noise are ignored.
+const DIRECTION_THRESHOLD = 8;
+// Without a hero, the header turns solid after scrolling this share of the viewport height.
+const FALLBACK_VIEWPORT_RATIO = 0.45;
+const DEFAULT_SOLID_HEIGHT = 90;
+const HERO_SELECTOR = 'main .block[class^="hero"]';
+
+function solidHeight(header: HTMLElement): number {
+  const value = parseFloat(getComputedStyle(header).getPropertyValue('--site-header-solid-height'));
+  return Number.isNaN(value) ? DEFAULT_SOLID_HEIGHT : value;
+}
+
+function shouldBeSolid(header: HTMLElement): boolean {
+  const hero = document.querySelector<HTMLElement>(HERO_SELECTOR);
+  if (hero) return hero.getBoundingClientRect().bottom <= solidHeight(header);
+  return window.scrollY > window.innerHeight * FALLBACK_VIEWPORT_RATIO;
+}
+
+function isLocked(header: HTMLElement): boolean {
+  return (
+    isUniversalEditor() ||
+    header.contains(document.activeElement) ||
+    !!header.querySelector('.header-menu-panel.is-open, .header-lang-dropdown.is-open')
+  );
+}
+
+// Solid state (`is-scrolled`) follows the hero; `is-hidden` slides the header away while scrolling down.
+export function watchHeaderScroll(header: HTMLElement): void {
+  let frame = 0;
+  let lastY = Math.max(0, window.scrollY);
+
+  const show = (y: number): void => {
+    header.classList.remove('is-hidden');
+    lastY = y;
+  };
+
+  const update = (): void => {
+    frame = 0;
+    header.classList.toggle('is-scrolled', shouldBeSolid(header));
+
+    const y = Math.max(0, window.scrollY);
+    if (isLocked(header) || y <= header.getBoundingClientRect().height) {
+      show(y);
+    } else if (y - lastY >= DIRECTION_THRESHOLD) {
+      header.classList.add('is-hidden');
+      lastY = y;
+    } else if (lastY - y >= DIRECTION_THRESHOLD) {
+      show(y);
+    }
+  };
+  const schedule = (): void => {
+    if (!frame) frame = requestAnimationFrame(update);
+  };
+
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule);
+  header.addEventListener('focusin', () => show(Math.max(0, window.scrollY)));
+  update();
+}
