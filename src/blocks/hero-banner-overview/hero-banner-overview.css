@@ -85,6 +85,8 @@
 /* Figma centres GoudyWtcT's cap height in each line box; the override face does this where text-box is unsupported (Firefox). */
 .hero-banner-overview :is(.hero-banner-overview-heading, .hero-banner-overview-description) {
     font-family: 'GoudyWtcT Centered', var(--type-font-family-heading);
+    /* Figma renders GoudyWtcT without its kern pairs; kerning narrows lines ~2% and shifts the line breaks. */
+    font-kerning: none;
 }
 
 /* Chrome and Safari: trim to cap/baseline and add the half-leading back, independent of font metrics. */
