@@ -1,5 +1,6 @@
 header {
     --site-header-height: 137px;
+    --site-header-solid-height: 90px;
     --site-header-inline: 24px;
     --site-header-text: var(--color-text-action-default, #1b364b);
     --site-header-surface: var(--color-surface-general-subtle, #f9f6f6);
@@ -12,13 +13,26 @@ header {
        header's surface and the panel read as one continuous block, not two effects. */
     transition:
         background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        height 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 899px) {
+    header {
+        --site-header-height: 84px;
+        --site-header-solid-height: 72px;
+    }
 }
 
 /* Figma's open-menu overlay uses a subtle cream surface for the whole panel,
    including the persistent top bar it sits under — not just the body below it */
 header:has(.header-menu-panel.is-open) {
     background: var(--site-header-surface);
+    box-shadow: none;
+    /* Drops `transform` so a slide-in still running when the menu opens is cancelled at once; a transformed header
+       would become the containing block of the fixed panel and squeeze it into the bar. */
+    transition-property: background-color, height, box-shadow;
 }
 
 header {
@@ -28,14 +42,20 @@ header {
     right: 0;
 }
 
+/* Slides away while scrolling down (see lib/scroll-state.ts). Only ever set while the menu is closed, so the
+   fixed menu panel inside the header is never positioned against a transformed ancestor. */
+header.is-hidden {
+    transform: translateY(-100%);
+}
+
 .header-inner {
     position: relative;
     z-index: 2;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
-    align-items: start;
+    align-items: center;
     min-height: var(--site-header-height);
-    padding: 40px var(--site-header-inline) 0;
+    padding: 0 var(--site-header-inline);
 }
 
 .header-menu-toggle,
@@ -148,6 +168,18 @@ header {
     width: 120px;
     height: 85px;
     object-fit: contain;
+}
+
+@media (max-width: 899px) {
+    .header-logo {
+        width: 84px;
+        min-height: 60px;
+    }
+
+    .header-logo img {
+        width: 84px;
+        height: 60px;
+    }
 }
 
 /* Optional dark/active logo variant (second Image authored in /nav), shown instead
@@ -319,35 +351,39 @@ header .header-cta {
     box-sizing: border-box;
     gap: var(--component-button-gap, 4px);
     height: var(--component-button-height, 40px);
-    padding: 0 var(--component-button-padding-inline, 24px);
-    color: var(--color-text-on-action-inverse-default, #1b364b);
-    background: var(--color-surface-action-inverse-default, #fff);
+    padding: 3px 28px 0;
+    color: var(--color-text-action-inverse-default, #fff);
+    background: transparent;
+    border: 1px solid currentcolor;
     border-radius: var(--component-button-corner-standard, 2px);
     font-family: var(--type-font-family-cta, sans-serif);
-    font-size: var(--typography-fontsize-body-m, 16px);
+    font-size: 18px;
     font-weight: var(--type-font-weight-button, 300);
-    line-height: var(--typography-line-height-body-md, 16px);
+    line-height: 18px;
     text-transform: uppercase;
     text-decoration: none;
     white-space: nowrap;
 }
 
 header .header-cta:hover {
-    background: var(--color-surface-action-inverse-hover, #efeeef);
+    color: var(--color-text-on-action-inverse-default, #1b364b);
+    background: var(--color-surface-action-inverse-default, #fff);
 }
 
-header .header-cta:focus-visible {
-    background: var(--color-surface-action-inverse-focused, #dad9da);
+@media (max-width: 899px) {
+    header .header-cta {
+        height: 36px;
+        padding: 3px 16px 0;
+        font-size: 16px;
+    }
 }
 
-header .header-cta:active {
-    background: var(--color-surface-action-inverse-pressed, #deddde);
-}
-
-/* Menu open: the cream surface makes the inverse (white) button vanish, so switch to the default action surface. */
-header:has(.header-menu-panel.is-open) .header-cta {
+/* Menu open: the cream surface makes the outlined white button vanish, so switch to the default action surface. */
+header:has(.header-menu-panel.is-open) .header-cta,
+header:has(.header-menu-panel.is-open) .header-cta:hover {
     color: var(--color-text-on-action-default, #fff);
     background: var(--color-surface-action-default, #1b364b);
+    border-color: var(--color-surface-action-default, #1b364b);
 }
 
 .header-menu-panel {
@@ -793,7 +829,7 @@ header .header-menu-category-content.nav-destination .header-menu-merged-row {
 
     .header-inner {
         grid-template-columns: 250px 1fr 250px;
-        padding: 40px var(--site-header-inline) 0;
+        padding: 0 var(--site-header-inline);
     }
 
     .header-menu-body {
@@ -946,8 +982,7 @@ header .header-cta:focus-visible,
 .header-inner {
     transition:
         background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        min-height 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        padding-bottom 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        min-height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 header:has(.header-menu-panel.is-open) .header-inner {
@@ -973,24 +1008,29 @@ header:has(.header-menu-panel.is-open) .header-inner {
 /* The scroll icon is stacked over the default logo and cross-faded, so the swap animates instead of snapping. */
 .header-logo {
     position: relative;
-    transition: min-height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .header-logo img {
     transition:
-        height 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.3s ease;
+        opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .header-logo img.header-logo-img-scroll {
     position: absolute;
-    top: 0;
+    top: 50%;
     left: 50%;
     width: auto;
     height: 52px;
     opacity: 0;
-    transform: translateX(-50%);
+    transform: translate(-50%, -50%) scale(0.8);
     pointer-events: none;
+}
+
+@media (max-width: 899px) {
+    .header-logo img.header-logo-img-scroll {
+        height: 39px;
+    }
 }
 
 .header-menu-toggle,
@@ -998,34 +1038,26 @@ header:has(.header-menu-panel.is-open) .header-inner {
 header .header-cta {
     transition:
         color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 header.is-scrolled {
-    --site-header-height: 104px;
+    --site-header-height: var(--site-header-solid-height);
     --site-header-focus: var(--site-header-text);
 
-    background: var(--site-header-surface);
-}
-
-header.is-scrolled .header-inner {
-    padding-bottom: 12px;
-}
-
-header.is-scrolled .header-logo {
-    min-height: 0;
-}
-
-header.is-scrolled .header-logo img {
-    height: 52px;
+    background: var(--color-surface-page, #fff);
+    box-shadow: 0 1px 0 rgb(27 54 75 / 6%);
 }
 
 header.is-scrolled:not(:has(.header-menu-panel.is-open)) .header-logo img.header-logo-img-default {
     opacity: 0;
+    transform: scale(0.9);
 }
 
 header.is-scrolled:not(:has(.header-menu-panel.is-open)) .header-logo img.header-logo-img-scroll {
     opacity: 1;
+    transform: translate(-50%, -50%);
 }
 
 header.is-scrolled .header-menu-toggle,
@@ -1038,15 +1070,18 @@ header.is-scrolled .header-lang-trigger[aria-expanded='true'] {
     color: var(--color-text-action-hover, #183144);
 }
 
-header.is-scrolled .header-cta {
+header.is-scrolled .header-cta,
+header.is-scrolled .header-cta:hover {
     color: var(--color-text-on-action-default, #fff);
     background: var(--color-surface-action-default, #1b364b);
+    border-color: var(--color-surface-action-default, #1b364b);
 }
 
 body:not([data-hero-intro='intro']) header.is-scrolled[data-theme='overlay']:not(:has(.header-menu-panel.is-open)) {
     --site-header-focus: #fff;
 
     background: transparent;
+    box-shadow: none;
 
     .header-menu-toggle,
     .header-lang-trigger,
@@ -1064,20 +1099,14 @@ body:not([data-hero-intro='intro']) header.is-scrolled[data-theme='overlay']:not
     }
 
     .header-cta {
-        color: var(--color-text-on-action-inverse-default, #1b364b);
-        background: var(--color-surface-action-inverse-default, #fff);
+        color: var(--color-text-action-inverse-default, #fff);
+        background: transparent;
+        border-color: currentcolor;
     }
 
     .header-cta:hover {
-        background: var(--color-surface-action-inverse-hover, #efeeef);
-    }
-
-    .header-cta:focus-visible {
-        background: var(--color-surface-action-inverse-focused, #dad9da);
-    }
-
-    .header-cta:active {
-        background: var(--color-surface-action-inverse-pressed, #deddde);
+        color: var(--color-text-on-action-inverse-default, #1b364b);
+        background: var(--color-surface-action-inverse-default, #fff);
     }
 }
 
@@ -1091,6 +1120,7 @@ body[data-hero-intro='intro'] header .header-lang-trigger {
 body[data-hero-intro='intro'] header .header-cta {
     color: var(--color-text-on-action-default, #fff);
     background: var(--color-surface-action-default, #1b364b);
+    border-color: var(--color-surface-action-default, #1b364b);
 }
 
 /* Only swap when a dark logo variant is authored; otherwise keep the single default logo. */

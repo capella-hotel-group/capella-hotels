@@ -8,6 +8,7 @@ import {
   VALID_LANG_PRIMARIES,
 } from '@/app/scripts.js';
 import { isUniversalEditor } from '@/utils/env';
+import { watchHeaderScroll } from './lib/scroll-state';
 
 if (!('ontouchstart' in window) && !navigator.maxTouchPoints) {
   document.documentElement.classList.add('no-touch');
@@ -16,15 +17,14 @@ if (!('ontouchstart' in window) && !navigator.maxTouchPoints) {
 const NEW_TAB_LABEL = 'opens in a new tab';
 const MAIN_NAV_LABEL = 'Main navigation';
 const PANEL_ID = 'header-menu-panel';
-// Sticky compact header appears once scrolled past this share of the viewport height.
-const SCROLLED_VIEWPORT_RATIO = 0.45;
 const LANGUAGE_LABEL = 'Language';
 
 function watchHeaderTheme(header: HTMLElement): void {
   let frame = 0;
   const update = (): void => {
     frame = 0;
-    const probe = header.getBoundingClientRect().bottom - 1;
+    // The header is fixed at the top, so its height is its resting bottom edge even while slid out of view.
+    const probe = header.getBoundingClientRect().height - 1;
     const match = [...document.querySelectorAll<HTMLElement>('[data-header-theme]')].find((element) => {
       const { top, bottom } = element.getBoundingClientRect();
       return top <= probe && probe < bottom;
@@ -1001,10 +1001,7 @@ export default async function decorate(block: HTMLElement): Promise<void> {
 
   const headerElement = block.closest('header');
   if (headerElement) {
-    const updateScrolled = () =>
-      headerElement.classList.toggle('is-scrolled', window.scrollY > window.innerHeight * SCROLLED_VIEWPORT_RATIO);
-    window.addEventListener('scroll', updateScrolled, { passive: true });
-    updateScrolled();
+    watchHeaderScroll(headerElement);
     watchHeaderTheme(headerElement);
   }
 }
