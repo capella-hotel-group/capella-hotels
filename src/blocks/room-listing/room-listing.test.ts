@@ -260,6 +260,30 @@ describe('room-listing', () => {
     ]);
   });
 
+  it('groups the room picker by room type, each heading once', async () => {
+    const block = await render([
+      room(1, 'rooms'),
+      room(2, 'suites'),
+      room(3, 'rooms'),
+      room(4, 'suites'),
+      room(5, 'rooms'),
+    ]);
+    block
+      .querySelectorAll<HTMLInputElement>('[data-testid="room-listing-compare-checkbox"]')
+      .forEach((box, index) => index < 2 && box.click());
+    const dialog = block.querySelector<HTMLDialogElement>('dialog')!;
+    dialog.showModal = jest.fn();
+    block.querySelector<HTMLButtonElement>('[data-testid="room-listing-compare-open"]')!.click();
+
+    const list = block.querySelector('.room-listing-compare-picker-list')!;
+    const sequence = [...list.children].map((item) =>
+      item.classList.contains('room-listing-compare-picker-group')
+        ? 'heading'
+        : (item as HTMLElement).dataset.roomId!.split('/').pop(),
+    );
+    expect(sequence).toEqual(['heading', 'room-3', 'room-5', 'heading', 'room-4']);
+  });
+
   it('uses authored filter, hint and status labels', async () => {
     const extras = labelRows({
       allFilter: 'Everything',

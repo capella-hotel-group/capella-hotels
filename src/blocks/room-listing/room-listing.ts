@@ -627,17 +627,21 @@ function createCompare(
     list.tabIndex = -1;
 
     const options: HTMLElement[] = [];
-    let lastGroup = '';
+    // bucket by category in first-seen order so each heading appears once
+    const groups = new Map<string, Room[]>();
     rooms
       .filter((room) => !picked.includes(room.id))
       .forEach((room) => {
-        const group = categoryLabels.get(room.categoryId) || room.categoryLabel;
-        if (group && group !== lastGroup) {
-          const heading = el('li', 'room-listing-compare-picker-group', group);
-          heading.setAttribute('role', 'presentation');
-          list.append(heading);
-          lastGroup = group;
-        }
+        const group = categoryLabels.get(room.categoryId) || room.categoryLabel || '';
+        groups.set(group, [...(groups.get(group) ?? []), room]);
+      });
+    groups.forEach((groupRooms, group) => {
+      if (group) {
+        const heading = el('li', 'room-listing-compare-picker-group', group);
+        heading.setAttribute('role', 'presentation');
+        list.append(heading);
+      }
+      groupRooms.forEach((room) => {
         const option = el('li', 'room-listing-compare-picker-option');
         option.id = `${listId}-${room.id}`;
         option.setAttribute('role', 'option');
@@ -661,6 +665,7 @@ function createCompare(
         options.push(option);
         list.append(option);
       });
+    });
 
     let active = -1;
     const setActive = (next: number): void => {
