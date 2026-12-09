@@ -41,6 +41,9 @@
  * alias name, e.g. `--dimension-spacing-general-4xl` is `unit/800` = 64px, at
  * all 4 exports - no exceptions). `--dimension-layout-module-padding-top` mirrors
  * Figma's "module/padding/block-L" (values match exactly).
+ * 2026-12-09 resync against the live 03-Responsive (now Mobile/Tablet/Desktop
+ * 1440 only, no 1920 mode) and 02-Mapped collections: heading-to-content is
+ * 28/32/36 (was 32/40/48), stroke-main-secondary is #e0d3d1 (was #b8b8b7).
  */
 :root {
     /* breakpoints (reference only - CSS media queries can't consume custom
@@ -102,7 +105,7 @@
 
     /* color / stroke */
     --color-stroke-main-primary: #898987;
-    --color-stroke-main-secondary: #b8b8b7;
+    --color-stroke-main-secondary: #e0d3d1;
     --color-stroke-action-default: #1b364b;
     --color-stroke-action-inverse-default: #ffffff;
 
@@ -180,7 +183,7 @@
        `heading-to-content` below - do not merge them (it aliases the same unit
        as `--dimension-spacing-eyebrow-to-title` at every breakpoint though). */
     --dimension-spacing-title-to-content: 12px;
-    --dimension-spacing-heading-to-content: 32px;
+    --dimension-spacing-heading-to-content: 28px;
     --dimension-spacing-content-to-bottom-cta: 48px;
     --dimension-spacing-stack-to-stack: 48px;
     --dimension-spacing-gallery-to-preview: 12px;
@@ -318,7 +321,7 @@
         --dimension-spacing-eyebrow-to-title: 14px;
         --dimension-spacing-eyebrow-to-text: 16px;
         --dimension-spacing-title-to-content: 14px;
-        --dimension-spacing-heading-to-content: 40px;
+        --dimension-spacing-heading-to-content: 32px;
         --dimension-spacing-content-to-bottom-cta: 56px;
         --dimension-spacing-stack-to-stack: 64px;
         --dimension-spacing-gallery-to-preview: 16px;
@@ -392,7 +395,7 @@
         --typography-fontsize-heading-h3: 36px;
 
         --dimension-spacing-eyebrow-to-text: 20px;
-        --dimension-spacing-heading-to-content: 48px;
+        --dimension-spacing-heading-to-content: 36px;
         --dimension-spacing-content-to-bottom-cta: 64px;
         --dimension-spacing-stack-to-stack: 72px;
         --dimension-spacing-gallery-to-preview: 20px;
