@@ -3236,7 +3236,7 @@
         "value": ""
       },
       {
-        "component": "text",
+        "component": "richtext",
         "name": "title",
         "valueType": "string",
         "label": "Main Heading",
