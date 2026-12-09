@@ -6,11 +6,14 @@ import { fetchTagChildren, normalizeTag } from '@/utils/tags.js';
 const ROOMS_QUERY = '/graphql/execute.json/capella-hotels/PageListing';
 // paths.json maps /content/capella-hotels/* to the site root
 const SITE_CONTENT_ROOT = '/content/capella-hotels';
-const DEFAULT_AVAILABILITY_LABEL = 'Check availability';
-const DEFAULT_DETAILS_LABEL = 'Discover';
 const DEFAULT_ROOT_TAG = 'capella-hotels:accomodation';
 const DEFAULT_PAGE_SIZE = 6;
 const DEFAULT_MORE_LABEL = 'Show more';
+const DEFAULT_COMPARE_LABEL = 'Compare';
+const DEFAULT_TRAY_HEADING = 'Compare rooms';
+const DEFAULT_SELECTION_COUNT_TEXT = '{selected} of {max} selected';
+const DEFAULT_CLEAR_ALL_LABEL = 'Clear all';
+const DEFAULT_COMPARE_BUTTON_LABEL = 'Compare';
 const COMPARE_MAX = 3;
 const REVEAL_STAGGER_MS = 70;
 const COLUMN_OUT_MS = 320;
@@ -18,7 +21,7 @@ const COLUMN_SLIDE_MS = 450;
 const EASE = 'cubic-bezier(0.22, 0.61, 0.36, 1)';
 const MODAL_FADE_MS = 450;
 
-type ReviewLinkType = 'floorPlan' | '360';
+type ReviewLinkType = 'floorPlan' | '360' | 'gallery';
 
 interface RoomImage {
   src: string;
@@ -63,26 +66,55 @@ interface Category {
   label: string;
 }
 
-const REVIEW_LABELS: Record<ReviewLinkType, string> = {
+const DEFAULT_LISTING_LABELS = {
+  allFilter: 'All',
+  trayHint: 'Select one more room to compare.',
+  maxSelectedTooltip: 'You can compare up to {max} rooms',
   floorPlan: 'Floor plan',
-  '360': '360 view',
+  view360: '360 view',
+  gallery: 'Gallery',
+  loading: 'Loading rooms…',
+  unavailable: 'Rooms are not available right now.',
+  noRooms: 'No rooms are available.',
 };
 
-const COMPARE_ROWS: Array<[string, (room: Room) => string]> = [
-  ['Room type', (room) => room.categoryLabel],
-  ['Size', (room) => room.specs.size],
-  ['Guests', (room) => room.specs.guests],
-  ['Bed', (room) => room.specs.bed],
-  ['View', (room) => room.specs.view],
-  ['Living space', (room) => room.specs.livingSpace],
-  ['Highlights', (room) => room.specs.highlights],
+interface ListingLabels {
+  allFilter: string;
+  floorPlan: string;
+  view360: string;
+  gallery: string;
+  loading: string;
+  unavailable: string;
+  noRooms: string;
+}
+
+const DEFAULT_ROW_HEADERS = ['Room type', 'Size', 'Guests', 'Bed', 'View', 'Living space', 'Highlights'] as const;
+
+const COMPARE_ROW_READERS: Array<(room: Room) => string> = [
+  (room) => room.categoryLabel,
+  (room) => room.specs.size,
+  (room) => room.specs.guests,
+  (room) => room.specs.bed,
+  (room) => room.specs.view,
+  (room) => room.specs.livingSpace,
+  (room) => room.specs.highlights,
 ];
+
+const DEFAULT_OVERLAY_LABELS = {
+  heading: DEFAULT_TRAY_HEADING,
+  close: 'Close',
+  emptySlot: 'Add a room to compare',
+  select: 'Select a room',
+  remove: 'Remove',
+};
 
 const ICONS = {
   floorPlan:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21H3V3H21V21H16"/><path d="M11 3V8M11 11V21M11 12H21"/><path d="M16 21V17C14.9391 17 13.9217 17.4214 13.1716 18.1716C12.4214 18.9217 12 19.9391 12 21"/></svg>',
   '360':
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5C5.5 4.5 6 4.5 6.5 4.5C8.5 4.5 8.5 7.5 6.5 7.5C8.5 7.5 8.5 10.5 6.5 10.5C6 10.5 5.5 10.5 5 10"/><path d="M13 4.5C11 4.5 10 6 10 8.5C10 11.2 13.5 11.2 13.5 8.7C13.5 6.5 10 6.5 10 8.7"/><path d="M18.5 6C18.5 5.17157 17.8284 4.5 17 4.5C16.1716 4.5 15.5 5.17157 15.5 6V9C15.5 9.82843 16.1716 10.5 17 10.5C17.8284 10.5 18.5 9.82843 18.5 9V6Z"/><path d="M21 5C21.5523 5 22 4.55228 22 4C22 3.44772 21.5523 3 21 3C20.4477 3 20 3.44772 20 4C20 4.55228 20.4477 5 21 5Z"/><path d="M19 13.8C20.3 14.5 21 15.5 21 16.5C21 19 17 21 12 21C7 21 3 19 3 16.5C3 14.2 7 13 12 13H15"/><path d="M13 11.5L15 13L13 14.5"/></svg>',
+  gallery:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17L9 12L13 15.5L16 13L21 17"/></svg>',
   size: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9V5H9M15 5H19V9M19 15V19H15M9 19H5V15"/><path d="M8 16L16 8M8 12.5V16H11.5M16 11.5V8H12.5"/></svg>',
   guests:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 10.5C10.3807 10.5 11.5 9.38071 11.5 8C11.5 6.61929 10.3807 5.5 9 5.5C7.61929 5.5 6.5 6.61929 6.5 8C6.5 9.38071 7.61929 10.5 9 10.5Z"/><path d="M4.5 18V16.5C4.5 15.3065 4.97411 14.1619 5.81802 13.318C6.66193 12.4741 7.80653 12 9 12C10.1935 12 11.3381 12.4741 12.182 13.318C13.0259 14.1619 13.5 15.3065 13.5 16.5V18"/><path d="M16.5 11C17.6046 11 18.5 10.1046 18.5 9C18.5 7.89543 17.6046 7 16.5 7C15.3954 7 14.5 7.89543 14.5 9C14.5 10.1046 15.3954 11 16.5 11Z"/><path d="M14.5 13.3C15.12 12.78 15.82 12.5 16.5 12.5C17.4283 12.5 18.3185 12.8687 18.9749 13.5251C19.6313 14.1815 20 15.0717 20 16V17.5"/></svg>',
@@ -155,11 +187,12 @@ function pageUrl(path: string): string {
 }
 
 // internal page reference wins over the external URL, as in the other CF-driven blocks
-function parseCta(data: Record<string, unknown>, prefix: string, labelKey: string, fallback: string): RoomCta | null {
+function parseCta(data: Record<string, unknown>, prefix: string, labelKey: string): RoomCta | null {
   const internal = referencePath(data[`${prefix}InternalLink`]);
   const url = internal ? pageUrl(internal) : safeUrl(data[`${prefix}ExternalLink`]);
-  if (!url) return null;
-  return { label: str(data[labelKey]) || fallback, url, newTab: data[`${prefix}OpenInNewTab`] === true };
+  const label = str(data[labelKey]);
+  if (!url || !label) return null;
+  return { label, url, newTab: data[`${prefix}OpenInNewTab`] === true };
 }
 
 function parseRoom(value: unknown, index: number): Room | null {
@@ -175,7 +208,9 @@ function parseRoom(value: unknown, index: number): Room | null {
   const reviewType = data.reviewLinkType;
   const reviewUrl = safeUrl(data.reviewLinkUrl);
   const reviewLinks: ReviewLink[] =
-    (reviewType === 'floorPlan' || reviewType === '360') && reviewUrl ? [{ type: reviewType, url: reviewUrl }] : [];
+    (reviewType === 'floorPlan' || reviewType === '360' || reviewType === 'gallery') && reviewUrl
+      ? [{ type: reviewType, url: reviewUrl }]
+      : [];
   const category = Array.isArray(data.category) ? data.category[0] : data.category;
   return {
     id: str(data._path) || `room-${index + 1}`,
@@ -194,8 +229,8 @@ function parseRoom(value: unknown, index: number): Room | null {
       livingSpace: str(specs.livingSpace),
       highlights: str(specs.highlights),
     },
-    availability: parseCta(data, 'availabilityCta', 'availabilityctalabel', DEFAULT_AVAILABILITY_LABEL),
-    details: parseCta(data, 'detailsCta', 'detailsCtaLabel', DEFAULT_DETAILS_LABEL),
+    availability: parseCta(data, 'availabilityCta', 'availabilityctalabel'),
+    details: parseCta(data, 'detailsCta', 'detailsCtaLabel'),
   };
 }
 
@@ -393,11 +428,11 @@ function createCarousel(images: RoomImage[], label: string): HTMLElement {
   return media;
 }
 
-function createReviewLinks(room: Room): HTMLElement | null {
+function createReviewLinks(room: Room, labels: Record<ReviewLinkType, string>): HTMLElement | null {
   if (!room.reviewLinks.length) return null;
   const links = el('div', 'room-listing-review-links');
   room.reviewLinks.forEach((link) => {
-    const label = REVIEW_LABELS[link.type];
+    const label = labels[link.type];
     const anchor = el('a', 'room-listing-review-link');
     anchor.href = link.url;
     anchor.target = '_blank';
@@ -438,11 +473,34 @@ interface CompareApi {
   register(input: HTMLInputElement, label: HTMLElement, roomId: string): void;
 }
 
+interface CompareLabels {
+  compareLabel: string;
+  trayHeading: string;
+  selectionCountText: string;
+  clearAllLabel: string;
+  compareButtonLabel: string;
+  overlayEyebrow: string;
+  overlayHeading: string;
+  overlayCloseLabel: string;
+  overlaySelectionCountText: string;
+  overlayEmptySlotLabel: string;
+  overlaySelectLabel: string;
+  overlayRemoveLabel: string;
+  rowHeaders: string[];
+  trayHint: string;
+  maxSelectedTooltip: string;
+}
+
+function formatSelectionCount(template: string, selected: number, maximum: number): string {
+  return template.replace(/\{selected\}/g, String(selected)).replace(/\{max\}/g, String(maximum));
+}
+
 function createCompare(
   block: HTMLElement,
   rooms: Room[],
   eyebrow: string,
   categoryLabels: Map<string, string>,
+  labels: CompareLabels,
 ): CompareApi {
   const byId = new Map(rooms.map((room) => [room.id, room]));
   const boxes: Array<{ input: HTMLInputElement; label: HTMLElement; roomId: string }> = [];
@@ -454,7 +512,7 @@ function createCompare(
 
   // tray
   const tray = el('aside', 'room-listing-tray');
-  tray.setAttribute('aria-label', 'Compare rooms');
+  tray.setAttribute('aria-label', labels.trayHeading);
   tray.dataset.testid = 'room-listing-tray';
   const toggle = el('button', 'room-listing-tray-head');
   toggle.type = 'button';
@@ -463,7 +521,7 @@ function createCompare(
   const trayTitle = el('span', 'room-listing-tray-title');
   const count = el('span', 'room-listing-tray-count');
   count.setAttribute('aria-live', 'polite');
-  trayTitle.append(el('span', 'room-listing-tray-eyebrow', 'Compare rooms'), count);
+  trayTitle.append(el('span', 'room-listing-tray-eyebrow', labels.trayHeading), count);
   toggle.append(trayTitle);
   toggle.insertAdjacentHTML('beforeend', ICONS.chevron);
   const slotsWrap = el('div', 'room-listing-tray-slots');
@@ -471,9 +529,9 @@ function createCompare(
   toggle.setAttribute('aria-controls', slotsWrap.id);
   const slots = el('ul', 'room-listing-tray-list');
   slotsWrap.append(slots);
-  const hint = el('p', 'room-listing-tray-hint', 'Select one more room to compare.');
+  const hint = el('p', 'room-listing-tray-hint', labels.trayHint);
   const trayActions = el('div', 'room-listing-tray-actions');
-  const clear = el('button', 'room-listing-link', 'Clear all');
+  const clear = el('button', 'room-listing-link', labels.clearAllLabel);
   clear.type = 'button';
   clear.dataset.testid = 'room-listing-clear-all';
   const open = el('button', 'room-listing-button room-listing-button-solid');
@@ -490,11 +548,12 @@ function createCompare(
   const dialogInner = el('div', 'room-listing-compare-inner');
   const dialogHead = el('div', 'room-listing-compare-head');
   const dialogHeading = el('div', 'room-listing-compare-heading');
-  if (eyebrow) dialogHeading.append(el('p', 'room-listing-compare-eyebrow', eyebrow));
-  const dialogTitle = el('h2', 'room-listing-compare-title', 'Compare rooms');
+  const dialogEyebrow = labels.overlayEyebrow || eyebrow;
+  if (dialogEyebrow) dialogHeading.append(el('p', 'room-listing-compare-eyebrow', dialogEyebrow));
+  const dialogTitle = el('h2', 'room-listing-compare-title', labels.overlayHeading);
   dialogTitle.id = dialogTitleId;
   dialogHeading.append(dialogTitle);
-  const close = el('button', 'room-listing-compare-close', 'Close');
+  const close = el('button', 'room-listing-compare-close', labels.overlayCloseLabel);
   close.type = 'button';
   close.dataset.testid = 'room-listing-compare-close';
   close.insertAdjacentHTML('beforeend', ICONS.close);
@@ -548,7 +607,7 @@ function createCompare(
   const createPicker = (index: number): HTMLElement => {
     const cell = el('div', 'room-listing-compare-cell room-listing-compare-empty');
     cell.setAttribute('role', 'cell');
-    cell.append(el('div', 'room-listing-compare-placeholder', 'Add a room to compare'));
+    cell.append(el('div', 'room-listing-compare-placeholder', labels.overlayEmptySlotLabel));
 
     const picker = el('div', 'room-listing-compare-picker');
     const listId = `${block.id || 'room-listing'}-picker-${index}`;
@@ -558,27 +617,31 @@ function createCompare(
     button.setAttribute('aria-haspopup', 'listbox');
     button.setAttribute('aria-expanded', 'false');
     button.setAttribute('aria-controls', listId);
-    button.append(el('span', 'room-listing-compare-picker-label', 'Select a room'));
+    button.append(el('span', 'room-listing-compare-picker-label', labels.overlaySelectLabel));
     button.insertAdjacentHTML('beforeend', ICONS.chevron);
 
     const list = el('ul', 'room-listing-compare-picker-list');
     list.id = listId;
     list.setAttribute('role', 'listbox');
-    list.setAttribute('aria-label', 'Select a room to compare');
+    list.setAttribute('aria-label', labels.overlaySelectLabel);
     list.tabIndex = -1;
 
     const options: HTMLElement[] = [];
-    let lastGroup = '';
+    // bucket by category in first-seen order so each heading appears once
+    const groups = new Map<string, Room[]>();
     rooms
       .filter((room) => !picked.includes(room.id))
       .forEach((room) => {
-        const group = categoryLabels.get(room.categoryId) || room.categoryLabel;
-        if (group && group !== lastGroup) {
-          const heading = el('li', 'room-listing-compare-picker-group', group);
-          heading.setAttribute('role', 'presentation');
-          list.append(heading);
-          lastGroup = group;
-        }
+        const group = categoryLabels.get(room.categoryId) || room.categoryLabel || '';
+        groups.set(group, [...(groups.get(group) ?? []), room]);
+      });
+    groups.forEach((groupRooms, group) => {
+      if (group) {
+        const heading = el('li', 'room-listing-compare-picker-group', group);
+        heading.setAttribute('role', 'presentation');
+        list.append(heading);
+      }
+      groupRooms.forEach((room) => {
         const option = el('li', 'room-listing-compare-picker-option');
         option.id = `${listId}-${room.id}`;
         option.setAttribute('role', 'option');
@@ -602,6 +665,7 @@ function createCompare(
         options.push(option);
         list.append(option);
       });
+    });
 
     let active = -1;
     const setActive = (next: number): void => {
@@ -715,16 +779,20 @@ function createCompare(
 
     const roomsRow = row('room-listing-compare-rooms');
     roomsRow.append(cell(null, 'room-listing-compare-label', 'rowheader'));
-    roomsRow.firstElementChild!.textContent = `${selected.length} of ${COMPARE_MAX} selected`;
+    roomsRow.firstElementChild!.textContent = formatSelectionCount(
+      labels.overlaySelectionCountText,
+      selected.length,
+      COMPARE_MAX,
+    );
     selected.forEach((room) => {
       const column = cell(room, 'room-listing-compare-room', 'columnheader');
       const media = createCarousel(room.images, room.title);
       const removeButton = el('button', 'room-listing-compare-remove');
       removeButton.type = 'button';
       removeButton.dataset.testid = 'room-listing-compare-remove';
-      removeButton.setAttribute('aria-label', `Remove ${room.title}`);
+      removeButton.setAttribute('aria-label', `${labels.overlayRemoveLabel} ${room.title}`);
       removeButton.innerHTML = ICONS.close;
-      removeButton.append(el('span', 'room-listing-compare-remove-label', 'Remove'));
+      removeButton.append(el('span', 'room-listing-compare-remove-label', labels.overlayRemoveLabel));
       removeButton.addEventListener('click', () => {
         if (removing) return;
         removing = true;
@@ -748,7 +816,8 @@ function createCompare(
     });
     for (let index = 0; index < empty; index += 1) roomsRow.append(createPicker(index));
 
-    COMPARE_ROWS.forEach(([label, read]) => {
+    COMPARE_ROW_READERS.forEach((read, rowIndex) => {
+      const label = labels.rowHeaders[rowIndex] || DEFAULT_ROW_HEADERS[rowIndex]!;
       const values = selected.map(read);
       const differs = values.length > 1 && new Set(values).size > 1;
       const dataRow = row(`room-listing-compare-data${differs ? ' is-different' : ''}`);
@@ -790,7 +859,7 @@ function createCompare(
       input.checked = on;
       input.disabled = full && !on;
       label.classList.toggle('is-full', full && !on);
-      label.title = full && !on ? `You can compare up to ${COMPARE_MAX} rooms` : '';
+      label.title = full && !on ? formatSelectionCount(labels.maxSelectedTooltip, picked.length, COMPARE_MAX) : '';
     });
 
     slots.replaceChildren(
@@ -821,8 +890,8 @@ function createCompare(
         }),
     );
 
-    count.textContent = `${picked.length} of ${COMPARE_MAX} selected`;
-    open.textContent = `Compare (${picked.length})`;
+    count.textContent = formatSelectionCount(labels.selectionCountText, picked.length, COMPARE_MAX);
+    open.textContent = `${labels.compareButtonLabel} (${picked.length})`;
     open.disabled = picked.length < 2;
     hint.hidden = picked.length !== 1;
     tray.classList.toggle('is-visible', picked.length > 0);
@@ -902,13 +971,17 @@ function createSpec(kind: 'size' | 'guests' | 'view', value: string): HTMLElemen
   return spec;
 }
 
-function createCard(room: Room, compare: CompareApi): HTMLElement {
+function createCard(room: Room, compare: CompareApi, compareLabel: string, labels: ListingLabels): HTMLElement {
   const card = el('article', 'room-listing-card');
   card.dataset.category = room.categoryId;
   card.setAttribute('aria-label', room.title);
 
   const media = createCarousel(room.images, room.title);
-  const reviewLinks = createReviewLinks(room);
+  const reviewLinks = createReviewLinks(room, {
+    floorPlan: labels.floorPlan,
+    '360': labels.view360,
+    gallery: labels.gallery,
+  });
   if (reviewLinks) media.append(reviewLinks);
   card.append(media);
 
@@ -931,8 +1004,8 @@ function createCard(room: Room, compare: CompareApi): HTMLElement {
   const input = el('input');
   input.type = 'checkbox';
   input.dataset.testid = 'room-listing-compare-checkbox';
-  input.setAttribute('aria-label', `Compare ${room.title}`);
-  label.append(input, el('span', '', 'Compare'));
+  input.setAttribute('aria-label', `${compareLabel} ${room.title}`);
+  label.append(input, el('span', '', compareLabel));
   specs.append(label);
   compare.register(input, label, room.id);
   body.append(specs, createActions(room, 'room-listing'));
@@ -978,6 +1051,8 @@ interface ListingConfig {
   pageSize: number;
   moreLabel: string;
   eyebrow: string;
+  compareLabels: CompareLabels;
+  labels: ListingLabels;
 }
 
 async function renderListing(
@@ -993,7 +1068,7 @@ async function renderListing(
   grid.append(...skeletons);
   grid.setAttribute('aria-busy', 'true');
   status.classList.add('is-loading');
-  status.textContent = 'Loading rooms…';
+  status.textContent = config.labels.loading;
   const finishLoading = (): void => {
     skeletons.forEach((skeleton) => skeleton.remove());
     filtersContainer.querySelector('.room-listing-filters-skeleton')?.remove();
@@ -1010,12 +1085,12 @@ async function renderListing(
   } catch (error) {
     console.warn('[room-listing] Could not load rooms.', error);
     finishLoading();
-    status.textContent = 'Rooms are not available right now.';
+    status.textContent = config.labels.unavailable;
     return;
   }
   finishLoading();
   if (!rooms.length) {
-    status.textContent = 'No rooms are available.';
+    status.textContent = config.labels.noRooms;
     return;
   }
 
@@ -1024,8 +1099,8 @@ async function renderListing(
     room.categoryLabel =
       categoryLabels.get(room.categoryId) || (room.categoryId.split('/').pop() || '').replace(/[-_]/g, ' ');
   });
-  const compare = createCompare(block, rooms, config.eyebrow, categoryLabels);
-  const cards = rooms.map((room) => createCard(room, compare));
+  const compare = createCompare(block, rooms, config.eyebrow, categoryLabels, config.compareLabels);
+  const cards = rooms.map((room) => createCard(room, compare, config.compareLabels.compareLabel, config.labels));
   grid.append(...cards);
   status.textContent = '';
 
@@ -1038,7 +1113,7 @@ async function renderListing(
       card.hidden = !shown.includes(card);
     });
     more.hidden = matching().length <= shown.length;
-    status.textContent = shown.length ? '' : 'No rooms are available for this selection.';
+    status.textContent = shown.length ? '' : config.labels.noRooms;
     return shown;
   };
 
@@ -1055,7 +1130,7 @@ async function renderListing(
     filters.setAttribute('role', 'group');
     filters.setAttribute('aria-label', 'Filter by room type');
     const buttons: HTMLButtonElement[] = [];
-    [{ id: '', label: 'All' }, ...categories].forEach((category, index) => {
+    [{ id: '', label: config.labels.allFilter }, ...categories].forEach((category, index) => {
       if (index) {
         const separator = el('span', 'room-listing-filter-separator');
         separator.setAttribute('aria-hidden', 'true');
@@ -1083,16 +1158,74 @@ async function renderListing(
 export default function decorate(block: HTMLElement): void {
   if (block.querySelector(':scope > .room-listing-grid')) return;
 
-  // rows: eyebrow, title, enableCategoryFilters, categoryRootTag, fragmentPath, itemsPerPage, loadMoreLabel
+  // Keep the legacy row count so identity fields are detected for existing and extended models.
+  // Rows after the identity fields, in model order: eyebrow, title, enableCategoryFilters,
+  // categoryRootTag, fragmentPath, itemsPerPage, loadMoreLabel, compareLabel, allFilterLabel,
+  // floorPlanLabel, view360Label, galleryLabel, loadingMessage, noRoomsMessage, unavailableMessage, then the Comparison Tray tab
+  // (heading, selectionCountText, clearAllLabel, compareButtonLabel, trayHint, maxSelectedTooltip), the Comparison Overlay
+  // tab (eyebrow, heading, close, selectionCountText, emptySlot, select, remove, 7 row headers)
   const rows = [...block.children] as HTMLElement[];
-  const [eyebrowRow, titleRow, filterRow, rootRow, fragmentRow, pageSizeRow, moreLabelRow] = applyBlockIdentity(
-    block,
-    rows,
-    { contentRows: 7, hiddenClass: 'room-listing-config' },
-  );
-  [filterRow, rootRow, fragmentRow, pageSizeRow, moreLabelRow].forEach((row) =>
-    row?.classList.add('room-listing-config'),
-  );
+  const [
+    eyebrowRow,
+    titleRow,
+    filterRow,
+    rootRow,
+    fragmentRow,
+    pageSizeRow,
+    moreLabelRow,
+    compareLabelRow,
+    allFilterRow,
+    floorPlanRow,
+    view360Row,
+    galleryRow,
+    loadingRow,
+    noRoomsRow,
+    unavailableRow,
+    trayHeadingRow,
+    selectionCountRow,
+    clearAllRow,
+    compareButtonRow,
+    trayHintRow,
+    maxSelectedTooltipRow,
+    overlayEyebrowRow,
+    overlayHeadingRow,
+    overlayCloseRow,
+    overlayCountRow,
+    overlayEmptyRow,
+    overlaySelectRow,
+    overlayRemoveRow,
+    ...afterOverlayRows
+  ] = applyBlockIdentity(block, rows, { contentRows: 7, hiddenClass: 'room-listing-config' });
+  const rowHeaderRows = afterOverlayRows.slice(0, DEFAULT_ROW_HEADERS.length);
+  [
+    filterRow,
+    rootRow,
+    fragmentRow,
+    pageSizeRow,
+    moreLabelRow,
+    compareLabelRow,
+    allFilterRow,
+    floorPlanRow,
+    view360Row,
+    galleryRow,
+    loadingRow,
+    noRoomsRow,
+    unavailableRow,
+    trayHeadingRow,
+    selectionCountRow,
+    clearAllRow,
+    compareButtonRow,
+    trayHintRow,
+    maxSelectedTooltipRow,
+    overlayEyebrowRow,
+    overlayHeadingRow,
+    overlayCloseRow,
+    overlayCountRow,
+    overlayEmptyRow,
+    overlaySelectRow,
+    overlayRemoveRow,
+    ...afterOverlayRows,
+  ].forEach((row) => row?.classList.add('room-listing-config'));
 
   const pageSize = Number.parseInt(textOf(pageSizeRow), 10);
   const config: ListingConfig = {
@@ -1102,6 +1235,32 @@ export default function decorate(block: HTMLElement): void {
     moreLabel: textOf(moreLabelRow) || DEFAULT_MORE_LABEL,
     eyebrow: textOf(eyebrowRow),
     fragmentPath: fragmentRow ? rowLinkOrText(fragmentRow) : '',
+    compareLabels: {
+      compareLabel: textOf(compareLabelRow) || DEFAULT_COMPARE_LABEL,
+      trayHeading: textOf(trayHeadingRow) || DEFAULT_TRAY_HEADING,
+      selectionCountText: textOf(selectionCountRow) || DEFAULT_SELECTION_COUNT_TEXT,
+      clearAllLabel: textOf(clearAllRow) || DEFAULT_CLEAR_ALL_LABEL,
+      compareButtonLabel: textOf(compareButtonRow) || DEFAULT_COMPARE_BUTTON_LABEL,
+      overlayEyebrow: textOf(overlayEyebrowRow),
+      overlayHeading: textOf(overlayHeadingRow) || DEFAULT_OVERLAY_LABELS.heading,
+      overlayCloseLabel: textOf(overlayCloseRow) || DEFAULT_OVERLAY_LABELS.close,
+      overlaySelectionCountText: textOf(overlayCountRow) || DEFAULT_SELECTION_COUNT_TEXT,
+      overlayEmptySlotLabel: textOf(overlayEmptyRow) || DEFAULT_OVERLAY_LABELS.emptySlot,
+      overlaySelectLabel: textOf(overlaySelectRow) || DEFAULT_OVERLAY_LABELS.select,
+      overlayRemoveLabel: textOf(overlayRemoveRow) || DEFAULT_OVERLAY_LABELS.remove,
+      rowHeaders: DEFAULT_ROW_HEADERS.map((fallback, index) => textOf(rowHeaderRows[index]) || fallback),
+      trayHint: textOf(trayHintRow) || DEFAULT_LISTING_LABELS.trayHint,
+      maxSelectedTooltip: textOf(maxSelectedTooltipRow) || DEFAULT_LISTING_LABELS.maxSelectedTooltip,
+    },
+    labels: {
+      allFilter: textOf(allFilterRow) || DEFAULT_LISTING_LABELS.allFilter,
+      floorPlan: textOf(floorPlanRow) || DEFAULT_LISTING_LABELS.floorPlan,
+      view360: textOf(view360Row) || DEFAULT_LISTING_LABELS.view360,
+      gallery: textOf(galleryRow) || DEFAULT_LISTING_LABELS.gallery,
+      loading: textOf(loadingRow) || DEFAULT_LISTING_LABELS.loading,
+      unavailable: textOf(unavailableRow) || DEFAULT_LISTING_LABELS.unavailable,
+      noRooms: textOf(noRoomsRow) || DEFAULT_LISTING_LABELS.noRooms,
+    },
   };
 
   block.dataset.testid = 'room-listing';
