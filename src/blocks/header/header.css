@@ -351,39 +351,35 @@ header .header-cta {
     box-sizing: border-box;
     gap: var(--component-button-gap, 4px);
     height: var(--component-button-height, 40px);
-    padding: 3px 28px 0;
-    color: var(--color-text-action-inverse-default, #fff);
-    background: transparent;
-    border: 1px solid currentcolor;
+    padding: 0 var(--component-button-padding-inline, 24px);
+    color: var(--color-text-on-action-inverse-default, #1b364b);
+    background: var(--color-surface-action-inverse-default, #fff);
     border-radius: var(--component-button-corner-standard, 2px);
     font-family: var(--type-font-family-cta, sans-serif);
-    font-size: 18px;
+    font-size: var(--typography-fontsize-body-m, 16px);
     font-weight: var(--type-font-weight-button, 300);
-    line-height: 18px;
+    line-height: var(--typography-line-height-body-md, 16px);
     text-transform: uppercase;
     text-decoration: none;
     white-space: nowrap;
 }
 
 header .header-cta:hover {
-    color: var(--color-text-on-action-inverse-default, #1b364b);
-    background: var(--color-surface-action-inverse-default, #fff);
+    background: var(--color-surface-action-inverse-hover, #efeeef);
 }
 
-@media (max-width: 899px) {
-    header .header-cta {
-        height: 36px;
-        padding: 3px 16px 0;
-        font-size: 16px;
-    }
+header .header-cta:focus-visible {
+    background: var(--color-surface-action-inverse-focused, #dad9da);
 }
 
-/* Menu open: the cream surface makes the outlined white button vanish, so switch to the default action surface. */
-header:has(.header-menu-panel.is-open) .header-cta,
-header:has(.header-menu-panel.is-open) .header-cta:hover {
+header .header-cta:active {
+    background: var(--color-surface-action-inverse-pressed, #deddde);
+}
+
+/* Menu open: the cream surface makes the inverse (white) button vanish, so switch to the default action surface. */
+header:has(.header-menu-panel.is-open) .header-cta {
     color: var(--color-text-on-action-default, #fff);
     background: var(--color-surface-action-default, #1b364b);
-    border-color: var(--color-surface-action-default, #1b364b);
 }
 
 .header-menu-panel {
@@ -1038,8 +1034,7 @@ header:has(.header-menu-panel.is-open) .header-inner {
 header .header-cta {
     transition:
         color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 header.is-scrolled {
@@ -1070,11 +1065,9 @@ header.is-scrolled .header-lang-trigger[aria-expanded='true'] {
     color: var(--color-text-action-hover, #183144);
 }
 
-header.is-scrolled .header-cta,
-header.is-scrolled .header-cta:hover {
+header.is-scrolled .header-cta {
     color: var(--color-text-on-action-default, #fff);
     background: var(--color-surface-action-default, #1b364b);
-    border-color: var(--color-surface-action-default, #1b364b);
 }
 
 body:not([data-hero-intro='intro']) header.is-scrolled[data-theme='overlay']:not(:has(.header-menu-panel.is-open)) {
@@ -1099,14 +1092,20 @@ body:not([data-hero-intro='intro']) header.is-scrolled[data-theme='overlay']:not
     }
 
     .header-cta {
-        color: var(--color-text-action-inverse-default, #fff);
-        background: transparent;
-        border-color: currentcolor;
+        color: var(--color-text-on-action-inverse-default, #1b364b);
+        background: var(--color-surface-action-inverse-default, #fff);
     }
 
     .header-cta:hover {
-        color: var(--color-text-on-action-inverse-default, #1b364b);
-        background: var(--color-surface-action-inverse-default, #fff);
+        background: var(--color-surface-action-inverse-hover, #efeeef);
+    }
+
+    .header-cta:focus-visible {
+        background: var(--color-surface-action-inverse-focused, #dad9da);
+    }
+
+    .header-cta:active {
+        background: var(--color-surface-action-inverse-pressed, #deddde);
     }
 }
 
@@ -1120,7 +1119,6 @@ body[data-hero-intro='intro'] header .header-lang-trigger {
 body[data-hero-intro='intro'] header .header-cta {
     color: var(--color-text-on-action-default, #fff);
     background: var(--color-surface-action-default, #1b364b);
-    border-color: var(--color-surface-action-default, #1b364b);
 }
 
 /* Only swap when a dark logo variant is authored; otherwise keep the single default logo. */
