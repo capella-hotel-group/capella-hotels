@@ -4121,8 +4121,7 @@
         "label": "Room Type Root Tag",
         "description": "Direct child tags define the room type selection bar.",
         "valueType": "string",
-        "multi": false,
-        "value": "/content/cq:tags/capella-hotels/accomodation"
+        "multi": false
       },
       {
         "component": "aem-content",
