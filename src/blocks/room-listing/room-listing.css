@@ -204,6 +204,8 @@
 .room-listing .room-listing-filter {
     flex: 0 0 auto;
     color: var(--color-text-action-inactive);
+    font-size: var(--typography-fontsize-body-m);
+    line-height: var(--typography-fontsize-body-m);
     /* Figma keeps "All" in title case; tag titles arrive uppercase from AEM */
     text-transform: none;
     white-space: nowrap;
