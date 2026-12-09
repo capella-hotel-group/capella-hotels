@@ -11,7 +11,7 @@ jest.mock('@/blocks/fragment/fragment.js', () => ({
 jest.mock('@/app/scripts.js', () => ({
   moveInstrumentation: jest.fn(),
   SUPPORTED_SITES: ['global', 'singapore'],
-  DEFAULT_SITE_SEGMENT: '',
+  DEFAULT_SITE_SEGMENT: 'global',
   LANG_MAP: {},
   VALID_LANG_PRIMARIES: new Set(['en']),
 }));
@@ -148,6 +148,42 @@ describe('header navigation variants', () => {
   });
 });
 
+describe('header fragment fallback', () => {
+  beforeEach(() => {
+    mockLoadFragment.mockReset();
+    mockGetMetadata.mockReturnValue('');
+    window.matchMedia = jest
+      .fn()
+      .mockReturnValue({ matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() });
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    mockLoadFragment.mockReset();
+    mockGetMetadata.mockReturnValue('/nav');
+    window.history.replaceState({}, '', '/');
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it.each(['/global/en/home', '/en'])('tries /global/en/nav first for %s without metadata', async (pathname) => {
+    window.history.replaceState({}, '', pathname);
+    mockLoadFragment.mockResolvedValueOnce(navFragment(category('EXPERIENCES')));
+
+    await buildHeader(category('EXPERIENCES'));
+
+    expect(mockLoadFragment.mock.calls[0]?.[0]).toBe('/global/en/nav');
+  });
+
+  it('falls back to /nav when the locale nav is unavailable', async () => {
+    window.history.replaceState({}, '', '/en');
+    mockLoadFragment.mockResolvedValueOnce(null);
+
+    await buildHeader(category('EXPERIENCES'));
+
+    expect(mockLoadFragment.mock.calls.map(([path]) => path)).toEqual(['/global/en/nav', '/nav']);
+  });
+});
+
 describe('header compact logo', () => {
   beforeEach(() => {
     mockLoadFragment.mockReset();
@@ -270,6 +306,17 @@ describe('header overlay theme', () => {
     const { block, header } = await themedHeader();
     block.dataset.headerTheme = 'overlay';
     setRect(block, 103, 1000);
+
+    flushAnimationFrames();
+
+    expect(header.dataset.theme).toBe('overlay');
+  });
+
+  it('probes the un-translated header edge while the header is slid away', async () => {
+    const { block, header } = await themedHeader();
+    block.dataset.headerTheme = 'overlay';
+    setRect(block, 103, 1000);
+    setRect(header, -104, 0);
 
     flushAnimationFrames();
 

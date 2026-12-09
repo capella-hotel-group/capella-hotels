@@ -21,6 +21,11 @@
       "id": "room-listing",
       "fields": [
         {
+          "component": "tab",
+          "name": "listDetailsTab",
+          "label": "List Details"
+        },
+        {
           "component": "text",
           "name": "id",
           "valueType": "string",
@@ -65,8 +70,7 @@
           "label": "Room Type Root Tag",
           "description": "Direct child tags define the room type selection bar.",
           "valueType": "string",
-          "multi": false,
-          "value": "/content/cq:tags/capella-hotels/accomodation"
+          "multi": false
         },
         {
           "component": "aem-content",
@@ -94,6 +98,240 @@
           "description": "Defaults to \"Show more\" when empty.",
           "valueType": "string",
           "value": ""
+        },
+        {
+          "component": "text",
+          "name": "compareLabel",
+          "label": "Compare Checkbox Label",
+          "description": "Text displayed beside each room's compare checkbox. Defaults to \"Compare\" when empty.",
+          "valueType": "string",
+          "value": "Compare"
+        },
+        {
+          "component": "text",
+          "name": "allFilterLabel",
+          "label": "All Filter Label",
+          "description": "First option in the category filter bar. Defaults to \"All\" when empty.",
+          "valueType": "string",
+          "value": "All"
+        },
+        {
+          "component": "text",
+          "name": "floorPlanLabel",
+          "label": "Floor Plan Link Label",
+          "description": "Label of the floor plan icon link on the card image. Defaults to \"Floor plan\" when empty.",
+          "valueType": "string",
+          "value": "Floor plan"
+        },
+        {
+          "component": "text",
+          "name": "view360Label",
+          "label": "360 View Link Label",
+          "description": "Label of the 360 icon link on the card image. Defaults to \"360 view\" when empty.",
+          "valueType": "string",
+          "value": "360 view"
+        },
+        {
+          "component": "text",
+          "name": "galleryLabel",
+          "label": "Gallery Link Label",
+          "description": "Label of the gallery icon link on the card image. Defaults to \"Gallery\" when empty.",
+          "valueType": "string",
+          "value": "Gallery"
+        },
+        {
+          "component": "text",
+          "name": "loadingMessage",
+          "label": "Loading Message",
+          "description": "Shown while rooms load. Defaults to \"Loading rooms…\" when empty.",
+          "valueType": "string",
+          "value": "Loading rooms…"
+        },
+        {
+          "component": "text",
+          "name": "noRoomsMessage",
+          "label": "No Rooms Message",
+          "description": "Shown when no rooms are available, including when a category filter matches nothing. Defaults to \"No rooms are available.\" when empty.",
+          "valueType": "string",
+          "value": "No rooms are available."
+        },
+        {
+          "component": "text",
+          "name": "unavailableMessage",
+          "label": "Rooms Unavailable Message",
+          "description": "Shown when the rooms request fails. Defaults to \"Rooms are not available right now.\" when empty.",
+          "valueType": "string",
+          "value": "Rooms are not available right now."
+        },
+        {
+          "component": "tab",
+          "name": "comparisonTrayTab",
+          "label": "Comparison Tray"
+        },
+        {
+          "component": "text",
+          "name": "comparisonTrayHeading",
+          "label": "Comparison Tray Heading",
+          "description": "Heading displayed in the comparison tray. Defaults to \"Compare rooms\" when empty.",
+          "valueType": "string",
+          "value": "Compare rooms"
+        },
+        {
+          "component": "text",
+          "name": "selectionCountText",
+          "label": "Selection Count Text",
+          "description": "Use {selected} for the current number of rooms and {max} for the maximum. Defaults to \"{selected} of {max} selected\" when empty.",
+          "valueType": "string",
+          "value": "{selected} of {max} selected"
+        },
+        {
+          "component": "text",
+          "name": "clearAllLabel",
+          "label": "Clear All Label",
+          "description": "Text displayed on the tray's Clear All button. Defaults to \"Clear all\" when empty.",
+          "valueType": "string",
+          "value": "Clear all"
+        },
+        {
+          "component": "text",
+          "name": "compareButtonLabel",
+          "label": "Compare Button Label",
+          "description": "Text displayed on the tray's Compare button; the selected count is appended. Defaults to \"Compare\" when empty.",
+          "valueType": "string",
+          "value": "Compare"
+        },
+        {
+          "component": "text",
+          "name": "trayHint",
+          "label": "Comparison Tray Hint",
+          "description": "Shown in the tray when only one room is selected. Defaults to \"Select one more room to compare.\" when empty.",
+          "valueType": "string",
+          "value": "Select one more room to compare."
+        },
+        {
+          "component": "text",
+          "name": "maxSelectedTooltip",
+          "label": "Maximum Selected Tooltip",
+          "description": "Tooltip on disabled compare checkboxes once the maximum is selected. Use {max} for the limit. Defaults to \"You can compare up to {max} rooms\" when empty.",
+          "valueType": "string",
+          "value": "You can compare up to {max} rooms"
+        },
+        {
+          "component": "tab",
+          "name": "comparisonOverlayTab",
+          "label": "Comparison Overlay"
+        },
+        {
+          "component": "text",
+          "name": "overlayEyebrow",
+          "label": "Overlay Eyebrow",
+          "description": "Eyebrow above the overlay heading. Defaults to the block eyebrow when empty.",
+          "valueType": "string",
+          "value": ""
+        },
+        {
+          "component": "text",
+          "name": "overlayHeading",
+          "label": "Overlay Heading",
+          "description": "Defaults to \"Compare rooms\" when empty.",
+          "valueType": "string",
+          "value": "Compare rooms"
+        },
+        {
+          "component": "text",
+          "name": "overlayCloseLabel",
+          "label": "Close Button Label",
+          "description": "Defaults to \"Close\" when empty.",
+          "valueType": "string",
+          "value": "Close"
+        },
+        {
+          "component": "text",
+          "name": "overlaySelectionCountText",
+          "label": "Overlay Selection Count Text",
+          "description": "Use {selected} for the current number of rooms and {max} for the maximum. Defaults to \"{selected} of {max} selected\" when empty.",
+          "valueType": "string",
+          "value": "{selected} of {max} selected"
+        },
+        {
+          "component": "text",
+          "name": "overlayEmptySlotLabel",
+          "label": "Empty Slot Label",
+          "description": "Defaults to \"Add a room to compare\" when empty.",
+          "valueType": "string",
+          "value": "Add a room to compare"
+        },
+        {
+          "component": "text",
+          "name": "overlaySelectLabel",
+          "label": "Room Selector Label",
+          "description": "Defaults to \"Select a room\" when empty.",
+          "valueType": "string",
+          "value": "Select a room"
+        },
+        {
+          "component": "text",
+          "name": "overlayRemoveLabel",
+          "label": "Remove Button Label",
+          "description": "Defaults to \"Remove\" when empty.",
+          "valueType": "string",
+          "value": "Remove"
+        },
+        {
+          "component": "text",
+          "name": "rowHeaderRoomType",
+          "label": "Row Header: Room Type",
+          "description": "Defaults to \"Room type\" when empty.",
+          "valueType": "string",
+          "value": "Room type"
+        },
+        {
+          "component": "text",
+          "name": "rowHeaderSize",
+          "label": "Row Header: Size",
+          "description": "Defaults to \"Size\" when empty.",
+          "valueType": "string",
+          "value": "Size"
+        },
+        {
+          "component": "text",
+          "name": "rowHeaderGuests",
+          "label": "Row Header: Guests",
+          "description": "Defaults to \"Guests\" when empty.",
+          "valueType": "string",
+          "value": "Guests"
+        },
+        {
+          "component": "text",
+          "name": "rowHeaderBed",
+          "label": "Row Header: Bed",
+          "description": "Defaults to \"Bed\" when empty.",
+          "valueType": "string",
+          "value": "Bed"
+        },
+        {
+          "component": "text",
+          "name": "rowHeaderView",
+          "label": "Row Header: View",
+          "description": "Defaults to \"View\" when empty.",
+          "valueType": "string",
+          "value": "View"
+        },
+        {
+          "component": "text",
+          "name": "rowHeaderLivingSpace",
+          "label": "Row Header: Living Space",
+          "description": "Defaults to \"Living space\" when empty.",
+          "valueType": "string",
+          "value": "Living space"
+        },
+        {
+          "component": "text",
+          "name": "rowHeaderHighlights",
+          "label": "Row Header: Highlights",
+          "description": "Defaults to \"Highlights\" when empty.",
+          "valueType": "string",
+          "value": "Highlights"
         }
       ]
     }
