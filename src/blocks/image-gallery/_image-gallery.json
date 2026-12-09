@@ -73,18 +73,31 @@
       "id": "gallery-item",
       "fields": [
         {
+          "component": "select",
+          "name": "media",
+          "valueType": "string",
+          "label": "Media Type",
+          "value": "image",
+          "required": true,
+          "options": [
+            { "name": "Image", "value": "image" },
+            { "name": "Video", "value": "video" }
+          ]
+        },
+        {
           "component": "reference",
           "name": "image",
           "valueType": "string",
-          "label": "Gallery Image",
+          "label": "Gallery Image / Video",
+          "description": "Image, or an MP4 video when Media Type is Video.",
           "required": true
         },
         {
           "component": "text",
           "name": "imageAlt",
           "valueType": "string",
-          "label": "Image Alt Text",
-          "description": "Accessibility description for the gallery image.",
+          "label": "Image / Video Alt Text",
+          "description": "Accessibility description for the gallery image or video.",
           "required": true,
           "value": ""
         },
