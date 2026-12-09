@@ -3210,6 +3210,72 @@
     ]
   },
   {
+    "id": "image-gallery",
+    "fields": [
+      {
+        "component": "text",
+        "name": "id",
+        "valueType": "string",
+        "label": "Block ID",
+        "value": "",
+        "placeholder": "e.g., gallery-main"
+      },
+      {
+        "component": "text",
+        "name": "dataTestId",
+        "valueType": "string",
+        "label": "Data Test ID",
+        "value": "",
+        "placeholder": "image-gallery"
+      },
+      {
+        "component": "text",
+        "name": "eyebrow",
+        "valueType": "string",
+        "label": "Eyebrow Heading",
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "title",
+        "valueType": "string",
+        "label": "Main Heading",
+        "required": true,
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "gallery-item",
+    "fields": [
+      {
+        "component": "reference",
+        "name": "image",
+        "valueType": "string",
+        "label": "Gallery Image",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "imageAlt",
+        "valueType": "string",
+        "label": "Image Alt Text",
+        "description": "Accessibility description for the gallery image.",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "caption",
+        "valueType": "string",
+        "label": "Image Caption",
+        "description": "Text displayed below the active center card and inside the enlarged overlay.",
+        "required": true,
+        "value": ""
+      }
+    ]
+  },
+  {
     "id": "interactive-asset",
     "fields": [
       {
