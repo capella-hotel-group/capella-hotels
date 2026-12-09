@@ -6,7 +6,6 @@ import { fetchTagChildren, normalizeTag } from '@/utils/tags.js';
 const ROOMS_QUERY = '/graphql/execute.json/capella-hotels/PageListing';
 // paths.json maps /content/capella-hotels/* to the site root
 const SITE_CONTENT_ROOT = '/content/capella-hotels';
-const DEFAULT_ROOT_TAG = 'capella-hotels:accomodation';
 const DEFAULT_PAGE_SIZE = 6;
 const DEFAULT_MORE_LABEL = 'Show more';
 const DEFAULT_COMPARE_LABEL = 'Compare';
@@ -1230,7 +1229,7 @@ export default function decorate(block: HTMLElement): void {
   const pageSize = Number.parseInt(textOf(pageSizeRow), 10);
   const config: ListingConfig = {
     enableFilters: textOf(filterRow).toLowerCase() !== 'false',
-    rootTag: textOf(rootRow).split(',')[0]?.trim() || DEFAULT_ROOT_TAG,
+    rootTag: textOf(rootRow).split(',')[0]?.trim() ?? '',
     pageSize: Number.isFinite(pageSize) && pageSize >= 1 ? pageSize : DEFAULT_PAGE_SIZE,
     moreLabel: textOf(moreLabelRow) || DEFAULT_MORE_LABEL,
     eyebrow: textOf(eyebrowRow),
