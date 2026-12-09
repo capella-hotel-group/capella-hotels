@@ -4072,6 +4072,11 @@
     "id": "room-listing",
     "fields": [
       {
+        "component": "tab",
+        "name": "listDetailsTab",
+        "label": "List Details"
+      },
+      {
         "component": "text",
         "name": "id",
         "valueType": "string",
