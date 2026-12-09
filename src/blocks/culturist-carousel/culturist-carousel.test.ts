@@ -94,6 +94,50 @@ describe('culturist-carousel overlay toggle', () => {
     expect(block.querySelector('.culturist-carousel-card-content--has-description')).toBeNull();
   });
 
+  it('maps internal Content Fragment links and keeps external destinations unchanged', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        data: {
+          culturistTabDetailsByPath: {
+            item: {
+              ...cfItem,
+              ctaLabel: 'Discover',
+              ctaLink: { _path: '/content/capella-hotels/global' },
+              ctaExternalLink: 'https://external.example.com/cta',
+              ctaOpenInNewTab: true,
+              cardContentReference: [
+                {
+                  title: 'Internal',
+                  image: { _path: '/content/dam/internal.jpg' },
+                  cardLink: { _path: '/content/capella-hotels/global' },
+                },
+                {
+                  title: 'External',
+                  image: { _path: '/content/dam/external.jpg' },
+                  cardExternalLink: 'https://external.example.com/card',
+                },
+              ],
+            },
+          },
+        },
+      }),
+    }) as jest.Mock;
+
+    const block = buildBlock([['Tab', '/cf/link-resolution']]);
+    await decorate(block);
+
+    const cta = block.querySelector<HTMLAnchorElement>('.culturist-carousel-cta-link');
+    expect(cta?.getAttribute('href')).toBe('/global');
+    expect(cta?.target).toBe('_blank');
+    expect(cta?.rel).toBe('noopener noreferrer');
+    expect(
+      [...block.querySelectorAll<HTMLAnchorElement>('.culturist-carousel-card-content')].map((link) =>
+        link.getAttribute('href'),
+      ),
+    ).toEqual(['/global', 'https://external.example.com/card']);
+  });
+
   it('marks the leftmost card active so mobile shows its description by default', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
