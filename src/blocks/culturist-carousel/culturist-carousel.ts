@@ -1,5 +1,6 @@
 import { moveInstrumentation } from '@/app/scripts.js';
 import { getPublishBaseUrl } from '@/utils/env.js';
+import { type PageLinkReference, resolvePageLinkHref } from '@/utils/page-link.js';
 
 // Keeps combobox/option ids unique when several blocks share a page.
 let blockInstanceCount = 0;
@@ -11,11 +12,9 @@ function resolveAssetUrl(damPath?: string | null): string | null {
   return `${publishBase}${damPath}`;
 }
 
-function resolveLinkHref(internalRef: unknown, externalLink?: string | null): string | null {
-  // internalRef may be a plain path string or a reference object like { _path }
-  const { _path: refPath } = ((typeof internalRef === 'object' && internalRef) as { _path?: string }) || {};
-  const internalPath = typeof internalRef === 'string' ? internalRef : refPath;
-  if (internalPath) return resolveAssetUrl(internalPath);
+function resolveLinkHref(internalRef: PageLinkReference, externalLink?: string | null): string | null {
+  const internalHref = resolvePageLinkHref(internalRef);
+  if (internalHref) return internalHref;
   if (externalLink) return externalLink;
   return null;
 }
