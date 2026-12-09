@@ -1,5 +1,6 @@
 import { moveInstrumentation } from '@/app/scripts.js';
 import { createCarouselControls } from '../destination-cards/carousel.ts';
+import { resolvePageLinkHref } from '@/utils/page-link.js';
 import { fetchTagChildren, getTagTitle, normalizeTag } from '@/utils/tags.js';
 
 function stripHtml(html: string): string {
@@ -77,7 +78,7 @@ function getCardFields(row: Element): CardFields {
     description: textFromCell(cells[3]),
     ctaLabel: ctaLabel.includes('modal') || ctaLabel.includes('url') ? 'EXPLORE NOW' : ctaLabel,
     ctaActionMode,
-    ctaLink: cells[6]?.querySelector('a')?.getAttribute('href') || textFromCell(cells[6]),
+    ctaLink: resolvePageLinkHref(cells[6]?.querySelector('a')?.getAttribute('href') || textFromCell(cells[6])),
     openInNewTab: isEnabled(cells[7]),
   };
 }
@@ -510,7 +511,7 @@ function getBlockConfig(rows: Element[]): { config: BlockConfig; cardStartIndex:
           const linkPara = children[idx + 1];
           if (linkPara && linkPara.tagName === 'P') {
             const link = linkPara.querySelector('a');
-            destinationLink = link?.getAttribute('href') || textFromCell(linkPara);
+            destinationLink = resolvePageLinkHref(link?.getAttribute('href') || textFromCell(linkPara));
             idx += 1; // Skip the next <p> since we just processed it
           }
         }
