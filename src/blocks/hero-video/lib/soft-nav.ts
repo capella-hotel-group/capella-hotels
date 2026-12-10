@@ -138,6 +138,8 @@ async function navigate(url: string, { push }: { push: boolean }): Promise<void>
     const newMain = doc.querySelector<HTMLElement>('main');
     if (!newMain) throw new Error('No <main> found in fetched document');
 
+    // Blocks decorate before pushState, so expose the target path for URL-dependent blocks (breadcrumb).
+    newMain.dataset.pathname = new URL(url, window.location.href).pathname;
     decorateMain(newMain);
 
     await loadSections(newMain);
