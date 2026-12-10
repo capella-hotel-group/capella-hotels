@@ -83,11 +83,11 @@ afterEach(() => {
 
 describe('header solid state', () => {
   it('marks the header solid once the hero bottom reaches the solid height', () => {
-    const hero = addHero(91);
+    const hero = addHero(105);
     const header = watch();
     expect(header.classList.contains('is-scrolled')).toBe(false);
 
-    setRect(hero, 0, 90);
+    setRect(hero, 0, 104);
     scrollTo(10);
     expect(header.classList.contains('is-scrolled')).toBe(true);
   });
