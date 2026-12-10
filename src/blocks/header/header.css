@@ -5,6 +5,9 @@ header {
     --site-header-inline: 24px;
     --site-header-text: var(--color-text-action-default, #1b364b);
     --site-header-surface: var(--color-surface-general-subtle, #f9f6f6);
+    /* One duration/curve for every state change so bar, colours and logo move together. */
+    --site-header-duration: 0.45s;
+    --site-header-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
     position: relative;
     z-index: 100;
@@ -13,9 +16,10 @@ header {
     /* Kept in lockstep with .header-menu-panel's clip-path transition below so the
        header's surface and the panel read as one continuous block, not two effects. */
     transition:
-        background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        height 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        background-color var(--site-header-duration) var(--site-header-ease),
+        height var(--site-header-duration) var(--site-header-ease),
+        box-shadow var(--site-header-duration) var(--site-header-ease),
+        transform var(--site-header-duration) var(--site-header-ease);
 }
 
 /* Figma's open-menu overlay uses a subtle cream surface for the whole panel,
@@ -24,7 +28,8 @@ header:has(.header-menu-panel.is-open) {
     background: var(--site-header-surface);
     /* Drops `transform` so a slide-in still running when the menu opens is cancelled at once; a transformed header
        would become the containing block of the fixed panel and squeeze it into the bar. */
-    transition-property: background-color, height;
+    transition-property: background-color, height, box-shadow;
+    box-shadow: none;
 }
 
 header {
@@ -38,6 +43,10 @@ header {
    fixed menu panel inside the header is never positioned against a transformed ancestor. */
 header.is-hidden {
     transform: translateY(-100%);
+    /* Slides out on an accelerating curve (it gets out of the way), slides back in on the decelerating default. */
+    transition-timing-function:
+        var(--site-header-ease), var(--site-header-ease), var(--site-header-ease), cubic-bezier(0.4, 0, 1, 1);
+    transition-duration: var(--site-header-duration), var(--site-header-duration), var(--site-header-duration), 0.3s;
 }
 
 .header-inner {
@@ -964,9 +973,9 @@ header .header-cta:focus-visible,
 /* The bar stays put while the open panel scrolls under it; an opaque surface stops menu content showing through the logo and buttons. */
 .header-inner {
     transition:
-        background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        min-height 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        padding-bottom 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        background-color var(--site-header-duration) var(--site-header-ease),
+        min-height var(--site-header-duration) var(--site-header-ease),
+        padding-bottom var(--site-header-duration) var(--site-header-ease);
 }
 
 header:has(.header-menu-panel.is-open) .header-inner {
@@ -989,16 +998,24 @@ header:has(.header-menu-panel.is-open) .header-inner {
 }
 
 /* Sticky compact state once the page is scrolled (Figma menu-top Type=Scroll, inverse=no). */
-/* The scroll icon is stacked over the default logo and cross-faded, so the swap animates instead of snapping. */
+/* The scroll icon is stacked over the default logo and cross-faded, so the swap animates instead of snapping.
+   The outgoing mark fades first and the incoming one follows 0.1s later, so the two never sit half-visible on top
+   of each other. Transition order: height, opacity, transform, filter. */
 .header-logo {
     position: relative;
-    transition: min-height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: min-height var(--site-header-duration) var(--site-header-ease);
 }
 
 .header-logo img {
     transition:
-        height 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.3s ease;
+        height var(--site-header-duration) var(--site-header-ease),
+        opacity 0.3s ease-out,
+        transform var(--site-header-duration) var(--site-header-ease),
+        filter var(--site-header-duration) var(--site-header-ease);
+}
+
+.header-logo img.header-logo-img-default {
+    transition-delay: 0s, 0.1s, 0s, 0s;
 }
 
 .header-logo img.header-logo-img-scroll {
@@ -1008,7 +1025,8 @@ header:has(.header-menu-panel.is-open) .header-inner {
     width: auto;
     height: 52px;
     opacity: 0;
-    transform: translateX(-50%);
+    transform: translateX(-50%) scale(0.85);
+    transform-origin: 50% 0;
     pointer-events: none;
 }
 
@@ -1016,16 +1034,18 @@ header:has(.header-menu-panel.is-open) .header-inner {
 .header-lang-trigger,
 header .header-cta {
     transition:
-        color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        color var(--site-header-duration) var(--site-header-ease),
+        background-color var(--site-header-duration) var(--site-header-ease);
 }
 
-/* Client-approved "B / scrolled state" mockup: solid white bar, no shadow. */
+/* Client-approved "B / scrolled state" mockup: solid white bar. The hairline shadow is not in Figma; it is kept
+   on request so the white bar stays distinct from white page sections scrolling underneath. */
 header.is-scrolled {
     --site-header-height: var(--site-header-solid-height);
     --site-header-focus: var(--site-header-text);
 
     background: var(--color-surface-page, #fff);
+    box-shadow: 0 1px 0 rgb(27 54 75 / 6%);
 }
 
 header.is-scrolled .header-inner {
@@ -1042,10 +1062,13 @@ header.is-scrolled .header-logo img {
 
 header.is-scrolled:not(:has(.header-menu-panel.is-open)) .header-logo img.header-logo-img-default {
     opacity: 0;
+    transition-delay: 0s;
 }
 
 header.is-scrolled:not(:has(.header-menu-panel.is-open)) .header-logo img.header-logo-img-scroll {
     opacity: 1;
+    transform: translateX(-50%);
+    transition-delay: 0s, 0.1s, 0s, 0s;
 }
 
 header.is-scrolled .header-menu-toggle,
@@ -1067,6 +1090,7 @@ body:not([data-hero-intro='intro']) header.is-scrolled[data-theme='overlay']:not
     --site-header-focus: #fff;
 
     background: transparent;
+    box-shadow: none;
 
     .header-menu-toggle,
     .header-lang-trigger,
