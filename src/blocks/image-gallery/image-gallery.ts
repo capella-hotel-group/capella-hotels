@@ -211,11 +211,18 @@ function initGallery(block: HTMLElement, stage: HTMLElement, items: GalleryItem[
   let current = 0;
   const editing = isUniversalEditor();
 
-  const lightbox = createLightbox(items, (index) => {
-    select(index);
-    items[index]?.row.focus();
-  });
-  block.append(lightbox.element);
+  // built on first open so no empty dialog markup sits in the page
+  let lightbox: ReturnType<typeof createLightbox> | null = null;
+  const openLightbox = (index: number): void => {
+    if (!lightbox) {
+      lightbox = createLightbox(items, (closedIndex) => {
+        select(closedIndex);
+        items[closedIndex]?.row.focus();
+      });
+      block.append(lightbox.element);
+    }
+    lightbox.open(index);
+  };
 
   function relativePosition(index: number): number {
     let pos = (((index - current) % count) + count) % count;
@@ -243,7 +250,7 @@ function initGallery(block: HTMLElement, stage: HTMLElement, items: GalleryItem[
     const { row } = item;
     row.setAttribute('role', 'button');
     row.addEventListener('click', () => {
-      if (row.classList.contains('is-active')) lightbox.open(index);
+      if (row.classList.contains('is-active')) openLightbox(index);
       else select(index);
     });
     row.addEventListener('keydown', (event) => {
