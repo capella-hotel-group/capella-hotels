@@ -38,6 +38,9 @@
     .featured-highlights {
         --featured-highlights-per-view: 2;
         --featured-highlights-gap: var(--dimension-spacing-general-2xl);
+
+        /* unbound literal in the tablet frame */
+        padding-block-end: 60px;
     }
 }
 
@@ -88,6 +91,7 @@
     line-height: var(--typography-line-height-body-eyebrow);
     letter-spacing: var(--typography-letter-spacing-body-eyebrow);
     text-transform: uppercase;
+    text-box: trim-both cap alphabetic;
 }
 
 .featured-highlights .featured-highlights-title,
@@ -102,6 +106,12 @@
 /* Figma centres GoudyWtcT's cap height in each line box; the Centered face does this where text-box is unsupported (Firefox). */
 .featured-highlights .featured-highlights-title :is(p, h1, h2, h3, h4, h5, h6) {
     font-family: 'GoudyWtcT Centered', var(--type-font-family-heading);
+}
+
+/* Figma renders GoudyWtcT without its kern pairs; kerning narrows lines ~2% and shifts the line breaks. */
+.featured-highlights
+    :is(.featured-highlights-title, .featured-highlights-description, .featured-highlights-card-title) {
+    font-kerning: none;
 }
 
 /* Chrome and Safari: trim each line to cap/baseline and add the half-leading back, independent of font metrics. */
@@ -193,6 +203,11 @@
     }
 }
 
+.featured-highlights :is(.featured-highlights-card-title, .featured-highlights-card-description) {
+    padding-inline: var(--dimension-spacing-general-2xl);
+    text-align: center;
+}
+
 .featured-highlights .featured-highlights-card-title {
     color: var(--color-text-main-heading);
     font-family: var(--type-font-family-subtitle);
@@ -227,9 +242,10 @@
     margin-block-start: calc(var(--dimension-spacing-title-to-content) - var(--dimension-spacing-general-m));
     color: var(--color-text-main-body);
     font-family: var(--type-font-family-body);
-    font-size: var(--typography-fontsize-body-s);
-    font-weight: var(--type-font-weight-body-light);
-    line-height: var(--typography-line-height-body-sm);
+    font-size: var(--typography-fontsize-body-m);
+    font-weight: var(--type-font-weight-body-reg);
+    line-height: var(--typography-line-height-body-md);
+    text-box: trim-both cap alphabetic;
 }
 
 .featured-highlights :is(.featured-highlights-card-title, .featured-highlights-card-description) p {
