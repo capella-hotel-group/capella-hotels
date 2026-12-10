@@ -120,7 +120,6 @@ export function createCarousel(
     const active = Math.min(index(), pageCount() - 1);
     [...dots.children].forEach((dot, dotIndex) => {
       dot.setAttribute('aria-current', String(dotIndex === active));
-      (dot as HTMLElement).tabIndex = dotIndex === active ? 0 : -1;
     });
   }
 
