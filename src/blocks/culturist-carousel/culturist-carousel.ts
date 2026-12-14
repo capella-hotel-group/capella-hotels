@@ -212,6 +212,29 @@ function buildCarouselCard(card: Record<string, any>): HTMLLIElement {
   return slide;
 }
 
+// seoHeading + seoHeadingType collapse into a single-cell row holding an <h2>; empty content may leave just "h2"
+function isSeoHeadingRow(row: Element): boolean {
+  const cells = row.querySelectorAll(':scope > div');
+  if (cells.length !== 1) return false;
+  return (
+    Boolean(row.querySelector('h1, h2, h3, h4, h5, h6, [data-aue-prop="seoHeading"]')) ||
+    /^h[1-6]$/i.test(row.textContent?.trim() ?? '')
+  );
+}
+
+function buildSeoHeading(row?: Element): HTMLHeadingElement | null {
+  const text = row?.textContent?.trim() ?? '';
+  if (!text || /^h[1-6]$/i.test(text)) return null;
+  // Reuse the server-rendered <h2> so it keeps its UE instrumentation
+  let heading = row?.querySelector<HTMLHeadingElement>('h2');
+  if (!heading) {
+    heading = document.createElement('h2');
+    heading.textContent = text;
+  }
+  heading.classList.add('culturist-carousel-seo-heading');
+  return heading;
+}
+
 const CARD_SELECTOR = '.culturist-carousel-carousel-card';
 const REAL_CARD_SELECTOR = `${CARD_SELECTOR}:not([data-clone])`;
 const SETTLE_DELAY_MS = 120;
@@ -681,8 +704,9 @@ export default async function decorate(block: HTMLElement): Promise<void> {
 
   const titlePrefixRow = rows[firstDataRowIndex];
   const titleSuffixRow = rows[firstDataRowIndex + 1];
+  const seoHeadingRow = rows.slice(firstDataRowIndex + 2).find(isSeoHeadingRow);
   const itemRows = rows.slice(firstDataRowIndex + 2).filter((row) => {
-    if (row === idRow) return false;
+    if (row === idRow || row === seoHeadingRow) return false;
     const cells = [...row.querySelectorAll(':scope > div')];
     return cells.some((cell) => cell.textContent?.trim() !== '');
   });
@@ -1025,6 +1049,8 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     await renderGalleryCarousel(carouselCol, initialCfRef, carouselOptions);
   }
 
+  const seoHeading = buildSeoHeading(seoHeadingRow);
+
   moveInstrumentation(block, wrapper);
-  block.replaceChildren(wrapper);
+  block.replaceChildren(...(seoHeading ? [seoHeading] : []), wrapper);
 }
