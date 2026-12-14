@@ -1,6 +1,6 @@
 jest.mock('@/utils/env', () => ({ resolveDAMUrl: (url: string) => url }));
 
-import { parseItems } from './parse';
+import { parseConfig, parseItems } from './parse';
 
 function row(...cells: string[]): HTMLElement {
   const el = document.createElement('div');
@@ -11,6 +11,53 @@ function row(...cells: string[]): HTMLElement {
 const PICTURE = '<picture><img src="/poster.jpg" alt=""></picture>';
 const VIDEO = '<a href="/clip.mp4">clip</a>';
 const LINK = '<a href="/destination">Destination</a>';
+
+const BASE_CONFIG = [
+  'See',
+  'with new eyes',
+  'crossfade',
+  'Destinations',
+  '<a href="/en">/en</a>',
+  'Experiences',
+  '<a href="/en/experience">/en/experience</a>',
+];
+
+describe('hero-video parseConfig', () => {
+  it('keeps the server-rendered <h1> from the collapsed SEO heading field', () => {
+    const rows = [...BASE_CONFIG, 'true', '<h1>Capella Hotels</h1>'].map((cell) => row(cell));
+    const config = parseConfig(rows);
+
+    expect(config.seoHeading).toBe('Capella Hotels');
+    expect(config.seoHeadingEl).toBe(rows[8].querySelector('h1'));
+    expect(config.showOverlay).toBe(true);
+  });
+
+  it('falls back to plain heading text when the heading type is not saved', () => {
+    const config = parseConfig([...BASE_CONFIG, 'false', 'Capella Hotels'].map((cell) => row(cell)));
+
+    expect(config).toMatchObject({ seoHeading: 'Capella Hotels', seoHeadingEl: null, showOverlay: false });
+  });
+
+  it('reads the heading when content predates the show-overlay row', () => {
+    const config = parseConfig([...BASE_CONFIG, '<h1>Capella Hotels</h1>'].map((cell) => row(cell)));
+
+    expect(config.seoHeading).toBe('Capella Hotels');
+    expect(config.seoHeadingEl?.tagName).toBe('H1');
+    expect(config.showOverlay).toBe(true);
+  });
+
+  it('has no heading when the field is empty', () => {
+    const config = parseConfig([...BASE_CONFIG, 'true'].map((cell) => row(cell)));
+
+    expect(config).toMatchObject({ seoHeading: '', seoHeadingEl: null });
+  });
+
+  it('ignores a lone heading type rendered without heading text', () => {
+    const config = parseConfig([...BASE_CONFIG, 'true', 'h1'].map((cell) => row(cell)));
+
+    expect(config).toMatchObject({ seoHeading: '', seoHeadingEl: null });
+  });
+});
 
 describe('hero-video parseItems', () => {
   it('parses the new-tab field without shifting focal points', () => {
