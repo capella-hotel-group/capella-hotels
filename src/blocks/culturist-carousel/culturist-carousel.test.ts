@@ -305,4 +305,33 @@ describe('culturist-carousel overlay toggle', () => {
     expect(col.classList.contains(NO_OVERLAY)).toBe(false);
     jest.useRealTimers();
   });
+
+  describe('SEO heading', () => {
+    const buildWithSeoRow = (seoCell: string) => {
+      const block = document.createElement('div');
+      block.className = 'culturist-carousel';
+      block.innerHTML =
+        '<div><div>Meet Your</div></div><div><div>Culturist</div></div><div><div></div></div>' +
+        `<div><div>${seoCell}</div></div>` +
+        '<div><div>Tab</div><div>/cf/a</div><div>true</div></div>';
+      document.body.append(block);
+      return block;
+    };
+
+    it('keeps the server-rendered <h2> as a hidden heading and not as a destination', async () => {
+      const block = buildWithSeoRow('<h2>Meet our Culturists</h2>');
+      await decorate(block);
+      const heading = block.querySelector('h2.culturist-carousel-seo-heading');
+      expect(heading?.textContent).toBe('Meet our Culturists');
+      expect(block.firstElementChild).toBe(heading);
+      expect(block.querySelectorAll('.culturist-carousel-destination-option')).toHaveLength(1);
+    });
+
+    it.each([['h2'], ['']])('renders no heading for an empty field (%j)', async (cell) => {
+      const block = buildWithSeoRow(cell);
+      await decorate(block);
+      expect(block.querySelector('h2')).toBeNull();
+      expect(block.querySelectorAll('.culturist-carousel-destination-option')).toHaveLength(1);
+    });
+  });
 });

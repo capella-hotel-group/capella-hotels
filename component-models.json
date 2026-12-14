@@ -1285,6 +1285,22 @@
         "placeholder": "e.g., culturists"
       },
       {
+        "component": "text",
+        "valueType": "string",
+        "name": "seoHeading",
+        "label": "SEO Heading (H2)",
+        "description": "Rendered as an H2 for search engines and screen readers; not visible on screen."
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "seoHeadingType",
+        "label": "SEO Heading Type",
+        "value": "h2",
+        "hidden": true,
+        "readOnly": true
+      },
+      {
         "component": "boolean",
         "valueType": "boolean",
         "name": "classes_loop",

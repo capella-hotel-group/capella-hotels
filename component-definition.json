@@ -370,7 +370,8 @@
                 "template": {
                   "name": "Culturist Carousel",
                   "filter": "culturist-carousel",
-                  "model": "culturist-carousel"
+                  "model": "culturist-carousel",
+                  "seoHeadingType": "h2"
                 }
               }
             }
