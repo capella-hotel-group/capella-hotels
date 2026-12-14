@@ -24,6 +24,44 @@ function isFocalValue(value: string): boolean {
   );
 }
 
+interface TrailingSlots {
+  focalDesktop?: HTMLElement;
+  focalMobile?: HTMLElement;
+  videoAlt?: HTMLElement;
+}
+
+/**
+ * Reads the cells that follow the poster in model order (link, [openInNewTab], focalDesktop,
+ * focalMobile, videoAlt). Empty focal cells are kept in delivery HTML, so slots keep an empty
+ * landscape value from shifting the portrait one. Returns null when the cells don't line up.
+ */
+function readTrailingSlots(
+  cells: HTMLElement[],
+  posterCell: HTMLElement | undefined,
+  videoCell: HTMLElement | undefined,
+  linkCell: HTMLElement | undefined,
+  openInNewTabCell: HTMLElement | undefined,
+): TrailingSlots | null {
+  const text = (cell?: HTMLElement): string => cell?.textContent?.trim() ?? '';
+  let posterIndex = posterCell ? cells.indexOf(posterCell) : -1;
+  if (posterIndex < 0 && videoCell) {
+    const afterVideo = cells.indexOf(videoCell) + 1;
+    if (cells[afterVideo] && !text(cells[afterVideo])) posterIndex = afterVideo;
+  }
+  if (posterIndex < 0) return null;
+
+  const linkSlot = cells[posterIndex + 1];
+  if (!linkSlot || (linkSlot !== linkCell && text(linkSlot))) return null;
+
+  let index = posterIndex + 2;
+  if (cells[index] && cells[index] === openInNewTabCell) index += 1;
+  const [focalDesktop, focalMobile, videoAlt] = cells.slice(index, index + 3);
+  const fitsFocal = (cell?: HTMLElement): boolean => !cell || !text(cell) || isFocalValue(text(cell));
+  if (!fitsFocal(focalDesktop) || !fitsFocal(focalMobile)) return null;
+
+  return { focalDesktop, focalMobile, videoAlt };
+}
+
 export function parseItems(itemRows: HTMLElement[]): HeroVideoItem[] {
   const cellText = (cell?: Element | null): string => cell?.textContent?.trim() ?? '';
   const cellHref = (cell?: Element | null): string =>
@@ -60,6 +98,7 @@ export function parseItems(itemRows: HTMLElement[]): HeroVideoItem[] {
     const openInNewTab = isEnabled(cellText(openInNewTabCell));
 
     const videoAltField = otherCells.find((cell) => hasField(cell, 'videoAlt'));
+    const slots = readTrailingSlots(cells, posterCell, videoCell, linkCell, openInNewTabCell);
     const textCells = otherCells.filter(
       (cell) =>
         cell !== posterCell &&
@@ -70,12 +109,14 @@ export function parseItems(itemRows: HTMLElement[]): HeroVideoItem[] {
         cellText(cell),
     );
     const focalCells = textCells.filter((cell) => isFocalValue(cellText(cell)));
-    // Empty text cells can be dropped from delivery HTML, so position is only reliable inside UE.
-    const focalDesktopCell = otherCells.find((cell) => hasField(cell, 'focalDesktop')) ?? focalCells[0];
-    const focalMobileCell = otherCells.find((cell) => hasField(cell, 'focalMobile')) ?? focalCells[1];
+    const focalDesktopCell =
+      otherCells.find((cell) => hasField(cell, 'focalDesktop')) ?? (slots ? slots.focalDesktop : focalCells[0]);
+    const focalMobileCell =
+      otherCells.find((cell) => hasField(cell, 'focalMobile')) ?? (slots ? slots.focalMobile : focalCells[1]);
     const focalDesktop = cellText(focalDesktopCell) || 'center';
     const focalMobile = cellText(focalMobileCell) || 'center';
-    const videoAltCell = videoAltField ?? textCells.find((cell) => !focalCells.includes(cell));
+    const videoAltCell =
+      videoAltField ?? (slots ? slots.videoAlt : textCells.find((cell) => !focalCells.includes(cell)));
     const videoAlt = cellText(videoAltCell);
 
     return {

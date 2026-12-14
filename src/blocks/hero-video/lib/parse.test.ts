@@ -122,4 +122,28 @@ describe('hero-video parseItems', () => {
 
     expect(item).toMatchObject({ videoAlt: 'Top', focalDesktop: 'center', focalMobile: 'center' });
   });
+
+  it('keeps an empty landscape focal point in its slot on published markup', () => {
+    const [item] = parseItems([row('Ubud', VIDEO, PICTURE, LINK, 'false', '', 'right')]);
+
+    expect(item).toMatchObject({ focalDesktop: 'center', focalMobile: 'right' });
+  });
+
+  it('keeps focal slots when the new-tab cell is dropped and the link is empty', () => {
+    const [item] = parseItems([row('Wellness', VIDEO, PICTURE, '', '', '25% center')]);
+
+    expect(item).toMatchObject({ link: null, focalDesktop: 'center', focalMobile: '25% center' });
+  });
+
+  it('reads a one-word position-like video alt from its slot', () => {
+    const [item] = parseItems([row('Ubud', VIDEO, PICTURE, LINK, 'false', 'center', 'top', 'Top')]);
+
+    expect(item).toMatchObject({ focalDesktop: 'center', focalMobile: 'top', videoAlt: 'Top' });
+  });
+
+  it('locates the focal slots from the video cell when the poster is empty', () => {
+    const [item] = parseItems([row('Ubud', VIDEO, '', LINK, 'false', 'left', 'right')]);
+
+    expect(item).toMatchObject({ posterUrl: '', focalDesktop: 'left', focalMobile: 'right' });
+  });
 });

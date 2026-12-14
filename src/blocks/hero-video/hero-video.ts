@@ -4,7 +4,7 @@ import { emitHeroImpression, emitItemSelect, emitMediaError } from './lib/analyt
 import { AutoAdvance } from './lib/auto-advance';
 import { CursorController } from './lib/cursor-controller';
 import { runIntro, shouldSkipIntro, skipIntro } from './lib/intro';
-import { MediaManager } from './lib/media-manager';
+import { MediaManager, PORTRAIT_QUERY } from './lib/media-manager';
 import { applyMediaAlt, applyMediaLink } from './lib/media-link';
 import { parseItems } from './lib/parse';
 import { SelectorUI } from './lib/selector-ui';
@@ -328,17 +328,17 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   media.setTransition(config.transition);
   media.setErrorHandler((item, errorType) => emitMediaError(item.label, item.videoUrl, errorType));
 
-  const mobileQuery = window.matchMedia('(width < 768px)');
-  const onBreakpointChange = (): void => {
+  const portraitQuery = window.matchMedia(PORTRAIT_QUERY);
+  const onOrientationChange = (): void => {
     // Detached by a soft-nav swap (already adopted into this document, so not the scratch parse doc).
     if (!block.isConnected && block.ownerDocument === document) {
-      mobileQuery.removeEventListener('change', onBreakpointChange);
+      portraitQuery.removeEventListener('change', onOrientationChange);
       return;
     }
     const activeItem = items[state.activeIndex];
     if (activeItem) media.applyFocalPosition(activeItem);
   };
-  mobileQuery.addEventListener('change', onBreakpointChange);
+  portraitQuery.addEventListener('change', onOrientationChange);
 
   // Readiness gate: soft-nav awaits this before revealing hero-video on a mode swap so the fade-in
   // coincides with the video crossfade. Resolves on the first decoded frame, or a fallback timeout
