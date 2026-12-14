@@ -1187,6 +1187,7 @@
                 "template": {
                   "name": "Text with Image",
                   "model": "text-with-image",
+                  "filter": "text-with-image",
                   "classes": ""
                 }
               }

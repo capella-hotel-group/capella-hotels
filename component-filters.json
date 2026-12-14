@@ -353,7 +353,7 @@
     ]
   },
   {
-    "id": "text-with-image-rte",
+    "id": "text-with-image",
     "rte": {
       "toolbar": {
         "format": [
@@ -387,8 +387,6 @@
         ]
       }
     },
-    "components": [
-      "text-with-image"
-    ]
+    "components": []
   }
 ]
