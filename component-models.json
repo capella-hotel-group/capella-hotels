@@ -2938,6 +2938,12 @@
         "multi": false
       },
       {
+        "component": "text",
+        "valueType": "string",
+        "name": "posterAlt",
+        "label": "Poster Image Alt Text"
+      },
+      {
         "component": "aem-content",
         "valueType": "string",
         "name": "link",
@@ -3041,6 +3047,13 @@
             "value": "right bottom"
           }
         ]
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "videoAlt",
+        "label": "Video Alt Text",
+        "description": "Describes the video for screen readers. Falls back to the poster alt text when empty."
       }
     ]
   },

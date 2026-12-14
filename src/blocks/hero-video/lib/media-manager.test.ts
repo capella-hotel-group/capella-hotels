@@ -6,6 +6,8 @@ function createItem(videoUrl: string): HeroVideoItem {
     label: 'Ubud',
     videoUrl,
     posterUrl: '',
+    posterAlt: '',
+    videoAlt: '',
     link: '',
     openInNewTab: false,
     focalDesktop: 'center',

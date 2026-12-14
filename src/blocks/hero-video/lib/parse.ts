@@ -52,25 +52,43 @@ export function parseItems(itemRows: HTMLElement[]): HeroVideoItem[] {
 
     const rawVideo = videoCell ? cellUrl(videoCell) : '';
     const videoUrl = rawVideo ? resolveDAMUrl(rawVideo) : '';
-    const posterUrl = posterCell?.querySelector<HTMLImageElement>('picture img')?.src ?? '';
+    const posterImg = posterCell?.querySelector<HTMLImageElement>('picture img');
+    const posterUrl = posterImg?.src ?? '';
+    const posterAlt = posterImg?.getAttribute('alt')?.trim() ?? '';
     const linkHref = linkCell ? cellHref(linkCell) : '';
     const link = linkHref || null;
     const openInNewTab = isEnabled(cellText(openInNewTabCell));
 
-    const focalCells = otherCells.filter(
+    const videoAltField = otherCells.find((cell) => hasField(cell, 'videoAlt'));
+    const textCells = otherCells.filter(
       (cell) =>
         cell !== posterCell &&
         cell !== videoCell &&
         cell !== linkCell &&
         cell !== openInNewTabCell &&
-        isFocalValue(cellText(cell)),
+        cell !== videoAltField &&
+        cellText(cell),
     );
+    const focalCells = textCells.filter((cell) => isFocalValue(cellText(cell)));
     // Empty text cells can be dropped from delivery HTML, so position is only reliable inside UE.
     const focalDesktopCell = otherCells.find((cell) => hasField(cell, 'focalDesktop')) ?? focalCells[0];
     const focalMobileCell = otherCells.find((cell) => hasField(cell, 'focalMobile')) ?? focalCells[1];
     const focalDesktop = cellText(focalDesktopCell) || 'center';
     const focalMobile = cellText(focalMobileCell) || 'center';
+    const videoAltCell = videoAltField ?? textCells.find((cell) => !focalCells.includes(cell));
+    const videoAlt = cellText(videoAltCell);
 
-    return { label, videoUrl, posterUrl, link, openInNewTab, focalDesktop, focalMobile, sourceRow: row };
+    return {
+      label,
+      videoUrl,
+      posterUrl,
+      posterAlt,
+      videoAlt,
+      link,
+      openInNewTab,
+      focalDesktop,
+      focalMobile,
+      sourceRow: row,
+    };
   });
 }

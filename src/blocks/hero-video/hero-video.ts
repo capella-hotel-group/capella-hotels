@@ -5,7 +5,7 @@ import { AutoAdvance } from './lib/auto-advance';
 import { CursorController } from './lib/cursor-controller';
 import { runIntro, shouldSkipIntro, skipIntro } from './lib/intro';
 import { MediaManager } from './lib/media-manager';
-import { applyMediaLink } from './lib/media-link';
+import { applyMediaAlt, applyMediaLink } from './lib/media-link';
 import { parseItems } from './lib/parse';
 import { SelectorUI } from './lib/selector-ui';
 import { initSoftNav } from './lib/soft-nav';
@@ -152,6 +152,8 @@ function buildDOM(
 
   const posterEl = document.createElement('div');
   posterEl.className = 'hero-video-poster';
+  // Named per active item by applyMediaAlt(); decorative until then.
+  posterEl.setAttribute('aria-hidden', 'true');
 
   const videoA = document.createElement('video');
   videoA.className = 'hero-video-video hero-video-video--a';
@@ -379,6 +381,7 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     if (!item) return;
     state.activeIndex = index;
     applyMediaLink(dom.mediaLinkEl, item, isAuthoring);
+    applyMediaAlt(dom.posterEl, item);
     syncSuffixLink();
     autoAdvance.cancel();
     media

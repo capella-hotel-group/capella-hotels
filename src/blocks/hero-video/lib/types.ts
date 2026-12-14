@@ -31,6 +31,8 @@ export interface HeroVideoItem {
   label: string;
   videoUrl: string;
   posterUrl: string;
+  posterAlt: string;
+  videoAlt: string;
   link: string | null;
   openInNewTab: boolean;
   focalDesktop: string;
