@@ -803,7 +803,8 @@
                 "template": {
                   "name": "Hero Video",
                   "model": "hero-video",
-                  "filter": "hero-video"
+                  "filter": "hero-video",
+                  "seoHeadingType": "h1"
                 }
               }
             }

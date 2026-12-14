@@ -1,5 +1,40 @@
 import { resolveDAMUrl } from '@/utils/env';
-import type { HeroVideoItem } from './types';
+import type { HeroVideoConfig, HeroVideoItem } from './types';
+
+/**
+ * Block-level fields render as single-cell rows in model order: 0=prefix, 1=suffix, 2=transition,
+ * 3=destinationLabel, 4=destinationUrl, 5=experienceLabel, 6=experienceUrl, 7=showOverlay,
+ * 8=seoHeading (collapsed with seoHeadingType into a server-rendered <h1>).
+ */
+export function parseConfig(configRows: HTMLElement[]): HeroVideoConfig {
+  const cell = (i: number): Element | null => configRows[i]?.children[0] ?? null;
+  const cellText = (i: number): string => cell(i)?.textContent?.trim() ?? '';
+  const cellAnchor = (i: number): HTMLAnchorElement | null => cell(i)?.querySelector<HTMLAnchorElement>('a') ?? null;
+
+  const rawTransition = cellText(2).toLowerCase();
+  const transition: HeroVideoConfig['transition'] =
+    rawTransition === 'slide' || rawTransition === 'cut' ? rawTransition : 'crossfade';
+
+  const showOverlayText = cellText(7).toLowerCase();
+  const showOverlay = !(showOverlayText === 'false' || showOverlayText === '0' || showOverlayText === 'off');
+  // Content saved before showOverlay existed omits its row, which shifts seoHeading up to index 7.
+  const headingIndex = /^(true|false|0|1|on|off)$/.test(showOverlayText) ? 8 : 7;
+  // With an empty heading the persisted seoHeadingType may surface on its own as "h1".
+  const headingText = /^h[1-6]$/i.test(cellText(headingIndex)) ? '' : cellText(headingIndex);
+
+  return {
+    prefix: cellText(0) || 'See',
+    suffix: cellText(1) || 'with new eyes',
+    transition,
+    destinationLabel: cellText(3) || 'Destinations',
+    destinationHref: cellAnchor(4)?.getAttribute('href') || '/en/',
+    experienceLabel: cellText(5) || 'Experiences',
+    experienceHref: cellAnchor(6)?.getAttribute('href') || '/en/experience/',
+    showOverlay,
+    seoHeading: headingText,
+    seoHeadingEl: headingText ? (cell(headingIndex)?.querySelector<HTMLHeadingElement>('h1') ?? null) : null,
+  };
+}
 
 function hasField(cell: HTMLElement, name: string): boolean {
   const selector = `[data-aue-prop="${name}"]`;
