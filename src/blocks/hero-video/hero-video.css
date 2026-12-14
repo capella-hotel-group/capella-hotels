@@ -32,6 +32,19 @@
     display: none;
 }
 
+/* ── SEO heading (visually hidden, still exposed to crawlers and AT) ──── */
+.hero-video .hero-video-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* ── Media layer ─────────────────────────────────────────────────────── */
 .hero-video-media {
     position: absolute;
