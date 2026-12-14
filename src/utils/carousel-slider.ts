@@ -3,8 +3,7 @@
 
 export const SLIDE_MS = 800;
 
-// autoplay has nobody waiting on a click, so it glides a little longer
-export const AUTOPLAY_SLIDE_MS = 1000;
+type BezierPoints = [number, number, number, number];
 
 /** CSS-style cubic-bezier timing function, solved for x by bisection. */
 function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
@@ -22,7 +21,7 @@ function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t: number
 }
 
 // ease-in-out with a soft start and a long settle; featured-highlights uses the same curve in CSS
-const slideEase = cubicBezier(0.4, 0, 0.2, 1);
+const defaultEase: BezierPoints = [0.4, 0, 0.2, 1];
 
 const SETTLE_MIN_MS = 280;
 
@@ -44,8 +43,20 @@ export interface Slider {
   stop(): void;
 }
 
+export interface SliderOptions {
+  /** Control points of the slide's timing curve, as in CSS `cubic-bezier()`. */
+  ease?: BezierPoints;
+  /** Default slide duration in ms. */
+  slideMs?: number;
+}
+
 /** `snapPoints` lists the logical positions the track can rest on, in ascending order. */
-export function createSlider(track: HTMLElement, snapPoints: () => number[]): Slider {
+export function createSlider(
+  track: HTMLElement,
+  snapPoints: () => number[],
+  { ease = defaultEase, slideMs = SLIDE_MS }: SliderOptions = {},
+): Slider {
+  const slideEase = cubicBezier(...ease);
   const sign = (): number => (getComputedStyle(track).direction === 'rtl' ? -1 : 1);
   const position = (): number => sign() * track.scrollLeft;
   const setPosition = (logical: number): void => {
@@ -74,7 +85,7 @@ export function createSlider(track: HTMLElement, snapPoints: () => number[]): Sl
     return [...points].reverse().find((point) => point < base - 1) ?? points[0] ?? base;
   };
 
-  const slideTo = (to: number, velocity = speed, maxMs = SLIDE_MS): void => {
+  const slideTo = (to: number, velocity = speed, maxMs = slideMs): void => {
     let from = position();
     let target = to;
     const distance = to - from;

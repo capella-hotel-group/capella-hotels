@@ -279,6 +279,23 @@ describe('featured-highlights', () => {
       expect(translateX(block)).toBe(-300);
     });
 
+    it('scales the slide duration with the distance, so a small settle does not crawl', () => {
+      const scale = (block: HTMLElement): number =>
+        Number(
+          block
+            .querySelector<HTMLElement>('.featured-highlights-track')!
+            .style.getPropertyValue('--featured-highlights-slide-scale'),
+        );
+
+      const block = mobileCarousel();
+      wheel(block, { deltaX: 120 });
+      expect(scale(block)).toBe(1);
+
+      wheel(block, { deltaX: 20 });
+      settle();
+      expect(scale(block)).toBeCloseTo(0.4);
+    });
+
     it('leaves vertical scrolling to the page', () => {
       const block = mobileCarousel();
       const event = wheel(block, { deltaY: 120 });

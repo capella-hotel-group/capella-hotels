@@ -47,4 +47,34 @@ describe('carousel slider', () => {
     expect(slider.position()).toBe(400);
     expect(slider.sliding()).toBe(false);
   });
+
+  it('slides for the per-slider duration when one is configured', () => {
+    const track = document.createElement('div');
+    Object.defineProperty(track, 'scrollWidth', { configurable: true, value: 5000 });
+    Object.defineProperty(track, 'clientWidth', { configurable: true, value: 500 });
+    document.body.append(track);
+    const slider = createSlider(track, () => [0, 400], { ease: [0.45, 0, 0.25, 1], slideMs: 1200 });
+
+    slider.slideTo(400);
+    jest.advanceTimersByTime(1000);
+    expect(slider.sliding()).toBe(true);
+    jest.advanceTimersByTime(300);
+    expect(slider.position()).toBe(400);
+    expect(slider.sliding()).toBe(false);
+  });
+
+  it('slides for the per-slider duration when one is configured', () => {
+    const track = document.createElement('div');
+    Object.defineProperty(track, 'scrollWidth', { configurable: true, value: 5000 });
+    Object.defineProperty(track, 'clientWidth', { configurable: true, value: 500 });
+    document.body.append(track);
+    const slider = createSlider(track, () => [0, 400], { ease: [0.45, 0, 0.25, 1], slideMs: 1200 });
+
+    slider.slideTo(400);
+    jest.advanceTimersByTime(1000);
+    expect(slider.sliding()).toBe(true);
+    jest.advanceTimersByTime(300);
+    expect(slider.position()).toBe(400);
+    expect(slider.sliding()).toBe(false);
+  });
 });
