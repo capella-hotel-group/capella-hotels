@@ -497,6 +497,11 @@
     transform-origin: center;
 }
 
+/* `clip` (not hidden) avoids creating a scroll container, so sticky descendants keep working. */
+main[data-soft-nav-swapping] {
+    overflow-x: clip;
+}
+
 /* Outgoing content: shrinks slightly while fading out */
 [data-soft-nav].mode-toggle-fade-out {
     opacity: 0;
