@@ -90,12 +90,13 @@
           "valueType": "string",
           "name": "classes_autoplay",
           "label": "Autoplay",
-          "description": "Automatically advances the cards (every 4 seconds by default). Pauses on hover, keyboard focus, swipe and when off-screen.",
-          "value": "autoplay-4s",
+          "description": "Automatically advances the cards after the card has rested for the chosen delay (3 seconds by default). Pauses on hover, keyboard focus, swipe and when off-screen.",
+          "value": "autoplay-3s",
           "options": [
-            { "name": "Every 4 seconds", "value": "autoplay-4s" },
-            { "name": "Every 6 seconds", "value": "autoplay-6s" },
-            { "name": "Every 8 seconds", "value": "autoplay-8s" },
+            { "name": "3 seconds between slides", "value": "autoplay-3s" },
+            { "name": "4 seconds between slides", "value": "autoplay-4s" },
+            { "name": "6 seconds between slides", "value": "autoplay-6s" },
+            { "name": "8 seconds between slides", "value": "autoplay-8s" },
             { "name": "Off", "value": "autoplay-off" }
           ]
         }

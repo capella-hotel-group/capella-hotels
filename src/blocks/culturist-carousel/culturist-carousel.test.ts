@@ -316,17 +316,30 @@ describe('culturist-carousel overlay toggle', () => {
       jest.useRealTimers();
     });
 
-    it('loops and autoplays every 4 seconds without a play/pause button when nothing is authored', async () => {
+    it('loops and autoplays after a 3 second rest without a play/pause button when nothing is authored', async () => {
       const block = buildBlock([['Tab', '/cf/a']]);
       await decorate(block);
       expect(block.querySelector('[data-clone]')).not.toBeNull();
       expect(block.querySelector('.culturist-carousel-carousel-autoplay')).toBeNull();
       expect(activeTitle(block)).toBe('A');
 
-      await jest.advanceTimersByTimeAsync(3900);
+      await jest.advanceTimersByTimeAsync(2900);
       expect(activeTitle(block)).toBe('A');
       await jest.advanceTimersByTimeAsync(200);
       expect(activeTitle(block)).toBe('B');
+    });
+
+    it('rests for the delay after a slide has finished before advancing again', async () => {
+      const block = buildBlock([['Tab', '/cf/a']]);
+      await decorate(block);
+
+      await jest.advanceTimersByTimeAsync(3100);
+      expect(activeTitle(block)).toBe('B');
+      // 2.6s sliding + 3s resting
+      await jest.advanceTimersByTimeAsync(5400);
+      expect(activeTitle(block)).toBe('B');
+      await jest.advanceTimersByTimeAsync(200);
+      expect(activeTitle(block)).toBe('C');
     });
 
     it('lets authors turn looping and autoplay off', async () => {

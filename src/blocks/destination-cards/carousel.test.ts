@@ -129,18 +129,40 @@ describe('carousel controls', () => {
     expect(track.scrollLeft).toBe(ITEM + GAP);
   });
 
-  it('hands control back to the user on trackpad wheel input', () => {
+  it('grabs a slide in flight on trackpad wheel input and follows the fingers 1:1', () => {
     const { track, next } = setup();
 
     next.click();
     jest.advanceTimersByTime(200);
+    const grabbedAt = track.scrollLeft;
     const event = wheel(track, { deltaX: 5 });
-    const stoppedAt = track.scrollLeft;
-    jest.advanceTimersByTime(1000);
 
-    expect(event.defaultPrevented).toBe(false);
-    expect(track.scrollLeft).toBe(stoppedAt);
+    expect(event.defaultPrevented).toBe(true);
+    expect(track.scrollLeft).toBe(grabbedAt + 5);
+    expect(track.style.scrollSnapType).toBe('none');
+    wheel(track, { deltaX: 7 });
+    expect(track.scrollLeft).toBe(grabbedAt + 12);
+  });
+
+  it('settles a trackpad swipe on the next card past 10% of a card, else springs back', () => {
+    const { track } = setup();
+
+    [20, 20, 20].forEach((deltaX) => {
+      wheel(track, { deltaX });
+      jest.advanceTimersByTime(16);
+    });
+    expect(track.scrollLeft).toBe(60);
+    jest.advanceTimersByTime(1500);
+    expect(track.scrollLeft).toBe(ITEM + GAP);
     expect(track.style.scrollSnapType).toBe('');
+
+    track.scrollLeft = 0;
+    [10, 10, 10].forEach((deltaX) => {
+      wheel(track, { deltaX });
+      jest.advanceTimersByTime(16);
+    });
+    jest.advanceTimersByTime(1500);
+    expect(track.scrollLeft).toBe(0);
   });
 
   it.each([
@@ -192,16 +214,16 @@ describe('carousel controls', () => {
     expect(track.classList.contains('is-draggable')).toBe(true);
   });
 
-  it('follows a mouse drag, then eases on to the next card past 10% of a card', () => {
+  it('follows a mouse drag, then eases on to the next card past 20% of a card', () => {
     const { track } = setup();
 
     drag(track, [
       [500, 0],
-      [480, 100],
-      [460, 200],
-      [450, 300],
+      [460, 100],
+      [430, 200],
+      [400, 300],
     ]);
-    expect(track.scrollLeft).toBe(50);
+    expect(track.scrollLeft).toBe(100);
     expect(track.classList.contains('is-dragging')).toBe(false);
     // the click that ends the drag must not open the card under the pointer
     const click = new MouseEvent('click', { bubbles: true, cancelable: true });

@@ -1,6 +1,6 @@
 import { moveInstrumentation } from '@/app/scripts.js';
 import { bindDrag, bindWheel } from '@/utils/carousel-gestures';
-import { AUTOPLAY_SLIDE_MS, createSlider } from '@/utils/carousel-slider';
+import { createSlider } from '@/utils/carousel-slider';
 import { getPublishBaseUrl, isUniversalEditor } from '@/utils/env.js';
 import { type PageLinkReference, resolvePageLinkHref } from '@/utils/page-link.js';
 
@@ -231,7 +231,10 @@ const CARD_SELECTOR = '.culturist-carousel-carousel-card';
 const REAL_CARD_SELECTOR = `${CARD_SELECTOR}:not([data-clone])`;
 const SETTLE_DELAY_MS = 120;
 const INTERACTION_RESUME_MS = 4000;
-const DEFAULT_AUTOPLAY_MS = 4000;
+const DEFAULT_AUTOPLAY_MS = 3000;
+// The cards are large, so they glide slowly on a soft ease-in-out
+const SLIDE_MS = 2600;
+const SLIDE_EASE: [number, number, number, number] = [0.41, 0.07, 0.31, 1];
 
 interface CarouselNavigator {
   reset: () => void;
@@ -336,8 +339,10 @@ function createNavigator(
   const realCount = () => getRealSlides(track).length;
   const loops = () => lead > 0;
   // Every card start the track can rest on (loop clones included), so drags and wheel notches land on a card
-  const slider = createSlider(track, () =>
-    [...new Set(getSlides(track).map((slide) => slideOffset(track, slide)))].sort((a, b) => a - b),
+  const slider = createSlider(
+    track,
+    () => [...new Set(getSlides(track).map((slide) => slideOffset(track, slide)))].sort((a, b) => a - b),
+    { ease: SLIDE_EASE, slideMs: SLIDE_MS },
   );
   const realIndex = () => {
     const count = realCount();
@@ -400,7 +405,7 @@ function createNavigator(
     track.classList.remove('is-jumping');
   };
 
-  const goTo = (index: number, smooth = true, slideMs?: number) => {
+  const goTo = (index: number, smooth = true) => {
     const slides = getSlides(track);
     if (!slides.length) return;
     const instant = !smooth || prefersReducedMotion();
@@ -418,22 +423,22 @@ function createNavigator(
     }
     if (Math.abs(track.scrollLeft - target) < 1 && !slider.sliding()) return;
     isProgrammatic = true;
-    slider.slideTo(target, undefined, slideMs);
+    slider.slideTo(target);
   };
 
   // Returns false when the step is blocked (bounded carousel at an end)
-  const step = (direction: 1 | -1, slideMs?: number): boolean => {
+  const step = (direction: 1 | -1): boolean => {
     const count = realCount();
     if (count < 2) return false;
     if (loops()) {
       // Rapid clicks can outrun the settle; re-anchor on the real cards so the clones never run out
       recenter();
-      goTo(currentIndex + direction, true, slideMs);
+      goTo(currentIndex + direction);
       return true;
     }
     const nextIndex = currentIndex + direction;
     if (nextIndex < 0 || nextIndex >= count) return false;
-    goTo(nextIndex, true, slideMs);
+    goTo(nextIndex);
     return true;
   };
 
@@ -451,18 +456,22 @@ function createNavigator(
     autoplayTimer = undefined;
   };
 
-  const scheduleAutoplay = () => {
+  // The authored delay is how long a card rests, so a timer armed by a slide also waits out that slide
+  const scheduleAutoplay = (afterSlide = false) => {
     stopAutoplayTimer();
     if (!autoplayAvailable() || autoplayEnded || pauseReasons.size) return;
-    autoplayTimer = window.setTimeout(() => {
-      autoplayTimer = undefined;
-      // Bounded carousel: autoplay finishes on the last card
-      if (!step(1, AUTOPLAY_SLIDE_MS) || (!loops() && atEnd())) {
-        autoplayEnded = true;
-        return;
-      }
-      scheduleAutoplay();
-    }, options.autoplayMs);
+    autoplayTimer = window.setTimeout(
+      () => {
+        autoplayTimer = undefined;
+        // Bounded carousel: autoplay finishes on the last card
+        if (!step(1) || (!loops() && atEnd())) {
+          autoplayEnded = true;
+          return;
+        }
+        scheduleAutoplay(true);
+      },
+      options.autoplayMs + (afterSlide ? SLIDE_MS : 0),
+    );
   };
 
   const pause = (reason: string) => {
@@ -514,8 +523,8 @@ function createNavigator(
 
   // ---- Scroll sync (touch scrolls natively; arrows, autoplay, mouse drag and wheel run through the slider) ----
   const settle = () => {
-    // A slide still in flight or a held mouse drag settles once it lets go
-    if (slider.sliding() || track.classList.contains('is-dragging')) {
+    // A slide still in flight, a held mouse drag or a trackpad swipe settles once it lets go
+    if (slider.sliding() || track.classList.contains('is-dragging') || track.classList.contains('is-wheeling')) {
       settleTimer = window.setTimeout(settle, SETTLE_DELAY_MS);
       return;
     }
@@ -602,11 +611,11 @@ function createNavigator(
   // A manual step restarts the autoplay countdown so the next auto-advance never comes right after a click
   prevBtn.addEventListener('click', () => {
     step(-1);
-    scheduleAutoplay();
+    scheduleAutoplay(true);
   });
   nextBtn.addEventListener('click', () => {
     step(1);
-    scheduleAutoplay();
+    scheduleAutoplay(true);
   });
 
   return {
