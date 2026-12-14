@@ -86,4 +86,40 @@ describe('hero-video parseItems', () => {
 
     expect(item).toMatchObject({ focalDesktop: 'center', focalMobile: 'left' });
   });
+
+  it('reads the poster alt from the image and the video alt from the trailing text cell', () => {
+    const [item] = parseItems([
+      row(
+        'Ubud',
+        VIDEO,
+        '<picture><img src="/poster.jpg" alt="Pool at dusk"></picture>',
+        LINK,
+        'false',
+        'center',
+        'top',
+        'Aerial view of the resort',
+      ),
+    ]);
+
+    expect(item).toMatchObject({
+      posterAlt: 'Pool at dusk',
+      videoAlt: 'Aerial view of the resort',
+      focalDesktop: 'center',
+      focalMobile: 'top',
+    });
+  });
+
+  it('defaults alt text to empty when not authored', () => {
+    const [item] = parseItems([row('Kyoto', VIDEO, PICTURE, '', 'center', 'center')]);
+
+    expect(item).toMatchObject({ posterAlt: '', videoAlt: '' });
+  });
+
+  it('reads the video alt by Universal Editor instrumentation', () => {
+    const [item] = parseItems([
+      row('Ubud', VIDEO, PICTURE, LINK, 'false', 'center', 'center', '<p data-aue-prop="videoAlt">Top</p>'),
+    ]);
+
+    expect(item).toMatchObject({ videoAlt: 'Top', focalDesktop: 'center', focalMobile: 'center' });
+  });
 });
