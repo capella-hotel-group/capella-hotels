@@ -4,7 +4,7 @@ import { isUniversalEditor } from '@/utils/env';
 const DIRECTION_THRESHOLD = 8;
 // Without a hero, the header turns solid after scrolling this share of the viewport height.
 const FALLBACK_VIEWPORT_RATIO = 0.45;
-const DEFAULT_SOLID_HEIGHT = 90;
+const DEFAULT_SOLID_HEIGHT = 104;
 // Only a hero at the top of the page decides the solid state; one further down the page must not keep the bar transparent.
 const HERO_SELECTOR = 'main > .section:first-child .block[class^="hero"]';
 

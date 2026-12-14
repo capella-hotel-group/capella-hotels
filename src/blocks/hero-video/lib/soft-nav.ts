@@ -4,6 +4,8 @@ import type { HeroVideoElement } from './types';
 import { TOGGLE_INDICATOR_SHIFT } from './types';
 
 const FADE_ATTR = 'data-soft-nav';
+// Set on <main> while incoming sections scale in, so their 1.02 zoom can't spawn a horizontal scrollbar.
+const SWAP_ATTR = 'data-soft-nav-swapping';
 const FADE_OUT_CLASS = 'mode-toggle-fade-out';
 const FADE_IN_START_CLASS = 'mode-toggle-fade-in-start';
 // Safety-net timeout only — real completion is signalled by `transitionend`, which respects
@@ -138,6 +140,8 @@ async function navigate(url: string, { push }: { push: boolean }): Promise<void>
     const newMain = doc.querySelector<HTMLElement>('main');
     if (!newMain) throw new Error('No <main> found in fetched document');
 
+    // Blocks decorate before pushState, so expose the target path for URL-dependent blocks (breadcrumb).
+    newMain.dataset.pathname = new URL(url, window.location.href).pathname;
     decorateMain(newMain);
 
     await loadSections(newMain);
@@ -166,6 +170,7 @@ async function navigate(url: string, { push }: { push: boolean }): Promise<void>
       el.classList.add(FADE_IN_START_CLASS);
     });
 
+    currentMain.setAttribute(SWAP_ATTR, '');
     currentMain.replaceChildren(...newMain.children);
 
     newContentTargets.forEach((el) => el.getBoundingClientRect()); // force reflow
@@ -183,6 +188,10 @@ async function navigate(url: string, { push }: { push: boolean }): Promise<void>
       await Promise.race([hero?.__heroFirstFrameReady ?? Promise.resolve(), delay(FIRST_FRAME_GATE_MS)]);
       heroTargets.forEach((el) => el.classList.remove(FADE_IN_START_CLASS));
     }
+
+    await delay(FADE_DURATION_MS);
+    // A newer navigation owns the attribute now; leave it for that one to clear.
+    if (activeController === controller) currentMain.removeAttribute(SWAP_ATTR);
   } catch (error) {
     if ((error as { name?: string }).name === 'AbortError') return;
     console.error('mode-toggle soft-nav failed, falling back to full navigation', error);

@@ -38,6 +38,7 @@
       "offers-carousel",
       "featured-highlights",
       "content-carousel",
+      "image-gallery",
       "text-with-cta",
       "accordion",
       "hero-video",
@@ -250,6 +251,12 @@
     "components": [
       "hotel-architect-ritual",
       "hotel-architect-card"
+    ]
+  },
+  {
+    "id": "image-gallery",
+    "components": [
+      "gallery-item"
     ]
   },
   {

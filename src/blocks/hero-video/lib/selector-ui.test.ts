@@ -10,6 +10,8 @@ function createItem(openInNewTab: boolean): HeroVideoItem {
     label: 'Ubud',
     videoUrl: '',
     posterUrl: '',
+    posterAlt: '',
+    videoAlt: '',
     link: '/destination',
     openInNewTab,
     focalDesktop: 'center',
