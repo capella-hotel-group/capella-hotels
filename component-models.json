@@ -2951,18 +2951,96 @@
         "value": false
       },
       {
-        "component": "text",
+        "component": "select",
         "valueType": "string",
         "name": "focalDesktop",
         "label": "Focal Point (Desktop)",
-        "value": "center"
+        "description": "Which part of the video and poster image stays in view when cropped on tablet and desktop.",
+        "value": "center",
+        "options": [
+          {
+            "name": "Center",
+            "value": "center"
+          },
+          {
+            "name": "Top",
+            "value": "top"
+          },
+          {
+            "name": "Bottom",
+            "value": "bottom"
+          },
+          {
+            "name": "Left",
+            "value": "left"
+          },
+          {
+            "name": "Right",
+            "value": "right"
+          },
+          {
+            "name": "Top Left",
+            "value": "left top"
+          },
+          {
+            "name": "Top Right",
+            "value": "right top"
+          },
+          {
+            "name": "Bottom Left",
+            "value": "left bottom"
+          },
+          {
+            "name": "Bottom Right",
+            "value": "right bottom"
+          }
+        ]
       },
       {
-        "component": "text",
+        "component": "select",
         "valueType": "string",
         "name": "focalMobile",
         "label": "Focal Point (Mobile)",
-        "value": "center"
+        "description": "Which part of the video and poster image stays in view when cropped on mobile.",
+        "value": "center",
+        "options": [
+          {
+            "name": "Center",
+            "value": "center"
+          },
+          {
+            "name": "Top",
+            "value": "top"
+          },
+          {
+            "name": "Bottom",
+            "value": "bottom"
+          },
+          {
+            "name": "Left",
+            "value": "left"
+          },
+          {
+            "name": "Right",
+            "value": "right"
+          },
+          {
+            "name": "Top Left",
+            "value": "left top"
+          },
+          {
+            "name": "Top Right",
+            "value": "right top"
+          },
+          {
+            "name": "Bottom Left",
+            "value": "left bottom"
+          },
+          {
+            "name": "Bottom Right",
+            "value": "right bottom"
+          }
+        ]
       }
     ]
   },
