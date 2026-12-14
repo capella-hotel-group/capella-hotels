@@ -58,4 +58,68 @@ describe('hero-video parseItems', () => {
       focalMobile: 'center',
     });
   });
+
+  it('reads focal points after an empty link cell when the new-tab cell is dropped', () => {
+    const [item] = parseItems([row('Kyoto', VIDEO, PICTURE, '', 'center', 'left top')]);
+
+    expect(item).toMatchObject({ link: null, openInNewTab: false, focalDesktop: 'center', focalMobile: 'left top' });
+  });
+
+  it('only treats CSS position values as focal points', () => {
+    const [item] = parseItems([row('Ubud', VIDEO, PICTURE, LINK, 'false', 'right', 'Sunset over the pool')]);
+
+    expect(item).toMatchObject({ focalDesktop: 'right', focalMobile: 'center' });
+  });
+
+  it('maps focal points by Universal Editor instrumentation when desktop is empty', () => {
+    const [item] = parseItems([
+      row(
+        'Ubud',
+        VIDEO,
+        PICTURE,
+        LINK,
+        'false',
+        '<p data-aue-prop="focalDesktop"></p>',
+        '<p data-aue-prop="focalMobile">left</p>',
+      ),
+    ]);
+
+    expect(item).toMatchObject({ focalDesktop: 'center', focalMobile: 'left' });
+  });
+
+  it('reads the poster alt from the image and the video alt from the trailing text cell', () => {
+    const [item] = parseItems([
+      row(
+        'Ubud',
+        VIDEO,
+        '<picture><img src="/poster.jpg" alt="Pool at dusk"></picture>',
+        LINK,
+        'false',
+        'center',
+        'top',
+        'Aerial view of the resort',
+      ),
+    ]);
+
+    expect(item).toMatchObject({
+      posterAlt: 'Pool at dusk',
+      videoAlt: 'Aerial view of the resort',
+      focalDesktop: 'center',
+      focalMobile: 'top',
+    });
+  });
+
+  it('defaults alt text to empty when not authored', () => {
+    const [item] = parseItems([row('Kyoto', VIDEO, PICTURE, '', 'center', 'center')]);
+
+    expect(item).toMatchObject({ posterAlt: '', videoAlt: '' });
+  });
+
+  it('reads the video alt by Universal Editor instrumentation', () => {
+    const [item] = parseItems([
+      row('Ubud', VIDEO, PICTURE, LINK, 'false', 'center', 'center', '<p data-aue-prop="videoAlt">Top</p>'),
+    ]);
+
+    expect(item).toMatchObject({ videoAlt: 'Top', focalDesktop: 'center', focalMobile: 'center' });
+  });
 });

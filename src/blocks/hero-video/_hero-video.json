@@ -92,6 +92,13 @@
           "name": "showOverlay",
           "label": "Show Media Overlay",
           "value": true
+        },
+        {
+          "component": "text",
+          "valueType": "string",
+          "name": "seoHeading",
+          "label": "SEO Heading (H1)",
+          "description": "Rendered as the page H1 for search engines and screen readers; not visible on screen."
         }
       ]
     },
@@ -119,6 +126,12 @@
           "multi": false
         },
         {
+          "component": "text",
+          "valueType": "string",
+          "name": "posterAlt",
+          "label": "Poster Image Alt Text"
+        },
+        {
           "component": "aem-content",
           "valueType": "string",
           "name": "link",
@@ -132,18 +145,49 @@
           "value": false
         },
         {
-          "component": "text",
+          "component": "select",
           "valueType": "string",
           "name": "focalDesktop",
           "label": "Focal Point (Desktop)",
-          "value": "center"
+          "description": "Which part of the video and poster image stays in view when cropped on tablet and desktop.",
+          "value": "center",
+          "options": [
+            { "name": "Center", "value": "center" },
+            { "name": "Top", "value": "top" },
+            { "name": "Bottom", "value": "bottom" },
+            { "name": "Left", "value": "left" },
+            { "name": "Right", "value": "right" },
+            { "name": "Top Left", "value": "left top" },
+            { "name": "Top Right", "value": "right top" },
+            { "name": "Bottom Left", "value": "left bottom" },
+            { "name": "Bottom Right", "value": "right bottom" }
+          ]
+        },
+        {
+          "component": "select",
+          "valueType": "string",
+          "name": "focalMobile",
+          "label": "Focal Point (Mobile)",
+          "description": "Which part of the video and poster image stays in view when cropped on mobile.",
+          "value": "center",
+          "options": [
+            { "name": "Center", "value": "center" },
+            { "name": "Top", "value": "top" },
+            { "name": "Bottom", "value": "bottom" },
+            { "name": "Left", "value": "left" },
+            { "name": "Right", "value": "right" },
+            { "name": "Top Left", "value": "left top" },
+            { "name": "Top Right", "value": "right top" },
+            { "name": "Bottom Left", "value": "left bottom" },
+            { "name": "Bottom Right", "value": "right bottom" }
+          ]
         },
         {
           "component": "text",
           "valueType": "string",
-          "name": "focalMobile",
-          "label": "Focal Point (Mobile)",
-          "value": "center"
+          "name": "videoAlt",
+          "label": "Video Alt Text",
+          "description": "Describes the video for screen readers. Falls back to the poster alt text when empty."
         }
       ]
     }

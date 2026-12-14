@@ -167,6 +167,14 @@ export class MediaManager {
     this.posterEl.style.backgroundPosition = this.getFocalPosition(item);
   }
 
+  /** Re-applies the item's focal point after the viewport crosses the mobile breakpoint. */
+  applyFocalPosition(item: HeroVideoItem): void {
+    const position = this.getFocalPosition(item);
+    this.videoA.style.objectPosition = position;
+    this.videoB.style.objectPosition = position;
+    this.posterEl.style.backgroundPosition = position;
+  }
+
   setMuted(muted: boolean): void {
     this.muted = muted;
     this.videoA.muted = muted;

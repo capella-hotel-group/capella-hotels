@@ -14,6 +14,16 @@ function isEnabled(value: string): boolean {
   return /^(true|yes)$/i.test(value);
 }
 
+/** True for a CSS object-position value such as "center", "left top" or "center 30%". */
+function isFocalValue(value: string): boolean {
+  const tokens = value.split(/\s+/).filter(Boolean);
+  return (
+    tokens.length > 0 &&
+    tokens.length <= 4 &&
+    tokens.every((token) => /^(left|right|top|bottom|center|-?\d+(\.\d+)?(%|px|r?em|vw|vh)?)$/i.test(token))
+  );
+}
+
 export function parseItems(itemRows: HTMLElement[]): HeroVideoItem[] {
   const cellText = (cell?: Element | null): string => cell?.textContent?.trim() ?? '';
   const cellHref = (cell?: Element | null): string =>
@@ -42,18 +52,43 @@ export function parseItems(itemRows: HTMLElement[]): HeroVideoItem[] {
 
     const rawVideo = videoCell ? cellUrl(videoCell) : '';
     const videoUrl = rawVideo ? resolveDAMUrl(rawVideo) : '';
-    const posterUrl = posterCell?.querySelector<HTMLImageElement>('picture img')?.src ?? '';
+    const posterImg = posterCell?.querySelector<HTMLImageElement>('picture img');
+    const posterUrl = posterImg?.src ?? '';
+    const posterAlt = posterImg?.getAttribute('alt')?.trim() ?? '';
     const linkHref = linkCell ? cellHref(linkCell) : '';
     const link = linkHref || null;
     const openInNewTab = isEnabled(cellText(openInNewTabCell));
 
-    const focalCells = otherCells.filter(
+    const videoAltField = otherCells.find((cell) => hasField(cell, 'videoAlt'));
+    const textCells = otherCells.filter(
       (cell) =>
-        cell !== posterCell && cell !== videoCell && cell !== linkCell && cell !== openInNewTabCell && cellText(cell),
+        cell !== posterCell &&
+        cell !== videoCell &&
+        cell !== linkCell &&
+        cell !== openInNewTabCell &&
+        cell !== videoAltField &&
+        cellText(cell),
     );
-    const focalDesktop = cellText(focalCells[0]) || 'center';
-    const focalMobile = cellText(focalCells[1]) || 'center';
+    const focalCells = textCells.filter((cell) => isFocalValue(cellText(cell)));
+    // Empty text cells can be dropped from delivery HTML, so position is only reliable inside UE.
+    const focalDesktopCell = otherCells.find((cell) => hasField(cell, 'focalDesktop')) ?? focalCells[0];
+    const focalMobileCell = otherCells.find((cell) => hasField(cell, 'focalMobile')) ?? focalCells[1];
+    const focalDesktop = cellText(focalDesktopCell) || 'center';
+    const focalMobile = cellText(focalMobileCell) || 'center';
+    const videoAltCell = videoAltField ?? textCells.find((cell) => !focalCells.includes(cell));
+    const videoAlt = cellText(videoAltCell);
 
-    return { label, videoUrl, posterUrl, link, openInNewTab, focalDesktop, focalMobile, sourceRow: row };
+    return {
+      label,
+      videoUrl,
+      posterUrl,
+      posterAlt,
+      videoAlt,
+      link,
+      openInNewTab,
+      focalDesktop,
+      focalMobile,
+      sourceRow: row,
+    };
   });
 }

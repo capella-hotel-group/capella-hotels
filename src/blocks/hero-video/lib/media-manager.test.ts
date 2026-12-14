@@ -6,6 +6,8 @@ function createItem(videoUrl: string): HeroVideoItem {
     label: 'Ubud',
     videoUrl,
     posterUrl: '',
+    posterAlt: '',
+    videoAlt: '',
     link: '',
     openInNewTab: false,
     focalDesktop: 'center',
@@ -83,5 +85,20 @@ describe('hero-video MediaManager', () => {
 
     expect(outcome).toBe('blank');
     expect(media.isSwitching).toBe(false);
+  });
+
+  it('re-applies the focal point for the current breakpoint to video and poster', () => {
+    const videoA = document.createElement('video');
+    const videoB = document.createElement('video');
+    const poster = document.createElement('div');
+    const media = new MediaManager(videoA, videoB, poster);
+    const item = { ...createItem('https://example.com/a.mp4'), focalDesktop: 'left top', focalMobile: 'right' };
+
+    window.matchMedia = jest.fn().mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia;
+    media.applyFocalPosition(item);
+
+    expect(videoA.style.objectPosition).toBe('right');
+    expect(videoB.style.objectPosition).toBe('right');
+    expect(poster.style.backgroundPosition).toBe('right');
   });
 });

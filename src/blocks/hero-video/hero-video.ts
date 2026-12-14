@@ -5,7 +5,7 @@ import { AutoAdvance } from './lib/auto-advance';
 import { CursorController } from './lib/cursor-controller';
 import { runIntro, shouldSkipIntro, skipIntro } from './lib/intro';
 import { MediaManager } from './lib/media-manager';
-import { applyMediaLink } from './lib/media-link';
+import { applyMediaAlt, applyMediaLink } from './lib/media-link';
 import { parseItems } from './lib/parse';
 import { SelectorUI } from './lib/selector-ui';
 import { initSoftNav } from './lib/soft-nav';
@@ -20,7 +20,7 @@ const CURSOR_FOLLOW_ENABLED = false;
 function parseConfig(configRows: HTMLElement[]): HeroVideoConfig {
   // Each block-level field renders as its own single-cell row, in model declaration order:
   //   0=prefix, 1=suffix, 2=transition, 3=destinationLabel, 4=destinationUrl,
-  //   5=experienceLabel, 6=experienceUrl, 7=showOverlay. The authored value lives in row.children[0].
+  //   5=experienceLabel, 6=experienceUrl, 7=showOverlay, 8=seoHeading. The authored value lives in row.children[0].
   const cellText = (i: number): string => configRows[i]?.children[0]?.textContent?.trim() ?? '';
   const cellAnchor = (i: number): HTMLAnchorElement | null =>
     configRows[i]?.children[0]?.querySelector<HTMLAnchorElement>('a') ?? null;
@@ -32,6 +32,8 @@ function parseConfig(configRows: HTMLElement[]): HeroVideoConfig {
   const showOverlayText = cellText(7).toLowerCase();
   const showOverlay =
     showOverlayText === 'false' || showOverlayText === '0' || showOverlayText === 'off' ? false : true;
+  // Content saved before showOverlay existed omits its row, which shifts seoHeading up to index 7.
+  const hasOverlayRow = /^(true|false|0|1|on|off)$/.test(showOverlayText);
 
   return {
     prefix: cellText(0) || 'See',
@@ -42,6 +44,7 @@ function parseConfig(configRows: HTMLElement[]): HeroVideoConfig {
     experienceLabel: cellText(5) || 'Experiences',
     experienceHref: cellAnchor(6)?.getAttribute('href') || '/en/experience/',
     showOverlay,
+    seoHeading: cellText(hasOverlayRow ? 8 : 7),
   };
 }
 
@@ -149,6 +152,8 @@ function buildDOM(
 
   const posterEl = document.createElement('div');
   posterEl.className = 'hero-video-poster';
+  // Named per active item by applyMediaAlt(); decorative until then.
+  posterEl.setAttribute('aria-hidden', 'true');
 
   const videoA = document.createElement('video');
   videoA.className = 'hero-video-video hero-video-video--a';
@@ -253,6 +258,13 @@ function buildDOM(
 
   fragment.append(mediaEl, overlayEl, introPhraseEl, selectorEl, controlsEl, cursorEl, toggleWrapper);
 
+  if (config.seoHeading) {
+    const headingEl = document.createElement('h1');
+    headingEl.className = 'hero-video-heading';
+    headingEl.textContent = config.seoHeading;
+    fragment.prepend(headingEl);
+  }
+
   return {
     root: fragment,
     mediaEl,
@@ -316,6 +328,18 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   media.setTransition(config.transition);
   media.setErrorHandler((item, errorType) => emitMediaError(item.label, item.videoUrl, errorType));
 
+  const mobileQuery = window.matchMedia('(width < 768px)');
+  const onBreakpointChange = (): void => {
+    // Detached by a soft-nav swap (already adopted into this document, so not the scratch parse doc).
+    if (!block.isConnected && block.ownerDocument === document) {
+      mobileQuery.removeEventListener('change', onBreakpointChange);
+      return;
+    }
+    const activeItem = items[state.activeIndex];
+    if (activeItem) media.applyFocalPosition(activeItem);
+  };
+  mobileQuery.addEventListener('change', onBreakpointChange);
+
   // Readiness gate: soft-nav awaits this before revealing hero-video on a mode swap so the fade-in
   // coincides with the video crossfade. Resolves on the first decoded frame, or a fallback timeout
   // so blocked autoplay never stalls the transition.
@@ -357,6 +381,7 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     if (!item) return;
     state.activeIndex = index;
     applyMediaLink(dom.mediaLinkEl, item, isAuthoring);
+    applyMediaAlt(dom.posterEl, item);
     syncSuffixLink();
     autoAdvance.cancel();
     media

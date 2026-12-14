@@ -147,7 +147,8 @@
 /* ---------- cards ---------- */
 
 .featured-highlights .featured-highlights-viewport {
-    overflow: hidden;
+    /* clip sideways only: the trimmed card description's descenders hang below the viewport */
+    overflow-x: clip;
 
     &.is-draggable {
         cursor: grab;

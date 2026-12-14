@@ -19,6 +19,7 @@ export interface HeroVideoConfig {
   experienceLabel: string;
   experienceHref: string;
   showOverlay: boolean;
+  seoHeading: string;
 }
 
 /** hero-video block element carrying the soft-nav readiness gate promise. */
@@ -30,6 +31,8 @@ export interface HeroVideoItem {
   label: string;
   videoUrl: string;
   posterUrl: string;
+  posterAlt: string;
+  videoAlt: string;
   link: string | null;
   openInNewTab: boolean;
   focalDesktop: string;
