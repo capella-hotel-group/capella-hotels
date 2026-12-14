@@ -21,12 +21,15 @@ export default function decorate(block: HTMLElement): void {
       ?.firstElementChild?.textContent?.trim() ||
     '';
 
-  const resolvedLayout =
-    block.classList.contains('image-left') ||
-    block.querySelector('[data-aue-prop="classes"]')?.textContent?.trim() === 'image-left'
-      ? 'image-left'
-      : 'image-right';
+  // Block options arrive as classes; in UE they may also show in the classes field (comma/space separated)
+  const classesFieldValues = (block.querySelector('[data-aue-prop="classes"]')?.textContent ?? '')
+    .split(/[\s,]+/)
+    .filter(Boolean);
+  const hasOption = (name: string) => block.classList.contains(name) || classesFieldValues.includes(name);
+
+  const resolvedLayout = hasOption('image-left') ? 'image-left' : 'image-right';
   const resolvedVariant = variationText === 'gift-card' ? 'gift-card' : 'little-stars';
+  const linkImage = !hasOption('noimagelink');
 
   block.classList.remove('image-left', 'image-right', 'little-stars', 'gift-card');
   block.classList.add(resolvedLayout, resolvedVariant);
@@ -198,7 +201,7 @@ export default function decorate(block: HTMLElement): void {
   const hasImage = imageCol.hasChildNodes();
   if (!hasImage) block.classList.add('no-image');
 
-  if (hasImage && ctaHref) {
+  if (hasImage && ctaHref && linkImage) {
     const imageLink = document.createElement('a');
     imageLink.className = 'image-link';
     imageLink.href = ctaHref;

@@ -428,6 +428,10 @@
         aspect-ratio: 4 / 5;
     }
 
+    .text-with-image:not(.gift-card) .image-col .image-link {
+        height: 100%;
+    }
+
     .text-with-image:not(.gift-card) .image-col img {
         height: 100%;
         object-fit: cover;

@@ -78,6 +78,14 @@
           "value": false
         },
         {
+          "component": "boolean",
+          "name": "classes_noimagelink",
+          "label": "Disable image link",
+          "description": "When on, the image is not linked to the CTA link. The text CTA is unaffected.",
+          "valueType": "boolean",
+          "value": false
+        },
+        {
           "component": "select",
           "name": "variation",
           "label": "Variation",
