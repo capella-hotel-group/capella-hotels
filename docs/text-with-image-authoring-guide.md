@@ -6,7 +6,7 @@ Text with Image pairs a text panel with either a responsive editorial image or a
 
 - **Image Position**: Choose **Image on Right** or **Image on Left**. The default is **Image on Right**. On mobile, the text and image stack vertically.
 - **Eyebrow Text**: Optional short label displayed above the title.
-- **Title**: Required rich-text heading. Keep it concise; paragraph breaks in the title are displayed as separate lines.
+- **Title**: Required rich-text heading. Keep it concise; paragraph breaks in the title are displayed as separate lines. The title text is also output as a visually hidden H2 for search engines and screen readers.
 - **Description**: Optional rich text displayed below the title.
 - **CTA Text** and **CTA Link**: Optional. Provide both to display the text link. When a CTA link is provided, the image is linked to the same destination as well.
 - **CTA Open in new tab**: Optional; applies to both the text CTA and linked image. Defaults to off.
