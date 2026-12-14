@@ -1,0 +1,226 @@
+import { createCarouselControls } from './carousel';
+
+const ITEM = 360;
+const GAP = 20;
+const MAX = 3 * (ITEM + GAP);
+
+let reducedMotion = false;
+
+function setup(dir: 'ltr' | 'rtl' = 'ltr'): { track: HTMLElement; prev: HTMLButtonElement; next: HTMLButtonElement } {
+  const track = document.createElement('ul');
+  track.dir = dir;
+  track.style.direction = dir;
+  track.style.columnGap = `${GAP}px`;
+  track.innerHTML = '<li class="item"></li>'.repeat(6);
+  track.querySelectorAll('.item').forEach((item) => {
+    item.getBoundingClientRect = () => ({ width: ITEM }) as DOMRect;
+  });
+  Object.defineProperty(track, 'clientWidth', { configurable: true, value: 2 * ITEM + GAP });
+  Object.defineProperty(track, 'scrollWidth', { configurable: true, value: 2 * ITEM + GAP + MAX });
+  track.setPointerCapture = () => {};
+  track.releasePointerCapture = () => {};
+  track.hasPointerCapture = () => true;
+  document.body.append(track);
+
+  const controls = createCarouselControls({
+    track,
+    itemSelector: '.item',
+    classNames: { controls: 'controls', control: 'control', controlPrev: 'prev', controlNext: 'next' },
+    labels: { track: 'Cards', previous: 'Previous', next: 'Next' },
+  });
+  document.body.append(controls);
+  return {
+    track,
+    prev: controls.querySelector<HTMLButtonElement>('.prev')!,
+    next: controls.querySelector<HTMLButtonElement>('.next')!,
+  };
+}
+
+function wheel(track: HTMLElement, init: WheelEventInit): WheelEvent {
+  const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init });
+  track.dispatchEvent(event);
+  return event;
+}
+
+/** Mouse drag as pointer events (jsdom has no PointerEvent): [clientX, timeStamp] per step. */
+function drag(track: HTMLElement, steps: [number, number][], pointerType = 'mouse'): void {
+  const send = (type: string, [x, t]: [number, number]): void => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, button: 0 });
+    Object.defineProperties(event, {
+      pointerType: { value: pointerType },
+      pointerId: { value: 1 },
+      timeStamp: { value: t },
+    });
+    track.dispatchEvent(event);
+  };
+  send('pointerdown', steps[0]);
+  steps.slice(1).forEach((step) => send('pointermove', step));
+  send('pointerup', steps.at(-1)!);
+}
+
+describe('carousel controls', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    reducedMotion = false;
+    Object.defineProperty(window, 'ResizeObserver', {
+      configurable: true,
+      writable: true,
+      value: class {
+        observe(): void {}
+      },
+    });
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: jest.fn((query: string) => ({ matches: query.includes('reduced-motion') && reducedMotion })),
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    document.body.replaceChildren();
+  });
+
+  it('eases to the next card over 700ms with snapping paused meanwhile', () => {
+    const { track, next } = setup();
+
+    next.click();
+    jest.advanceTimersByTime(350);
+    expect(track.scrollLeft).toBeGreaterThan(ITEM / 2);
+    expect(track.scrollLeft).toBeLessThan(ITEM + GAP);
+    expect(track.style.scrollSnapType).toBe('none');
+
+    jest.advanceTimersByTime(400);
+    expect(track.scrollLeft).toBe(ITEM + GAP);
+    expect(track.style.scrollSnapType).toBe('');
+  });
+
+  it('chains rapid clicks from the pending target and stops at the end', () => {
+    const { track, next } = setup();
+
+    next.click();
+    jest.advanceTimersByTime(100);
+    next.click();
+    jest.advanceTimersByTime(800);
+    expect(track.scrollLeft).toBe(2 * (ITEM + GAP));
+
+    next.click();
+    next.click();
+    jest.advanceTimersByTime(800);
+    expect(track.scrollLeft).toBe(MAX);
+  });
+
+  it('scrolls toward negative offsets in RTL', () => {
+    const { track, next } = setup('rtl');
+
+    next.click();
+    jest.advanceTimersByTime(800);
+    expect(track.scrollLeft).toBe(-(ITEM + GAP));
+  });
+
+  it('jumps straight to the card under reduced motion', () => {
+    reducedMotion = true;
+    const { track, next } = setup();
+
+    next.click();
+    expect(track.scrollLeft).toBe(ITEM + GAP);
+  });
+
+  it('hands control back to the user on trackpad wheel input', () => {
+    const { track, next } = setup();
+
+    next.click();
+    jest.advanceTimersByTime(200);
+    const event = wheel(track, { deltaX: 5 });
+    const stoppedAt = track.scrollLeft;
+    jest.advanceTimersByTime(800);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(track.scrollLeft).toBe(stoppedAt);
+    expect(track.style.scrollSnapType).toBe('');
+  });
+
+  it.each([
+    { input: 'a line-based notch', init: { deltaX: 3, deltaMode: 1 } },
+    { input: 'Shift + a vertical notch', init: { deltaY: 120, shiftKey: true } },
+  ])('slides one card for $input', ({ init }) => {
+    const { track } = setup();
+
+    const event = wheel(track, init);
+    jest.advanceTimersByTime(800);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(track.scrollLeft).toBe(ITEM + GAP);
+  });
+
+  it('leaves vertical wheel input to the page', () => {
+    const { track } = setup();
+
+    const event = wheel(track, { deltaY: 120 });
+    jest.advanceTimersByTime(800);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(track.scrollLeft).toBe(0);
+  });
+
+  it('shows a grab cursor hook only while there is something to scroll', () => {
+    const { track } = setup();
+
+    expect(track.classList.contains('is-draggable')).toBe(true);
+  });
+
+  it('follows a mouse drag, then eases on to the next card past 10% of a card', () => {
+    const { track } = setup();
+
+    drag(track, [
+      [500, 0],
+      [480, 100],
+      [460, 200],
+      [450, 300],
+    ]);
+    expect(track.scrollLeft).toBe(50);
+    expect(track.classList.contains('is-dragging')).toBe(false);
+    // the click that ends the drag must not open the card under the pointer
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    track.querySelector('.item')!.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+
+    jest.advanceTimersByTime(800);
+    expect(track.scrollLeft).toBe(ITEM + GAP);
+  });
+
+  it('springs back after a short slow drag but commits on a flick', () => {
+    const { track } = setup();
+
+    drag(track, [
+      [500, 0],
+      [490, 100],
+      [480, 200],
+    ]);
+    jest.advanceTimersByTime(800);
+    expect(track.scrollLeft).toBe(0);
+
+    drag(track, [
+      [500, 1000],
+      [490, 1010],
+      [480, 1020],
+    ]);
+    jest.advanceTimersByTime(800);
+    expect(track.scrollLeft).toBe(ITEM + GAP);
+  });
+
+  it('leaves touch drags to native scrolling', () => {
+    const { track } = setup();
+
+    drag(
+      track,
+      [
+        [500, 0],
+        [400, 100],
+      ],
+      'touch',
+    );
+
+    expect(track.scrollLeft).toBe(0);
+  });
+});
