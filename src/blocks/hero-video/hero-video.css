@@ -105,7 +105,9 @@
    keeping them on true center regardless of "See"'s own text width. column-gap is 0 (not the
    usual token) so that 0-width column doesn't still add a phantom gap on the invisible side —
    the real gap between list and suffix is added back explicitly via suffix's own margin.
-   Figma (Hero/navigationtoggle): list column is a fixed 282px (122px mobile), suffix hugs its text + arrow. */
+   Figma (Hero/navigationtoggle): list column is a fixed 282px (122px mobile), suffix hugs its text + arrow.
+   `safe center` pins the group to the start padding when it can't fit (Figma mobile), instead of
+   overflowing both edges. */
 .hero-video-selector {
     --hero-video-list-width: 282px;
     --hero-video-arrow-size: 28px;
@@ -114,11 +116,19 @@
     inset: 0;
     z-index: 2;
     display: grid;
-    grid-template-columns: 0 minmax(var(--hero-video-list-width), max-content) auto;
+    grid-template-columns: 0 var(--hero-video-list-width) auto;
     justify-content: center;
     align-items: center;
     column-gap: 0;
     pointer-events: none;
+}
+
+/* Kept in @supports because the minifier collapses a plain duplicate-declaration fallback
+   (Safari < 17.6 would drop `safe center` and left-align the group). */
+@supports (justify-content: safe center) {
+    .hero-video-selector {
+        justify-content: safe center;
+    }
 }
 
 .hero-video-prefix {
@@ -178,7 +188,10 @@
 /* Figma "Rectangle 2" mask (Hero/navigationtoggle, node 4158:5068): fades destinations out as they
    move away from the active center row instead of a hard cut. Height is a fixed window (not tied
    to item count) so the fade always spans a fixed span around the always-centered active item. */
+/* End-aligned so names wider than the fixed column overflow to the left (as in Figma) and never
+   eat into the suffix's 20px gap. */
 .hero-video-items-viewport {
+    justify-self: end;
     height: 371px;
     min-width: max-content;
     overflow: hidden;
