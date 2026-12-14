@@ -1,5 +1,8 @@
 jest.mock('@/app/scripts.js', () => ({ moveInstrumentation: () => {} }));
-jest.mock('@/utils/env.js', () => ({ getPublishBaseUrl: () => 'https://publish.example' }));
+jest.mock('@/utils/env.js', () => ({
+  getPublishBaseUrl: () => 'https://publish.example',
+  isUniversalEditor: () => false,
+}));
 
 import decorate from './culturist-carousel';
 
@@ -132,8 +135,8 @@ describe('culturist-carousel overlay toggle', () => {
     expect(cta?.target).toBe('_blank');
     expect(cta?.rel).toBe('noopener noreferrer');
     expect(
-      [...block.querySelectorAll<HTMLAnchorElement>('.culturist-carousel-card-content')].map((link) =>
-        link.getAttribute('href'),
+      [...block.querySelectorAll<HTMLAnchorElement>(':not([data-clone]) > .culturist-carousel-card-content')].map(
+        (link) => link.getAttribute('href'),
       ),
     ).toEqual(['/global', 'https://external.example.com/card']);
   });
@@ -150,6 +153,7 @@ describe('culturist-carousel overlay toggle', () => {
       }),
     }) as jest.Mock;
     const block = buildBlock([['Tab', '/cf/a']]);
+    block.classList.add('noloop');
     await decorate(block);
     const cards = [...block.querySelectorAll('.culturist-carousel-carousel-card')];
     expect(cards.map((card) => card.classList.contains('is-active'))).toEqual([true, false, false]);
@@ -177,7 +181,7 @@ describe('culturist-carousel overlay toggle', () => {
     expect(block.querySelectorAll('.culturist-carousel-carousel-card')).toHaveLength(0);
   });
 
-  it('disables prev on the first card and next on the last card instead of looping', async () => {
+  it('disables prev on the first card and next on the last card when looping is turned off', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -189,6 +193,7 @@ describe('culturist-carousel overlay toggle', () => {
       }),
     }) as jest.Mock;
     const block = buildBlock([['Tab', '/cf/a']]);
+    block.classList.add('noloop');
     await decorate(block);
     const track = block.querySelector('.culturist-carousel-carousel-track')!;
     const prev = block.querySelector<HTMLButtonElement>('.culturist-carousel-carousel-prev')!;
@@ -282,6 +287,67 @@ describe('culturist-carousel overlay toggle', () => {
         seen.push(activeTitle(block));
       }
       expect(seen).toEqual(['A', 'C', 'B', 'A', 'C']);
+    });
+  });
+
+  describe('defaults', () => {
+    const mockCards = (titles: string[]) => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          data: {
+            culturistTabDetailsByPath: {
+              item: { ...cfItem, cardContentReference: titles.map((title) => ({ title })) },
+            },
+          },
+        }),
+      }) as jest.Mock;
+    };
+    const activeTitle = (block: HTMLElement) =>
+      block.querySelector('.culturist-carousel-carousel-card.is-active .culturist-carousel-card-title')?.textContent;
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      window.matchMedia = jest.fn().mockReturnValue({ matches: false });
+      mockCards(['A', 'B', 'C']);
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('loops and autoplays every 4 seconds without a play/pause button when nothing is authored', async () => {
+      const block = buildBlock([['Tab', '/cf/a']]);
+      await decorate(block);
+      expect(block.querySelector('[data-clone]')).not.toBeNull();
+      expect(block.querySelector('.culturist-carousel-carousel-autoplay')).toBeNull();
+      expect(activeTitle(block)).toBe('A');
+
+      await jest.advanceTimersByTimeAsync(3900);
+      expect(activeTitle(block)).toBe('A');
+      await jest.advanceTimersByTimeAsync(200);
+      expect(activeTitle(block)).toBe('B');
+    });
+
+    it('lets authors turn looping and autoplay off', async () => {
+      const block = buildBlock([['Tab', '/cf/a']]);
+      block.classList.add('noloop', 'autoplay-off');
+      await decorate(block);
+      expect(block.querySelector('[data-clone]')).toBeNull();
+
+      await jest.advanceTimersByTimeAsync(10000);
+      expect(activeTitle(block)).toBe('A');
+    });
+
+    it('keeps an authored autoplay interval', async () => {
+      const block = buildBlock([['Tab', '/cf/a']]);
+      block.classList.add('autoplay-8s');
+      await decorate(block);
+
+      await jest.advanceTimersByTimeAsync(4100);
+      expect(activeTitle(block)).toBe('A');
+      await jest.advanceTimersByTimeAsync(4000);
+      expect(activeTitle(block)).toBe('B');
     });
   });
 

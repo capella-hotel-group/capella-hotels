@@ -42,17 +42,20 @@ function wheel(track: HTMLElement, init: WheelEventInit): WheelEvent {
   return event;
 }
 
-/** Mouse drag as pointer events (jsdom has no PointerEvent): [clientX, timeStamp] per step. */
+/** A pointer event (jsdom has no PointerEvent) at [clientX, timeStamp]. */
+function pointer(track: HTMLElement, type: string, [x, t]: [number, number], pointerType = 'mouse'): void {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, button: 0 });
+  Object.defineProperties(event, {
+    pointerType: { value: pointerType },
+    pointerId: { value: 1 },
+    timeStamp: { value: t },
+  });
+  track.dispatchEvent(event);
+}
+
+/** Mouse drag as pointer events: [clientX, timeStamp] per step. */
 function drag(track: HTMLElement, steps: [number, number][], pointerType = 'mouse'): void {
-  const send = (type: string, [x, t]: [number, number]): void => {
-    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, button: 0 });
-    Object.defineProperties(event, {
-      pointerType: { value: pointerType },
-      pointerId: { value: 1 },
-      timeStamp: { value: t },
-    });
-    track.dispatchEvent(event);
-  };
+  const send = (type: string, step: [number, number]): void => pointer(track, type, step, pointerType);
   send('pointerdown', steps[0]);
   steps.slice(1).forEach((step) => send('pointermove', step));
   send('pointerup', steps.at(-1)!);
@@ -81,16 +84,16 @@ describe('carousel controls', () => {
     document.body.replaceChildren();
   });
 
-  it('eases to the next card over 700ms with snapping paused meanwhile', () => {
+  it('eases to the next card over 800ms with snapping paused meanwhile', () => {
     const { track, next } = setup();
 
     next.click();
-    jest.advanceTimersByTime(350);
+    jest.advanceTimersByTime(400);
     expect(track.scrollLeft).toBeGreaterThan(ITEM / 2);
     expect(track.scrollLeft).toBeLessThan(ITEM + GAP);
     expect(track.style.scrollSnapType).toBe('none');
 
-    jest.advanceTimersByTime(400);
+    jest.advanceTimersByTime(450);
     expect(track.scrollLeft).toBe(ITEM + GAP);
     expect(track.style.scrollSnapType).toBe('');
   });
@@ -101,12 +104,12 @@ describe('carousel controls', () => {
     next.click();
     jest.advanceTimersByTime(100);
     next.click();
-    jest.advanceTimersByTime(800);
+    jest.advanceTimersByTime(1000);
     expect(track.scrollLeft).toBe(2 * (ITEM + GAP));
 
     next.click();
     next.click();
-    jest.advanceTimersByTime(800);
+    jest.advanceTimersByTime(1000);
     expect(track.scrollLeft).toBe(MAX);
   });
 
@@ -114,7 +117,7 @@ describe('carousel controls', () => {
     const { track, next } = setup('rtl');
 
     next.click();
-    jest.advanceTimersByTime(800);
+    jest.advanceTimersByTime(1000);
     expect(track.scrollLeft).toBe(-(ITEM + GAP));
   });
 
@@ -133,7 +136,7 @@ describe('carousel controls', () => {
     jest.advanceTimersByTime(200);
     const event = wheel(track, { deltaX: 5 });
     const stoppedAt = track.scrollLeft;
-    jest.advanceTimersByTime(800);
+    jest.advanceTimersByTime(1000);
 
     expect(event.defaultPrevented).toBe(false);
     expect(track.scrollLeft).toBe(stoppedAt);
@@ -147,9 +150,29 @@ describe('carousel controls', () => {
     const { track } = setup();
 
     const event = wheel(track, init);
-    jest.advanceTimersByTime(800);
+    jest.advanceTimersByTime(1000);
 
     expect(event.defaultPrevented).toBe(true);
+    expect(track.scrollLeft).toBe(ITEM + GAP);
+  });
+
+  it('slides one card per notch of a steady wheel, but one card for a decaying trackpad flick', () => {
+    const { track } = setup();
+
+    [0, 1, 2].forEach(() => {
+      wheel(track, { deltaX: 100 });
+      jest.advanceTimersByTime(100);
+    });
+    jest.advanceTimersByTime(1000);
+    expect(track.scrollLeft).toBe(MAX);
+
+    track.scrollLeft = 0;
+    [90, 80, 70, 60, 55, 50].forEach((deltaX) => {
+      const event = wheel(track, { deltaX });
+      expect(event.defaultPrevented).toBe(true);
+      jest.advanceTimersByTime(16);
+    });
+    jest.advanceTimersByTime(1000);
     expect(track.scrollLeft).toBe(ITEM + GAP);
   });
 
@@ -157,7 +180,7 @@ describe('carousel controls', () => {
     const { track } = setup();
 
     const event = wheel(track, { deltaY: 120 });
-    jest.advanceTimersByTime(800);
+    jest.advanceTimersByTime(1000);
 
     expect(event.defaultPrevented).toBe(false);
     expect(track.scrollLeft).toBe(0);
@@ -185,7 +208,7 @@ describe('carousel controls', () => {
     track.querySelector('.item')!.dispatchEvent(click);
     expect(click.defaultPrevented).toBe(true);
 
-    jest.advanceTimersByTime(800);
+    jest.advanceTimersByTime(1000);
     expect(track.scrollLeft).toBe(ITEM + GAP);
   });
 
@@ -197,7 +220,7 @@ describe('carousel controls', () => {
       [490, 100],
       [480, 200],
     ]);
-    jest.advanceTimersByTime(800);
+    jest.advanceTimersByTime(1000);
     expect(track.scrollLeft).toBe(0);
 
     drag(track, [
@@ -205,8 +228,37 @@ describe('carousel controls', () => {
       [490, 1010],
       [480, 1020],
     ]);
-    jest.advanceTimersByTime(800);
+    jest.advanceTimersByTime(1000);
     expect(track.scrollLeft).toBe(ITEM + GAP);
+  });
+
+  it('lets a slide finish when the mouse is pressed and released without dragging', () => {
+    const { track, next } = setup();
+
+    next.click();
+    jest.advanceTimersByTime(200);
+    pointer(track, 'pointerdown', [500, 200]);
+    pointer(track, 'pointerup', [500, 260]);
+    expect(track.style.scrollSnapType).toBe('none');
+
+    jest.advanceTimersByTime(1000);
+    expect(track.scrollLeft).toBe(ITEM + GAP);
+  });
+
+  it('picks a mid-slide drag up from where the track visibly is', () => {
+    const { track, next } = setup();
+
+    next.click();
+    jest.advanceTimersByTime(200);
+    pointer(track, 'pointerdown', [500, 200]);
+    jest.advanceTimersByTime(100);
+    const grabbedAt = track.scrollLeft;
+    pointer(track, 'pointermove', [490, 300]);
+    expect(track.scrollLeft).toBe(grabbedAt);
+    pointer(track, 'pointermove', [470, 320]);
+    expect(track.scrollLeft).toBe(grabbedAt + 20);
+    jest.advanceTimersByTime(1000);
+    expect(track.scrollLeft).toBe(grabbedAt + 20);
   });
 
   it('leaves touch drags to native scrolling', () => {

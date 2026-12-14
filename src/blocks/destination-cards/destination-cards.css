@@ -113,7 +113,7 @@
 
 .destination-cards .destination-cards-media img {
     object-fit: cover;
-    transition: transform 0.35s ease;
+    transition: transform var(--hover-zoom-out) var(--hover-zoom-ease);
 }
 
 .destination-cards .destination-cards-media::after {
@@ -121,7 +121,7 @@
     position: absolute;
     inset: 0;
     background: rgb(0 0 0 / 20%);
-    transition: background 0.3s ease;
+    transition: background var(--hover-zoom-out) var(--hover-zoom-ease);
 }
 
 .destination-cards.destination-cards--no-overlay .destination-cards-media::after {
@@ -259,13 +259,27 @@
     user-select: none;
 }
 
-/* Hover */
-.destination-cards .destination-cards-card:is(:hover, :focus-within) .destination-cards-media::after {
-    background: rgb(0 0 0 / 30%);
+/* Hover: a real pointer only (a tap would leave it stuck on touch screens); keyboard focus always */
+@media (hover: hover) and (pointer: fine) {
+    .destination-cards .destination-cards-card:hover .destination-cards-media::after {
+        background: rgb(0 0 0 / 30%);
+        transition-duration: var(--hover-zoom-in);
+    }
+
+    .destination-cards .destination-cards-card:hover .destination-cards-media img {
+        transform: scale(var(--hover-zoom-scale));
+        transition-duration: var(--hover-zoom-in);
+    }
 }
 
-.destination-cards .destination-cards-card:is(:hover, :focus-within) .destination-cards-media img {
-    transform: scale(1.03);
+.destination-cards .destination-cards-card:has(:focus-visible) .destination-cards-media::after {
+    background: rgb(0 0 0 / 30%);
+    transition-duration: var(--hover-zoom-in);
+}
+
+.destination-cards .destination-cards-card:has(:focus-visible) .destination-cards-media img {
+    transform: scale(var(--hover-zoom-scale));
+    transition-duration: var(--hover-zoom-in);
 }
 
 /* Entrance: the whole card rises from below its slot (see setupEntrance in the block) */
@@ -370,7 +384,7 @@
         transition: none;
     }
 
-    .destination-cards .destination-cards-card:is(:hover, :focus-within) .destination-cards-media img {
+    .destination-cards .destination-cards-card:is(:hover, :has(:focus-visible)) .destination-cards-media img {
         transform: none;
     }
 }
