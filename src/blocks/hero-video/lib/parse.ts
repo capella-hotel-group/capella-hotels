@@ -1,5 +1,40 @@
 import { resolveDAMUrl } from '@/utils/env';
-import type { HeroVideoItem } from './types';
+import type { HeroVideoConfig, HeroVideoItem } from './types';
+
+/**
+ * Block-level fields render as single-cell rows in model order: 0=prefix, 1=suffix, 2=transition,
+ * 3=destinationLabel, 4=destinationUrl, 5=experienceLabel, 6=experienceUrl, 7=showOverlay,
+ * 8=seoHeading (collapsed with seoHeadingType into a server-rendered <h1>).
+ */
+export function parseConfig(configRows: HTMLElement[]): HeroVideoConfig {
+  const cell = (i: number): Element | null => configRows[i]?.children[0] ?? null;
+  const cellText = (i: number): string => cell(i)?.textContent?.trim() ?? '';
+  const cellAnchor = (i: number): HTMLAnchorElement | null => cell(i)?.querySelector<HTMLAnchorElement>('a') ?? null;
+
+  const rawTransition = cellText(2).toLowerCase();
+  const transition: HeroVideoConfig['transition'] =
+    rawTransition === 'slide' || rawTransition === 'cut' ? rawTransition : 'crossfade';
+
+  const showOverlayText = cellText(7).toLowerCase();
+  const showOverlay = !(showOverlayText === 'false' || showOverlayText === '0' || showOverlayText === 'off');
+  // Content saved before showOverlay existed omits its row, which shifts seoHeading up to index 7.
+  const headingIndex = /^(true|false|0|1|on|off)$/.test(showOverlayText) ? 8 : 7;
+  // With an empty heading the persisted seoHeadingType may surface on its own as "h1".
+  const headingText = /^h[1-6]$/i.test(cellText(headingIndex)) ? '' : cellText(headingIndex);
+
+  return {
+    prefix: cellText(0) || 'See',
+    suffix: cellText(1) || 'with new eyes',
+    transition,
+    destinationLabel: cellText(3) || 'Destinations',
+    destinationHref: cellAnchor(4)?.getAttribute('href') || '/en/',
+    experienceLabel: cellText(5) || 'Experiences',
+    experienceHref: cellAnchor(6)?.getAttribute('href') || '/en/experience/',
+    showOverlay,
+    seoHeading: headingText,
+    seoHeadingEl: headingText ? (cell(headingIndex)?.querySelector<HTMLHeadingElement>('h1') ?? null) : null,
+  };
+}
 
 function hasField(cell: HTMLElement, name: string): boolean {
   const selector = `[data-aue-prop="${name}"]`;
@@ -22,6 +57,44 @@ function isFocalValue(value: string): boolean {
     tokens.length <= 4 &&
     tokens.every((token) => /^(left|right|top|bottom|center|-?\d+(\.\d+)?(%|px|r?em|vw|vh)?)$/i.test(token))
   );
+}
+
+interface TrailingSlots {
+  focalDesktop?: HTMLElement;
+  focalMobile?: HTMLElement;
+  videoAlt?: HTMLElement;
+}
+
+/**
+ * Reads the cells that follow the poster in model order (link, [openInNewTab], focalDesktop,
+ * focalMobile, videoAlt). Empty focal cells are kept in delivery HTML, so slots keep an empty
+ * landscape value from shifting the portrait one. Returns null when the cells don't line up.
+ */
+function readTrailingSlots(
+  cells: HTMLElement[],
+  posterCell: HTMLElement | undefined,
+  videoCell: HTMLElement | undefined,
+  linkCell: HTMLElement | undefined,
+  openInNewTabCell: HTMLElement | undefined,
+): TrailingSlots | null {
+  const text = (cell?: HTMLElement): string => cell?.textContent?.trim() ?? '';
+  let posterIndex = posterCell ? cells.indexOf(posterCell) : -1;
+  if (posterIndex < 0 && videoCell) {
+    const afterVideo = cells.indexOf(videoCell) + 1;
+    if (cells[afterVideo] && !text(cells[afterVideo])) posterIndex = afterVideo;
+  }
+  if (posterIndex < 0) return null;
+
+  const linkSlot = cells[posterIndex + 1];
+  if (!linkSlot || (linkSlot !== linkCell && text(linkSlot))) return null;
+
+  let index = posterIndex + 2;
+  if (cells[index] && cells[index] === openInNewTabCell) index += 1;
+  const [focalDesktop, focalMobile, videoAlt] = cells.slice(index, index + 3);
+  const fitsFocal = (cell?: HTMLElement): boolean => !cell || !text(cell) || isFocalValue(text(cell));
+  if (!fitsFocal(focalDesktop) || !fitsFocal(focalMobile)) return null;
+
+  return { focalDesktop, focalMobile, videoAlt };
 }
 
 export function parseItems(itemRows: HTMLElement[]): HeroVideoItem[] {
@@ -60,6 +133,7 @@ export function parseItems(itemRows: HTMLElement[]): HeroVideoItem[] {
     const openInNewTab = isEnabled(cellText(openInNewTabCell));
 
     const videoAltField = otherCells.find((cell) => hasField(cell, 'videoAlt'));
+    const slots = readTrailingSlots(cells, posterCell, videoCell, linkCell, openInNewTabCell);
     const textCells = otherCells.filter(
       (cell) =>
         cell !== posterCell &&
@@ -70,12 +144,14 @@ export function parseItems(itemRows: HTMLElement[]): HeroVideoItem[] {
         cellText(cell),
     );
     const focalCells = textCells.filter((cell) => isFocalValue(cellText(cell)));
-    // Empty text cells can be dropped from delivery HTML, so position is only reliable inside UE.
-    const focalDesktopCell = otherCells.find((cell) => hasField(cell, 'focalDesktop')) ?? focalCells[0];
-    const focalMobileCell = otherCells.find((cell) => hasField(cell, 'focalMobile')) ?? focalCells[1];
+    const focalDesktopCell =
+      otherCells.find((cell) => hasField(cell, 'focalDesktop')) ?? (slots ? slots.focalDesktop : focalCells[0]);
+    const focalMobileCell =
+      otherCells.find((cell) => hasField(cell, 'focalMobile')) ?? (slots ? slots.focalMobile : focalCells[1]);
     const focalDesktop = cellText(focalDesktopCell) || 'center';
     const focalMobile = cellText(focalMobileCell) || 'center';
-    const videoAltCell = videoAltField ?? textCells.find((cell) => !focalCells.includes(cell));
+    const videoAltCell =
+      videoAltField ?? (slots ? slots.videoAlt : textCells.find((cell) => !focalCells.includes(cell)));
     const videoAlt = cellText(videoAltCell);
 
     return {

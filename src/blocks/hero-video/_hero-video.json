@@ -10,7 +10,8 @@
             "template": {
               "name": "Hero Video",
               "model": "hero-video",
-              "filter": "hero-video"
+              "filter": "hero-video",
+              "seoHeadingType": "h1"
             }
           }
         }
@@ -99,6 +100,15 @@
           "name": "seoHeading",
           "label": "SEO Heading (H1)",
           "description": "Rendered as the page H1 for search engines and screen readers; not visible on screen."
+        },
+        {
+          "component": "text",
+          "valueType": "string",
+          "name": "seoHeadingType",
+          "label": "SEO Heading Type",
+          "value": "h1",
+          "hidden": true,
+          "readOnly": true
         }
       ]
     },
@@ -148,15 +158,17 @@
           "component": "select",
           "valueType": "string",
           "name": "focalDesktop",
-          "label": "Focal Point (Desktop)",
-          "description": "Which part of the video and poster image stays in view when cropped on tablet and desktop.",
+          "label": "Focal Point (Landscape screens)",
+          "description": "Part of the video and poster kept in view on desktop, laptop and landscape tablets/phones, where wide windows mostly crop the top and bottom.",
           "value": "center",
           "options": [
             { "name": "Center", "value": "center" },
+            { "name": "Left", "value": "left" },
+            { "name": "Center Left", "value": "25% center" },
+            { "name": "Center Right", "value": "75% center" },
+            { "name": "Right", "value": "right" },
             { "name": "Top", "value": "top" },
             { "name": "Bottom", "value": "bottom" },
-            { "name": "Left", "value": "left" },
-            { "name": "Right", "value": "right" },
             { "name": "Top Left", "value": "left top" },
             { "name": "Top Right", "value": "right top" },
             { "name": "Bottom Left", "value": "left bottom" },
@@ -167,15 +179,17 @@
           "component": "select",
           "valueType": "string",
           "name": "focalMobile",
-          "label": "Focal Point (Mobile)",
-          "description": "Which part of the video and poster image stays in view when cropped on mobile.",
+          "label": "Focal Point (Portrait screens)",
+          "description": "Part of the video and poster kept in view on phones and tablets held upright, where only a narrow vertical slice of the video is visible.",
           "value": "center",
           "options": [
             { "name": "Center", "value": "center" },
+            { "name": "Left", "value": "left" },
+            { "name": "Center Left", "value": "25% center" },
+            { "name": "Center Right", "value": "75% center" },
+            { "name": "Right", "value": "right" },
             { "name": "Top", "value": "top" },
             { "name": "Bottom", "value": "bottom" },
-            { "name": "Left", "value": "left" },
-            { "name": "Right", "value": "right" },
             { "name": "Top Left", "value": "left top" },
             { "name": "Top Right", "value": "right top" },
             { "name": "Bottom Left", "value": "left bottom" },
