@@ -6,10 +6,11 @@ Text with Image pairs a text panel with either a responsive editorial image or a
 
 - **Image Position**: Choose **Image on Right** or **Image on Left**. The default is **Image on Right**. On mobile, the text and image stack vertically.
 - **Eyebrow Text**: Optional short label displayed above the title.
-- **Title**: Required rich-text heading. Keep it concise; paragraph breaks in the title are displayed as separate lines.
+- **Title**: Required rich-text heading. Keep it concise; paragraph breaks in the title are displayed as separate lines. The title text is also output as a visually hidden H2 for search engines and screen readers.
 - **Description**: Optional rich text displayed below the title.
-- **CTA Text** and **CTA Link**: Optional. Provide both to display the text link. When a CTA link is provided, the image is linked to the same destination as well.
+- **CTA Text** and **CTA Link**: Optional. Provide both to display the text link. When a CTA link is provided, the image is linked to the same destination as well, unless **Disable image link** is on.
 - **CTA Open in new tab**: Optional; applies to both the text CTA and linked image. Defaults to off.
+- **Disable image link**: Optional. When on, the image is not clickable; the text CTA still links. Defaults to off.
 - **Block ID**: Optional anchor ID for linking to this block. Use a unique, URL-friendly value such as `about-capella`.
 
 ## Little Stars variation

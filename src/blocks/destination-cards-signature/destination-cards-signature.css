@@ -371,6 +371,18 @@
     flex: 0 0 auto;
 }
 
+/* Grab cursor: the shared carousel adds these while the list can scroll / is being dragged */
+.destination-cards-signature .destination-cards-signature-list.is-draggable,
+.destination-cards-signature .destination-cards-signature-list.is-draggable a {
+    cursor: grab;
+}
+
+.destination-cards-signature .destination-cards-signature-list.is-dragging,
+.destination-cards-signature .destination-cards-signature-list.is-dragging a {
+    cursor: grabbing;
+    user-select: none;
+}
+
 /* Desktop: Single row horizontal carousel with scroll - shows exactly 2 cards */
 @media (min-width: 1200px) {
     .destination-cards-signature .destination-cards-signature-list {
