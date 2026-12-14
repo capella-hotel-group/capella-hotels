@@ -47,6 +47,7 @@
         },
         {
           "component": "richtext",
+          "filter": "richtext",
           "name": "title",
           "label": "Title",
           "valueType": "string",
@@ -54,6 +55,7 @@
         },
         {
           "component": "richtext",
+          "filter": "richtext",
           "name": "description",
           "label": "Description",
           "valueType": "string"
