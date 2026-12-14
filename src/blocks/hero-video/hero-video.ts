@@ -326,6 +326,18 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   media.setTransition(config.transition);
   media.setErrorHandler((item, errorType) => emitMediaError(item.label, item.videoUrl, errorType));
 
+  const mobileQuery = window.matchMedia('(width < 768px)');
+  const onBreakpointChange = (): void => {
+    // Detached by a soft-nav swap (already adopted into this document, so not the scratch parse doc).
+    if (!block.isConnected && block.ownerDocument === document) {
+      mobileQuery.removeEventListener('change', onBreakpointChange);
+      return;
+    }
+    const activeItem = items[state.activeIndex];
+    if (activeItem) media.applyFocalPosition(activeItem);
+  };
+  mobileQuery.addEventListener('change', onBreakpointChange);
+
   // Readiness gate: soft-nav awaits this before revealing hero-video on a mode swap so the fade-in
   // coincides with the video crossfade. Resolves on the first decoded frame, or a fallback timeout
   // so blocked autoplay never stalls the transition.

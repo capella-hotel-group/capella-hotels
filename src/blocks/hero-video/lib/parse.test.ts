@@ -58,4 +58,32 @@ describe('hero-video parseItems', () => {
       focalMobile: 'center',
     });
   });
+
+  it('reads focal points after an empty link cell when the new-tab cell is dropped', () => {
+    const [item] = parseItems([row('Kyoto', VIDEO, PICTURE, '', 'center', 'left top')]);
+
+    expect(item).toMatchObject({ link: null, openInNewTab: false, focalDesktop: 'center', focalMobile: 'left top' });
+  });
+
+  it('only treats CSS position values as focal points', () => {
+    const [item] = parseItems([row('Ubud', VIDEO, PICTURE, LINK, 'false', 'right', 'Sunset over the pool')]);
+
+    expect(item).toMatchObject({ focalDesktop: 'right', focalMobile: 'center' });
+  });
+
+  it('maps focal points by Universal Editor instrumentation when desktop is empty', () => {
+    const [item] = parseItems([
+      row(
+        'Ubud',
+        VIDEO,
+        PICTURE,
+        LINK,
+        'false',
+        '<p data-aue-prop="focalDesktop"></p>',
+        '<p data-aue-prop="focalMobile">left</p>',
+      ),
+    ]);
+
+    expect(item).toMatchObject({ focalDesktop: 'center', focalMobile: 'left' });
+  });
 });
