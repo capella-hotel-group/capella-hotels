@@ -212,16 +212,6 @@ function buildCarouselCard(card: Record<string, any>): HTMLLIElement {
   return slide;
 }
 
-// seoHeading + seoHeadingType collapse into a single-cell row holding an <h2>; empty content may leave just "h2"
-function isSeoHeadingRow(row: Element): boolean {
-  const cells = row.querySelectorAll(':scope > div');
-  if (cells.length !== 1) return false;
-  return (
-    Boolean(row.querySelector('h1, h2, h3, h4, h5, h6, [data-aue-prop="seoHeading"]')) ||
-    /^h[1-6]$/i.test(row.textContent?.trim() ?? '')
-  );
-}
-
 function buildSeoHeading(row?: Element): HTMLHeadingElement | null {
   const text = row?.textContent?.trim() ?? '';
   if (!text || /^h[1-6]$/i.test(text)) return null;
@@ -689,12 +679,6 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   const rows = [...block.querySelectorAll(':scope > div')];
   if (!rows.length) return;
 
-  const idRow = rows.find(
-    (row) => row.getAttribute('data-aue-prop') === 'id' || row.querySelector('[data-aue-prop="id"]'),
-  );
-  const blockId = idRow?.textContent?.trim();
-  if (blockId) block.id = blockId;
-
   // Detect if first row is an image (backwards compatibility with old authored blocks)
   let firstDataRowIndex = 0;
   const hasImage = rows[0]?.querySelector('picture, img');
@@ -704,9 +688,25 @@ export default async function decorate(block: HTMLElement): Promise<void> {
 
   const titlePrefixRow = rows[firstDataRowIndex];
   const titleSuffixRow = rows[firstDataRowIndex + 1];
-  const seoHeadingRow = rows.slice(firstDataRowIndex + 2).find(isSeoHeadingRow);
-  const itemRows = rows.slice(firstDataRowIndex + 2).filter((row) => {
-    if (row === idRow || row === seoHeadingRow) return false;
+  // Block fields render as single-cell rows (id, then seoHeading); items always have one cell per field
+  const isFieldRow = (row: Element) => row.querySelectorAll(':scope > div').length < 2;
+  const dataRows = rows.slice(firstDataRowIndex + 2);
+  const fieldRows = dataRows.filter(isFieldRow);
+  const findFieldRow = (name: string) =>
+    rows.find((row) => row.matches(`[data-aue-prop="${name}"]`) || row.querySelector(`[data-aue-prop="${name}"]`));
+  // Older blocks omit rows for fields they never stored, so a lone field row can be either id or seoHeading
+  const looksLikeId = (row: Element) => {
+    const text = row.textContent?.trim() ?? '';
+    return /^[a-z0-9][a-z0-9_-]*$/.test(text) && !/^h[1-6]$/.test(text) && !row.querySelector('h1, h2, h3, h4, h5, h6');
+  };
+  const idRow = findFieldRow('id') ?? (fieldRows.length > 1 ? fieldRows[0] : fieldRows.find(looksLikeId));
+  const seoHeadingRow =
+    findFieldRow('seoHeading') ?? (fieldRows.length > 1 ? fieldRows[1] : fieldRows.find((row) => row !== idRow));
+  const blockId = idRow?.textContent?.trim();
+  if (blockId) block.id = blockId;
+
+  const itemRows = dataRows.filter((row) => {
+    if (isFieldRow(row)) return false;
     const cells = [...row.querySelectorAll(':scope > div')];
     return cells.some((cell) => cell.textContent?.trim() !== '');
   });
