@@ -8,8 +8,8 @@ The Culturist Carousel groups culturist profiles by destination. Add the block t
 - **Section Title Suffix**: Optional text after the destination selector.
 - **Block ID**: Optional anchor ID. Use lowercase letters, numbers and hyphens only, e.g. `culturists`.
 - **SEO Heading (H2)**: Optional. Output as an H2 in the page HTML for search engines and screen readers; not visible on screen.
-- **Loop slides**: Off by default. When on, the experience cards wrap around endlessly: after the last card the first one follows, in both directions. Needs at least two cards.
-- **Autoplay**: Off by default, or advance every 4, 6 or 8 seconds. A pause/play button appears; autoplay also pauses on hover, keyboard focus, swipe and while the block is off-screen. Without **Loop slides**, autoplay stops on the last card. Autoplay is disabled for visitors who prefer reduced motion.
+- **Disable loop**: Off by default, so the experience cards wrap around endlessly: after the last card the first one follows, in both directions (needs at least two cards). Turn it on to stop at the first and last card instead.
+- **Autoplay**: Every 4 seconds by default, or every 6 or 8 seconds, or Off. There is no pause/play button; autoplay pauses on hover, keyboard focus, swipe/drag and while the block is off-screen. With **Disable loop** on, autoplay stops on the last card. Autoplay is disabled for visitors who prefer reduced motion.
 
 On mobile and tablet (below 1024px), the leftmost visible card always shows its description, since there is no hover.
 

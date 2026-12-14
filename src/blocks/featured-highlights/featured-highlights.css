@@ -15,13 +15,12 @@
     --featured-highlights-text-duration: 400ms;
     --featured-highlights-title-delay: 680ms;
     --featured-highlights-copy-delay: 760ms;
-    --featured-highlights-hover-duration: 900ms;
-    --featured-highlights-hover-scale: 1.08;
+    --featured-highlights-hover-scale: var(--hover-zoom-scale);
     --featured-highlights-shift: 14px;
     --featured-highlights-delay: 0ms;
     /* slide transition */
-    --featured-highlights-slide-duration: 700ms;
-    --featured-highlights-slide-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+    --featured-highlights-slide-duration: 800ms;
+    --featured-highlights-slide-ease: cubic-bezier(0.4, 0, 0.2, 1);
 
     display: flex;
     flex-direction: column;
@@ -231,11 +230,12 @@
 
 @media (width >= 768px) and (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
     .featured-highlights .featured-highlights-card-zoom {
-        transition: transform var(--featured-highlights-hover-duration) var(--featured-highlights-ease);
+        transition: transform var(--hover-zoom-out) var(--hover-zoom-ease);
     }
 
     .featured-highlights .featured-highlights-card.is-hover-ready.is-hovered .featured-highlights-card-zoom {
         transform: scale(var(--featured-highlights-hover-scale));
+        transition-duration: var(--hover-zoom-in);
     }
 }
 

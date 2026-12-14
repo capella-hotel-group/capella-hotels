@@ -1,5 +1,5 @@
 import { isUniversalEditor } from '@/utils/env.js';
-import type { Slider } from './carousel';
+import type { Slider } from '@/utils/carousel-slider';
 
 // drag distance (fraction of a card) or release speed (px/ms) that commits to the next card
 const DRAG_COMMIT_RATIO = 0.1;
@@ -15,6 +15,9 @@ const VELOCITY_WINDOW_MS = 100;
 const WHEEL_NOTCH_PX = 50;
 
 const WHEEL_SETTLE_MS = 150;
+
+// minimum spacing between wheel-driven card steps, so a burst of events can't skip several cards
+const WHEEL_STEP_MS = 60;
 
 /** Snap point a drag released at `position` settles on: a flick wins, else 10% of a card commits. */
 function settleTarget(points: number[], position: number, moved: number, velocity: number): number {
@@ -35,6 +38,8 @@ function settleTarget(points: number[], position: number, moved: number, velocit
 export function bindWheel(track: HTMLElement, slider: Slider): void {
   let gesture: 'notch' | 'native' | null = null;
   let silence = 0;
+  let lastDx = 0;
+  let lastStep = -Infinity;
 
   track.addEventListener(
     'wheel',
@@ -48,6 +53,7 @@ export function bindWheel(track: HTMLElement, slider: Slider): void {
       window.clearTimeout(silence);
       silence = window.setTimeout(() => {
         gesture = null;
+        lastDx = 0;
       }, WHEEL_SETTLE_MS);
       const notch = event.deltaMode !== 0 || Math.abs(dx) >= WHEEL_NOTCH_PX;
       gesture ??= notch ? 'notch' : 'native';
@@ -56,8 +62,14 @@ export function bindWheel(track: HTMLElement, slider: Slider): void {
         return;
       }
       event.preventDefault();
+      // a wheel notch repeats its delta, while trackpad momentum decays: only non-shrinking input is a new step
+      const fresh = !lastDx || Math.sign(dx) !== Math.sign(lastDx) || Math.abs(dx) >= Math.abs(lastDx);
+      lastDx = dx;
+      const now = performance.now();
+      if (!notch || !fresh || now - lastStep < WHEEL_STEP_MS) return;
+      lastStep = now;
       // deltas grow toward the physical right, which is backwards in RTL
-      if (notch) slider.slideTo(slider.stepTarget(Math.sign(dx) * slider.sign()));
+      slider.slideTo(slider.stepTarget(Math.sign(dx) * slider.sign()));
     },
     { passive: false },
   );
@@ -71,21 +83,27 @@ export function bindDrag(track: HTMLElement, slider: Slider): void {
 
   track.addEventListener('pointerdown', (event) => {
     if (event.pointerType !== 'mouse' || event.button !== 0 || !slider.scrollable() || isUniversalEditor()) return;
-    // grabbing mid-slide continues from where the track visibly is
-    slider.stop();
+    // a slide in flight keeps going until the pointer actually drags: stopping on a plain press would
+    // restore snapping off a snap point and jump the track
     drag = { id: event.pointerId, x: event.clientX, from: slider.position(), dragging: false, samples: [] };
   });
 
   track.addEventListener('pointermove', (event) => {
     if (!drag || event.pointerId !== drag.id) return;
-    const dx = event.clientX - drag.x;
     if (!drag.dragging) {
-      if (Math.abs(dx) < DRAG_START_PX) return;
+      if (Math.abs(event.clientX - drag.x) < DRAG_START_PX) return;
       drag.dragging = true;
       track.setPointerCapture(event.pointerId);
       track.classList.add('is-dragging');
+      // grabbing mid-slide continues from where the track visibly is
+      slider.stop();
+      if (Math.abs(slider.position() - drag.from) > 0.5) {
+        drag.from = slider.position();
+        drag.x = event.clientX;
+      }
       track.style.scrollSnapType = 'none';
     }
+    const dx = event.clientX - drag.x;
     event.preventDefault();
     // a leftward drag reveals what follows in LTR, a rightward one in RTL
     slider.setPosition(drag.from - slider.sign() * dx);

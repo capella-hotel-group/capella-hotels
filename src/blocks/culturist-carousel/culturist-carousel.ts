@@ -1,5 +1,7 @@
 import { moveInstrumentation } from '@/app/scripts.js';
-import { getPublishBaseUrl } from '@/utils/env.js';
+import { bindDrag, bindWheel } from '@/utils/carousel-gestures';
+import { AUTOPLAY_SLIDE_MS, createSlider } from '@/utils/carousel-slider';
+import { getPublishBaseUrl, isUniversalEditor } from '@/utils/env.js';
 import { type PageLinkReference, resolvePageLinkHref } from '@/utils/page-link.js';
 
 // Keeps combobox/option ids unique when several blocks share a page.
@@ -229,6 +231,7 @@ const CARD_SELECTOR = '.culturist-carousel-carousel-card';
 const REAL_CARD_SELECTOR = `${CARD_SELECTOR}:not([data-clone])`;
 const SETTLE_DELAY_MS = 120;
 const INTERACTION_RESUME_MS = 4000;
+const DEFAULT_AUTOPLAY_MS = 4000;
 
 interface CarouselNavigator {
   reset: () => void;
@@ -299,14 +302,18 @@ interface CarouselOptions {
   autoplayMs: number;
 }
 
-// Author toggles arrive as block classes (classes_loop -> "loop", classes_autoplay -> "autoplay-6s"), never as rows
+// Author toggles arrive as block classes (classes_noloop -> "noloop", classes_autoplay -> "autoplay-6s" /
+// "autoplay-off"), never as rows. Looping and a 4s autoplay are the defaults when nothing is authored.
 function readCarouselOptions(block: Element): CarouselOptions {
   const classes = [...block.classList];
   const autoplayClass = classes.map((name) => /^autoplay-(\d+)s$/.exec(name)).find(Boolean);
   const seconds = autoplayClass ? Number(autoplayClass[1]) : 0;
+  let autoplayMs = DEFAULT_AUTOPLAY_MS;
+  if (classes.includes('autoplay-off')) autoplayMs = 0;
+  else if (seconds > 0) autoplayMs = seconds * 1000;
   return {
-    loop: classes.includes('loop'),
-    autoplayMs: seconds > 0 ? seconds * 1000 : 0,
+    loop: !classes.includes('noloop'),
+    autoplayMs,
   };
 }
 
@@ -328,6 +335,10 @@ function createNavigator(
 
   const realCount = () => getRealSlides(track).length;
   const loops = () => lead > 0;
+  // Every card start the track can rest on (loop clones included), so drags and wheel notches land on a card
+  const slider = createSlider(track, () =>
+    [...new Set(getSlides(track).map((slide) => slideOffset(track, slide)))].sort((a, b) => a - b),
+  );
   const realIndex = () => {
     const count = realCount();
     return count ? (((currentIndex - lead) % count) + count) % count : 0;
@@ -379,7 +390,9 @@ function createNavigator(
     if (!from || !to) return;
     const shift = to.getBoundingClientRect().left - from.getBoundingClientRect().left;
     track.classList.add('is-jumping');
-    setScrollInstant(track, track.scrollLeft + shift);
+    // A slide in flight moves along with the jump, so rapid clicks keep gliding instead of snapping back
+    if (slider.sliding()) slider.shift(shift);
+    else setScrollInstant(track, track.scrollLeft + shift);
     currentIndex = target;
     markActiveSlide(track, to);
     // Flush styles so the moved is-active state doesn't replay the description fade
@@ -387,7 +400,7 @@ function createNavigator(
     track.classList.remove('is-jumping');
   };
 
-  const goTo = (index: number, smooth = true) => {
+  const goTo = (index: number, smooth = true, slideMs?: number) => {
     const slides = getSlides(track);
     if (!slides.length) return;
     const instant = !smooth || prefersReducedMotion();
@@ -399,27 +412,28 @@ function createNavigator(
     markActiveSlide(track, slide);
     updateButtons();
     if (instant) {
+      slider.stop();
       setScrollInstant(track, target);
       return;
     }
-    if (Math.abs(track.scrollLeft - target) < 1) return;
+    if (Math.abs(track.scrollLeft - target) < 1 && !slider.sliding()) return;
     isProgrammatic = true;
-    track.scrollTo({ left: target, behavior: 'smooth' });
+    slider.slideTo(target, undefined, slideMs);
   };
 
   // Returns false when the step is blocked (bounded carousel at an end)
-  const step = (direction: 1 | -1): boolean => {
+  const step = (direction: 1 | -1, slideMs?: number): boolean => {
     const count = realCount();
     if (count < 2) return false;
     if (loops()) {
       // Rapid clicks can outrun the settle; re-anchor on the real cards so the clones never run out
       recenter();
-      goTo(currentIndex + direction);
+      goTo(currentIndex + direction, true, slideMs);
       return true;
     }
     const nextIndex = currentIndex + direction;
     if (nextIndex < 0 || nextIndex >= count) return false;
-    goTo(nextIndex);
+    goTo(nextIndex, true, slideMs);
     return true;
   };
 
@@ -428,19 +442,9 @@ function createNavigator(
   const pauseReasons = new Set<string>();
   let autoplayTimer: number | undefined;
   let interactionTimer: number | undefined;
-  let userPaused = false;
   let autoplayEnded = false;
-  let autoplayBtn: HTMLButtonElement | null = null;
 
   const autoplayAvailable = () => options.autoplayMs > 0 && realCount() > 1 && !prefersReducedMotion();
-
-  const updateAutoplayButton = () => {
-    if (!autoplayBtn) return;
-    autoplayBtn.hidden = !autoplayAvailable();
-    const playing = !userPaused && !autoplayEnded;
-    autoplayBtn.classList.toggle('is-paused', !playing);
-    autoplayBtn.setAttribute('aria-label', playing ? 'Pause carousel autoplay' : 'Play carousel autoplay');
-  };
 
   const stopAutoplayTimer = () => {
     window.clearTimeout(autoplayTimer);
@@ -449,18 +453,12 @@ function createNavigator(
 
   const scheduleAutoplay = () => {
     stopAutoplayTimer();
-    if (!autoplayAvailable() || userPaused || autoplayEnded || pauseReasons.size) return;
+    if (!autoplayAvailable() || autoplayEnded || pauseReasons.size) return;
     autoplayTimer = window.setTimeout(() => {
       autoplayTimer = undefined;
-      if (!step(1)) {
-        // Bounded carousel: autoplay finishes on the last card
+      // Bounded carousel: autoplay finishes on the last card
+      if (!step(1, AUTOPLAY_SLIDE_MS) || (!loops() && atEnd())) {
         autoplayEnded = true;
-        updateAutoplayButton();
-        return;
-      }
-      if (!loops() && atEnd()) {
-        autoplayEnded = true;
-        updateAutoplayButton();
         return;
       }
       scheduleAutoplay();
@@ -485,35 +483,17 @@ function createNavigator(
     interactionTimer = window.setTimeout(() => resume('interaction'), INTERACTION_RESUME_MS);
   };
 
+  // No play/pause button by design: hover, keyboard focus, swipes and leaving the viewport pause it
   if (options.autoplayMs > 0) {
-    autoplayBtn = document.createElement('button');
-    autoplayBtn.type = 'button';
-    autoplayBtn.className = 'culturist-carousel-carousel-autoplay';
-    autoplayBtn.addEventListener('click', () => {
-      if (autoplayEnded) {
-        // Restart a finished bounded autoplay from the first card
-        autoplayEnded = false;
-        userPaused = false;
-        goTo(0);
-      } else {
-        userPaused = !userPaused;
-      }
-      updateAutoplayButton();
-      scheduleAutoplay();
-    });
-    carouselCol.append(autoplayBtn);
-
     carouselCol.addEventListener('pointerenter', (event) => {
       if (event.pointerType === 'mouse') pause('hover');
     });
     carouselCol.addEventListener('pointerleave', (event) => {
       if (event.pointerType === 'mouse') resume('hover');
     });
-    // Keyboard focus inside the carousel pauses; the play/pause button itself must not, or "Play" could never resume
+    // Keyboard focus inside the carousel pauses
     carouselCol.addEventListener('focusin', (event) => {
-      const target = event.target as HTMLElement;
-      if (target === autoplayBtn) resume('focus');
-      else if (target.matches(':focus-visible')) pause('focus');
+      if ((event.target as HTMLElement).matches(':focus-visible')) pause('focus');
     });
     carouselCol.addEventListener('focusout', (event) => {
       if (!carouselCol.contains(event.relatedTarget as Node | null)) resume('focus');
@@ -532,8 +512,13 @@ function createNavigator(
     }
   }
 
-  // ---- Native scroll sync (tablet + mobile scroll natively, desktop via the arrows) ----
+  // ---- Scroll sync (touch scrolls natively; arrows, autoplay, mouse drag and wheel run through the slider) ----
   const settle = () => {
+    // A slide still in flight or a held mouse drag settles once it lets go
+    if (slider.sliding() || track.classList.contains('is-dragging')) {
+      settleTimer = window.setTimeout(settle, SETTLE_DELAY_MS);
+      return;
+    }
     isProgrammatic = false;
     const slides = getSlides(track);
     currentIndex = nearestSlideIndex(track, slides);
@@ -562,10 +547,18 @@ function createNavigator(
     'touchstart',
     () => {
       isTouching = true;
+      if (slider.sliding()) slider.stop();
       noteInteraction();
     },
     { passive: true },
   );
+
+  // Mouse drag and wheel/trackpad use the same motion as the site's other carousels
+  bindWheel(track, slider);
+  bindDrag(track, slider);
+  track.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse') noteInteraction();
+  });
 
   const endTouch = () => {
     isTouching = false;
@@ -623,9 +616,10 @@ function createNavigator(
       autoplayEnded = false;
       lead = 0;
       currentIndex = 0;
+      slider.stop();
       realign();
       updateButtons();
-      updateAutoplayButton();
+      track.classList.toggle('is-draggable', realCount() > 1 && !isUniversalEditor());
       scheduleAutoplay();
     },
   };
