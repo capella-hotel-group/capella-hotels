@@ -20,7 +20,7 @@ const CURSOR_FOLLOW_ENABLED = false;
 function parseConfig(configRows: HTMLElement[]): HeroVideoConfig {
   // Each block-level field renders as its own single-cell row, in model declaration order:
   //   0=prefix, 1=suffix, 2=transition, 3=destinationLabel, 4=destinationUrl,
-  //   5=experienceLabel, 6=experienceUrl, 7=showOverlay. The authored value lives in row.children[0].
+  //   5=experienceLabel, 6=experienceUrl, 7=showOverlay, 8=seoHeading. The authored value lives in row.children[0].
   const cellText = (i: number): string => configRows[i]?.children[0]?.textContent?.trim() ?? '';
   const cellAnchor = (i: number): HTMLAnchorElement | null =>
     configRows[i]?.children[0]?.querySelector<HTMLAnchorElement>('a') ?? null;
@@ -32,6 +32,8 @@ function parseConfig(configRows: HTMLElement[]): HeroVideoConfig {
   const showOverlayText = cellText(7).toLowerCase();
   const showOverlay =
     showOverlayText === 'false' || showOverlayText === '0' || showOverlayText === 'off' ? false : true;
+  // Content saved before showOverlay existed omits its row, which shifts seoHeading up to index 7.
+  const hasOverlayRow = /^(true|false|0|1|on|off)$/.test(showOverlayText);
 
   return {
     prefix: cellText(0) || 'See',
@@ -42,6 +44,7 @@ function parseConfig(configRows: HTMLElement[]): HeroVideoConfig {
     experienceLabel: cellText(5) || 'Experiences',
     experienceHref: cellAnchor(6)?.getAttribute('href') || '/en/experience/',
     showOverlay,
+    seoHeading: cellText(hasOverlayRow ? 8 : 7),
   };
 }
 
@@ -252,6 +255,13 @@ function buildDOM(
   const { toggleWrapper, destLink, expLink } = buildToggle(config, isAuthoring);
 
   fragment.append(mediaEl, overlayEl, introPhraseEl, selectorEl, controlsEl, cursorEl, toggleWrapper);
+
+  if (config.seoHeading) {
+    const headingEl = document.createElement('h1');
+    headingEl.className = 'hero-video-heading';
+    headingEl.textContent = config.seoHeading;
+    fragment.prepend(headingEl);
+  }
 
   return {
     root: fragment,

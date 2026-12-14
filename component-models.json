@@ -2904,6 +2904,13 @@
         "name": "showOverlay",
         "label": "Show Media Overlay",
         "value": true
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "seoHeading",
+        "label": "SEO Heading (H1)",
+        "description": "Rendered as the page H1 for search engines and screen readers; not visible on screen."
       }
     ]
   },
