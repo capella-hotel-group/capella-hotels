@@ -85,6 +85,12 @@ main .filters-grid .filters-grid-shell {
     padding: 160px 24px 40px;
 }
 
+/* The editor frame is sized to its content, so a viewport-based min-height grows the frame
+   on every resize and the block never stops getting taller. */
+.adobe-ue-edit main .filters-grid .filters-grid-shell {
+    min-height: 0;
+}
+
 main .filters-grid .filters-grid-heading {
     display: flex;
     flex-direction: column;
