@@ -25,7 +25,8 @@
             "resourceType": "core/franklin/components/block/v1/block/item",
             "template": {
               "name": "Hotel Architect Ritual",
-              "model": "hotel-architect-ritual"
+              "model": "hotel-architect-ritual",
+              "filter": "hotel-architect-ritual"
             }
           }
         }
@@ -277,6 +278,11 @@
     {
       "id": "hotel-architect",
       "components": ["hotel-architect-ritual", "hotel-architect-card"]
+    },
+    {
+      "id": "hotel-architect-ritual",
+      "...": "../../models/_rte-toolbar.json",
+      "components": []
     }
   ]
 }
