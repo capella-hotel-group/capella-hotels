@@ -30,7 +30,7 @@ describe('text-with-image title', () => {
     expect(headings).toHaveLength(1);
     const title = block.querySelector('.text-col > h2.title');
     expect(title).toBe(headings[0]);
-    expect(title?.innerHTML).toBe('THE GIFT OF<br>EXPERIENCES');
+    expect(title?.textContent).toBe('THE GIFT OF\nEXPERIENCES');
     expect(title?.hasAttribute('aria-hidden')).toBe(false);
   });
 });
