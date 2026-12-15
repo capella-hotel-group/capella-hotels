@@ -229,25 +229,6 @@
             "value": "highlight"
           }
         ]
-      },
-      {
-        "component": "select",
-        "name": "mode",
-        "label": "Mode",
-        "options": [
-          {
-            "name": "All (always visible)",
-            "value": ""
-          },
-          {
-            "name": "Experiences",
-            "value": "experiences"
-          },
-          {
-            "name": "Destinations",
-            "value": "destinations"
-          }
-        ]
       }
     ]
   },
@@ -1283,22 +1264,6 @@
         "label": "Block ID",
         "value": "",
         "placeholder": "e.g., culturists"
-      },
-      {
-        "component": "text",
-        "valueType": "string",
-        "name": "seoHeading",
-        "label": "SEO Heading (H2)",
-        "description": "Rendered as an H2 for search engines and screen readers; not visible on screen."
-      },
-      {
-        "component": "text",
-        "valueType": "string",
-        "name": "seoHeadingType",
-        "label": "SEO Heading Type",
-        "value": "h2",
-        "hidden": true,
-        "readOnly": true
       },
       {
         "component": "boolean",
@@ -2763,22 +2728,6 @@
         "name": "showOverlay",
         "label": "Show Media Overlay",
         "value": true
-      },
-      {
-        "component": "text",
-        "valueType": "string",
-        "name": "seoHeading",
-        "label": "SEO Heading (H1)",
-        "description": "Rendered as the page H1 for search engines and screen readers; not visible on screen. Used only when the page has no other H1; slide headings then become H2."
-      },
-      {
-        "component": "text",
-        "valueType": "string",
-        "name": "seoHeadingType",
-        "label": "SEO Heading Type",
-        "value": "h1",
-        "hidden": true,
-        "readOnly": true
       }
     ]
   },
@@ -2958,20 +2907,22 @@
         "value": true
       },
       {
-        "component": "text",
+        "component": "select",
         "valueType": "string",
-        "name": "seoHeading",
-        "label": "SEO Heading (H1)",
-        "description": "Rendered as the page H1 for search engines and screen readers; not visible on screen."
-      },
-      {
-        "component": "text",
-        "valueType": "string",
-        "name": "seoHeadingType",
-        "label": "SEO Heading Type",
-        "value": "h1",
-        "hidden": true,
-        "readOnly": true
+        "name": "activeMode",
+        "label": "Active Toggle Mode",
+        "description": "Which side of the Destinations / Experiences toggle is shown as active on this page.",
+        "required": true,
+        "options": [
+          {
+            "name": "Destinations",
+            "value": "destinations"
+          },
+          {
+            "name": "Experiences",
+            "value": "experiences"
+          }
+        ]
       }
     ]
   },

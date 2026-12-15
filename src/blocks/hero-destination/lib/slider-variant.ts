@@ -41,7 +41,8 @@ function isEditorOrFramed(): boolean {
 }
 
 export default function decorateSlider(block: HTMLElement): void {
-  const seoHeading = takeSeoHeading(block, 'hero-destination');
+  // Strips legacy rows from the removed seoHeading field so the positional row parsing never sees them
+  takeSeoHeading(block, 'hero-destination');
   const rows = [...block.children] as HTMLElement[];
   const { introRows, configRows } = splitBlockRows(rows.filter((row) => row.children.length <= 1));
   const itemRows = rows.filter((row) => row.children.length > 1);
@@ -49,10 +50,7 @@ export default function decorateSlider(block: HTMLElement): void {
   const { autoplay, loop, intervalSeconds, transitionEffect, simulateTouch, showOverlay } =
     parseCarouselConfig(configRows);
   const items = parseItems(itemRows);
-  if (items.length === 0) {
-    if (seoHeading) block.prepend(seoHeading);
-    return;
-  }
+  if (items.length === 0) return;
   block.classList.toggle('hero-destination--no-overlay', !showOverlay);
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -62,10 +60,20 @@ export default function decorateSlider(block: HTMLElement): void {
   // A lone video, or one nobody advances past, loops; otherwise it plays once and hands over.
   const videoLoop = items.length === 1 || !autoplay;
 
-  const firstHeadingTag = !seoHeading && ownsPageHeading(block) ? 'h1' : 'h2';
+  // Visually hidden page H1 mirroring the active slide's heading; the slide headings stay h2
+  const firstHeading = items.find((item) => item.heading)?.heading;
+  const seoHeading = firstHeading && ownsPageHeading(block) ? document.createElement('h1') : null;
+  const syncSeoHeading = (index: number): void => {
+    const text = items[index]?.heading;
+    if (seoHeading && text) seoHeading.textContent = text;
+  };
   block.setAttribute('data-testid', 'hero-destination');
   block.innerHTML = '';
-  if (seoHeading) block.append(seoHeading);
+  if (seoHeading) {
+    seoHeading.className = 'hero-destination-seo-heading';
+    seoHeading.textContent = firstHeading ?? '';
+    block.append(seoHeading);
+  }
   instanceCount += 1;
   const idPrefix = `hero-destination-${instanceCount}`;
 
@@ -76,7 +84,7 @@ export default function decorateSlider(block: HTMLElement): void {
   track.setAttribute('aria-live', 'off');
   items.forEach((item, index) =>
     track.append(
-      buildSlide(item, index, idPrefix, items.length, index === 0 ? firstHeadingTag : 'h2', {
+      buildSlide(item, index, idPrefix, items.length, 'h2', {
         eager: index === 0 && !intro,
         loop: videoLoop,
       }),
@@ -163,6 +171,7 @@ export default function decorateSlider(block: HTMLElement): void {
       const video = playbacks[index]?.element;
       if (index !== activeIndex && video && video.currentTime > 0) video.currentTime = 0;
       activeIndex = index;
+      syncSeoHeading(index);
       syncVideos();
       headingSequencer.activate(index);
     },

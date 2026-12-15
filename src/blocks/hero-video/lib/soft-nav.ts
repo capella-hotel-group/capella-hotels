@@ -2,6 +2,7 @@ import { decorateMain } from '@/app/scripts';
 import { loadSections } from '@/app/aem';
 import type { HeroVideoElement } from './types';
 import { TOGGLE_INDICATOR_SHIFT } from './types';
+import { resolveActiveMode, toSiteMode } from './mode';
 
 const FADE_ATTR = 'data-soft-nav';
 // Set on <main> while incoming sections scale in, so their 1.02 zoom can't spawn a horizontal scrollbar.
@@ -49,15 +50,34 @@ function shouldIntercept(event: MouseEvent, anchor: HTMLAnchorElement): boolean 
   return true;
 }
 
-function normalize(path: string): string {
-  return path.replace(/\/?$/, '/');
+// The preserved toggle keeps its DOM for the animation, but the incoming page's authored links win.
+function adoptToggleConfig(preserved: HTMLElement, incoming: HTMLElement): void {
+  const from = incoming.querySelector<HTMLElement>('.mode-toggle-inner');
+  const to = preserved.querySelector<HTMLElement>('.mode-toggle-inner');
+  if (!from || !to) return;
+  to.dataset.destinationHref = from.dataset.destinationHref ?? to.dataset.destinationHref;
+  to.dataset.experienceHref = from.dataset.experienceHref ?? to.dataset.experienceHref;
+  if (from.dataset.activeMode) to.dataset.activeMode = from.dataset.activeMode;
+  else delete to.dataset.activeMode;
+  ['.mode-toggle-btn--dest', '.mode-toggle-btn--exp'].forEach((selector) => {
+    const source = from.querySelector<HTMLAnchorElement>(selector);
+    const target = to.querySelector<HTMLAnchorElement>(selector);
+    if (!source || !target) return;
+    target.setAttribute('href', source.getAttribute('href') ?? '');
+    target.textContent = source.textContent;
+  });
 }
 
 /** Recomputes active/aria-current state for every mode-toggle instance on the page. */
 function syncActiveState(pathname: string): void {
   document.querySelectorAll<HTMLElement>('.mode-toggle-inner[data-experience-href]').forEach((inner) => {
-    const expHref = inner.dataset.experienceHref ?? '/en/experience/';
-    const isExperience = normalize(pathname) === normalize(expHref);
+    const isExperience =
+      resolveActiveMode(
+        pathname,
+        inner.dataset.destinationHref ?? '/en/',
+        inner.dataset.experienceHref ?? '/en/experience/',
+        toSiteMode(inner.dataset.activeMode),
+      ) === 'experiences';
 
     const destLink = inner.querySelector<HTMLAnchorElement>('.mode-toggle-btn--dest');
     const expLink = inner.querySelector<HTMLAnchorElement>('.mode-toggle-btn--exp');
@@ -155,6 +175,7 @@ async function navigate(url: string, { push }: { push: boolean }): Promise<void>
     const incomingToggle = heroVideoInNew?.querySelector<HTMLElement>(PRESERVE_SELECTOR) ?? null;
     const graftParent = incomingToggle?.parentElement ?? heroVideoInNew ?? null;
     const graftBefore = incomingToggle?.nextElementSibling ?? null;
+    if (preservedNode && incomingToggle) adoptToggleConfig(preservedNode, incomingToggle);
     incomingToggle?.remove();
     if (preservedNode && graftParent) {
       graftParent.insertBefore(preservedNode, graftBefore);

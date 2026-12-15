@@ -386,47 +386,7 @@ describe('culturist-carousel overlay toggle', () => {
   });
 
   describe('SEO heading', () => {
-    const buildWithSeoRow = (seoCell: string, idCell = '') => {
-      const block = document.createElement('div');
-      block.className = 'culturist-carousel';
-      block.innerHTML =
-        `<div><div>Meet Your</div></div><div><div>Culturist</div></div><div><div>${idCell}</div></div>` +
-        `<div><div>${seoCell}</div></div>` +
-        '<div><div>Tab</div><div>/cf/a</div><div>true</div></div>';
-      document.body.append(block);
-      return block;
-    };
-
-    it('keeps the server-rendered <h2> as a hidden heading and not as a destination', async () => {
-      const block = buildWithSeoRow('<h2>Meet our Culturists</h2>');
-      await decorate(block);
-      const heading = block.querySelector('h2.culturist-carousel-seo-heading');
-      expect(heading?.textContent).toBe('Meet our Culturists');
-      expect(block.firstElementChild).toBe(heading);
-      expect(block.querySelectorAll('.culturist-carousel-destination-option')).toHaveLength(1);
-    });
-
-    it('builds the hidden <h2> from plain text when the block predates the heading type', async () => {
-      const block = buildWithSeoRow('Meet our Culturists');
-      await decorate(block);
-      expect(block.querySelector('h2.culturist-carousel-seo-heading')?.textContent).toBe('Meet our Culturists');
-      expect(block.querySelectorAll('.culturist-carousel-destination-option')).toHaveLength(1);
-    });
-
-    it('applies the block ID on publish without turning it into a destination', async () => {
-      const block = buildWithSeoRow('', 'culturists');
-      await decorate(block);
-      expect(block.id).toBe('culturists');
-      expect(block.querySelectorAll('.culturist-carousel-destination-option')).toHaveLength(1);
-    });
-
-    it.each([['h2'], ['']])('renders no heading for an empty field (%j)', async (cell) => {
-      const block = buildWithSeoRow(cell);
-      await decorate(block);
-      expect(block.querySelector('h2')).toBeNull();
-      expect(block.querySelectorAll('.culturist-carousel-destination-option')).toHaveLength(1);
-    });
-
+    const DYNAMIC_HEADING = 'Meet Your Kyoto Culturist';
     // Field rows after prefix/suffix as delivered; older blocks omit rows for fields they never stored
     const ITEMS =
       '<div><div>Kyoto</div><div>/cf/a</div><div>true</div></div>' +
@@ -443,30 +403,54 @@ describe('culturist-carousel overlay toggle', () => {
       return block;
     };
 
+    it('mirrors the title and follows the selected destination', async () => {
+      jest.useFakeTimers();
+      const block = buildWithFieldRows(['culturists']);
+      await decorate(block);
+      const heading = block.querySelector('h2.culturist-carousel-seo-heading');
+      expect(block.firstElementChild).toBe(heading);
+      expect(heading?.textContent).toBe(DYNAMIC_HEADING);
+
+      block.querySelectorAll<HTMLElement>('.culturist-carousel-destination-option')[1]!.click();
+      await jest.advanceTimersByTimeAsync(500);
+      expect(heading?.textContent).toBe('Meet Your Singapore Culturist');
+      expect(block.querySelectorAll('h1, h2, h3, h4, h5, h6')).toHaveLength(1);
+      jest.useRealTimers();
+    });
+
+    it('skips an empty suffix', async () => {
+      const block = document.createElement('div');
+      block.className = 'culturist-carousel';
+      block.innerHTML =
+        '<div><div>Meet Your</div></div><div><div></div></div><div><div>Kyoto</div><div>/cf/a</div></div>';
+      document.body.append(block);
+      await decorate(block);
+      expect(block.querySelector('.culturist-carousel-seo-heading')?.textContent).toBe('Meet Your Kyoto');
+    });
+
+    // Legacy rows from the removed seoHeading field must not override the heading or become destinations
     it.each([
-      ['no field rows', [], '', null],
-      ['empty id only', [''], '', null],
-      ['id only', ['culturists'], 'culturists', null],
-      ['h2 only (no id row)', ['<h2>Meet our Culturists</h2>'], '', 'Meet our Culturists'],
-      ['plain-text heading only (no id row)', ['Meet our Culturists'], '', 'Meet our Culturists'],
-      ['single-word heading only (no id row)', ['Culturists'], '', 'Culturists'],
-      ['type-only "h2" (no id row)', ['h2'], '', null],
-      ['empty id + h2', ['', '<h2>Meet our Culturists</h2>'], '', 'Meet our Culturists'],
-      ['id + h2', ['culturists', '<h2>Meet our Culturists</h2>'], 'culturists', 'Meet our Culturists'],
-      ['id + plain-text heading', ['culturists', 'Meet our Culturists'], 'culturists', 'Meet our Culturists'],
-      ['id + empty heading', ['culturists', ''], 'culturists', null],
-      ['id + type-only "h2"', ['culturists', 'h2'], 'culturists', null],
-    ])('%s -> id %j, heading %j, destinations untouched', async (_label, cells, id, heading) => {
+      ['no field rows', [], ''],
+      ['empty id only', [''], ''],
+      ['id only', ['culturists'], 'culturists'],
+      ['legacy h2 only (no id row)', ['<h2>Meet our Culturists</h2>'], ''],
+      ['legacy plain-text heading only (no id row)', ['Meet our Culturists'], ''],
+      ['legacy single-word heading only (no id row)', ['Culturists'], ''],
+      ['legacy type-only "h2" (no id row)', ['h2'], ''],
+      ['empty id + legacy h2', ['', '<h2>Meet our Culturists</h2>'], ''],
+      ['id + legacy h2', ['culturists', '<h2>Meet our Culturists</h2>'], 'culturists'],
+      ['id + legacy plain-text heading', ['culturists', 'Meet our Culturists'], 'culturists'],
+      ['id + legacy empty heading', ['culturists', ''], 'culturists'],
+      ['id + legacy type-only "h2"', ['culturists', 'h2'], 'culturists'],
+    ])('%s -> keeps the id, dynamic heading and destinations', async (_label, cells, id) => {
       const block = buildWithFieldRows(cells as string[]);
       await decorate(block);
       expect(block.id).toBe(id);
       const headings = block.querySelectorAll('h1, h2, h3, h4, h5, h6');
-      expect(headings).toHaveLength(heading ? 1 : 0);
-      if (heading) {
-        expect(headings[0]?.className).toBe('culturist-carousel-seo-heading');
-        expect(headings[0]?.textContent).toBe(heading);
-        expect(block.firstElementChild).toBe(headings[0]);
-      }
+      expect(headings).toHaveLength(1);
+      expect(headings[0]?.className).toBe('culturist-carousel-seo-heading');
+      expect(headings[0]?.textContent).toBe(DYNAMIC_HEADING);
+      expect(block.firstElementChild).toBe(headings[0]);
       const options = [...block.querySelectorAll('.culturist-carousel-destination-option')];
       expect(options.map((option) => option.textContent)).toEqual(['Kyoto', 'Singapore']);
       expect(block.querySelector('.culturist-carousel-title-top')?.textContent).toBe('Meet Your');
@@ -477,7 +461,7 @@ describe('culturist-carousel overlay toggle', () => {
       const block = buildWithFieldRows(['culturists', '<h2>Meet our Culturists</h2>'], true);
       await decorate(block);
       expect(block.id).toBe('culturists');
-      expect(block.querySelector('.culturist-carousel-seo-heading')?.textContent).toBe('Meet our Culturists');
+      expect(block.querySelector('.culturist-carousel-seo-heading')?.textContent).toBe(DYNAMIC_HEADING);
       expect(block.querySelectorAll('.culturist-carousel-destination-option')).toHaveLength(2);
     });
 
@@ -490,7 +474,7 @@ describe('culturist-carousel overlay toggle', () => {
       );
       await decorate(block);
       expect(block.id).toBe('');
-      expect(block.querySelector('.culturist-carousel-seo-heading')?.textContent).toBe('Meet our Culturists');
+      expect(block.querySelector('.culturist-carousel-seo-heading')?.textContent).toBe(DYNAMIC_HEADING);
       expect(block.querySelectorAll('.culturist-carousel-destination-option')).toHaveLength(2);
     });
   });
