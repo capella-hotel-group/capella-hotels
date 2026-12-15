@@ -179,6 +179,29 @@ it('catches a block that a fast scroll carried past the alignment point', () => 
   wheel(40);
   expect(controller.index).toBe(1);
 });
+it('claims a block that a single large wheel delta would carry past the alignment point', () => {
+  const { controller } = setup(600);
+  expect(wheel(1200).defaultPrevented).toBe(true);
+  settled();
+  expect(y).toBe(600);
+  expect(controller.index).toBe(0);
+});
+it('pulls a block back when a non-cancelable wheel carried the page far past it', () => {
+  const { controller } = setup(600);
+  expect(wheel(1200, document.body, { cancelable: false }).defaultPrevented).toBe(false);
+  expect(y).toBe(1200);
+  window.dispatchEvent(new Event('scroll'));
+  settled();
+  expect(y).toBe(600);
+  expect(controller.index).toBe(0);
+});
+it('leaves a block far behind alone when no wheel carried the page there', () => {
+  setup(600);
+  y = 1200;
+  window.dispatchEvent(new Event('scroll'));
+  settled();
+  expect(y).toBe(1200);
+});
 it('does not grab back a block you just left downwards', () => {
   const { controller } = setup(0, 2);
   controller.select(1);
@@ -533,6 +556,84 @@ it('leaves page scrolling alone when no touch is carrying the page', () => {
   y = 130;
   window.dispatchEvent(new Event('scroll'));
   expect(document.documentElement.style.overflow).toBe('');
+});
+it('holds a caught block against a finger that keeps dragging the page', () => {
+  const { controller } = setup(100);
+  touch(document.body, 'touchstart', 400);
+  y = 60;
+  window.dispatchEvent(new Event('scroll'));
+  y = 130;
+  window.dispatchEvent(new Event('scroll'));
+  expect(y).toBe(100);
+  y = 500;
+  window.dispatchEvent(new Event('scroll'));
+  settled();
+  expect(y).toBe(100);
+  expect(controller.index).toBe(0);
+});
+it('stops the fling that starts when the finger lifts off a block it had caught', () => {
+  setup(100);
+  touch(document.body, 'touchstart', 400);
+  y = 60;
+  window.dispatchEvent(new Event('scroll'));
+  y = 130;
+  window.dispatchEvent(new Event('scroll'));
+  y = 500;
+  touch(document.body, 'touchend', 100);
+  expect(document.documentElement.style.overflow).toBe('hidden');
+  settled();
+  expect(y).toBe(100);
+  expect(document.documentElement.style.overflow).toBe('');
+});
+it('stops the fling at lift-off even when the held block is lined up at that moment', () => {
+  setup(100);
+  touch(document.body, 'touchstart', 400);
+  y = 60;
+  window.dispatchEvent(new Event('scroll'));
+  y = 130;
+  window.dispatchEvent(new Event('scroll'));
+  expect(y).toBe(100);
+  touch(document.body, 'touchend', 100);
+  expect(document.documentElement.style.overflow).toBe('hidden');
+  jest.advanceTimersByTime(50);
+  expect(document.documentElement.style.overflow).toBe('');
+});
+it('lines the block back up when the halted fling still delivers a queued scroll after lift-off', () => {
+  setup(100);
+  touch(document.body, 'touchstart', 400);
+  y = 60;
+  window.dispatchEvent(new Event('scroll'));
+  y = 130;
+  window.dispatchEvent(new Event('scroll'));
+  touch(document.body, 'touchend', 100);
+  y = 148;
+  window.dispatchEvent(new Event('scroll'));
+  settled();
+  expect(y).toBe(100);
+  jest.advanceTimersByTime(400);
+  y = 500;
+  window.dispatchEvent(new Event('scroll'));
+  expect(y).toBe(500);
+});
+it('leaves the fling alone when the finger lifts without having caught a block', () => {
+  setup(2000);
+  touch(document.body, 'touchstart', 400);
+  touch(document.body, 'touchend', 100);
+  expect(document.documentElement.style.overflow).toBe('');
+});
+it('lets go of a block once the finger is up and the page moves on without a fling to stop', () => {
+  setup(100);
+  touch(document.body, 'touchstart', 400);
+  touch(document.body, 'touchend', 100);
+  jest.advanceTimersByTime(4000);
+  y = 60;
+  window.dispatchEvent(new Event('scroll'));
+  y = 130;
+  window.dispatchEvent(new Event('scroll'));
+  settled();
+  y = 500;
+  window.dispatchEvent(new Event('scroll'));
+  expect(y).toBe(500);
 });
 it('parks the first slide while the block waits below and the last while it waits above', () => {
   const { controller } = setup(2000);

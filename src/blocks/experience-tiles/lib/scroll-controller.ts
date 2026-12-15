@@ -67,6 +67,10 @@ const REARM_MIN_MS = 600;
 const TOUCH_STEP = 40;
 // How long after a finger lifts the browser may still be running its own fling.
 const TOUCH_MOMENTUM_MS = 3000;
+// A halted fling still delivers the scroll it had queued; a caught block is lined back up for this long.
+const HOLD_AFTER_LIFT_MS = 300;
+// How long after the last wheel event the browser may still be smooth-scrolling the page on its own.
+const WHEEL_CARRY_MS = 600;
 interface Entry {
   block: HTMLElement;
   carousel: CarouselController;
@@ -97,6 +101,12 @@ let settleFrame: number | undefined;
 let settleTimer: ReturnType<typeof setTimeout> | undefined;
 let flingFrame: number | undefined;
 let lastTouchEnd = -Infinity;
+let lastWheel = -Infinity;
+// A finger is on the screen: the browser keeps dragging the page and script cannot cancel it.
+let fingerDown = false;
+// The finger that is down caught a block: the fling it starts on lift-off has to be stopped.
+let holding = false;
+let holdUntil = 0;
 let haltedOverflow: string | undefined;
 
 function reducedMotion(): boolean {
@@ -298,8 +308,9 @@ function candidate(delta: number, excluded?: Entry): Entry | undefined {
     // emit a few pixels at a time and the block would slip past. Direction keeps a block we left from
     // grabbing back.
     const approaching = delta > 0 ? rect.top > 0 : rect.top < 0;
-    const reachable =
-      Math.abs(rect.top) <= ALIGN_TOLERANCE || (approaching && Math.abs(rect.top) <= SNAP_DISTANCE * viewport);
+    // A delta that would carry the block across the alignment point counts however far away it is.
+    const reach = Math.max(SNAP_DISTANCE * viewport, Math.abs(delta));
+    const reachable = Math.abs(rect.top) <= ALIGN_TOLERANCE || (approaching && Math.abs(rect.top) <= reach);
     if (!reachable || Math.abs(rect.top) >= bestDistance) return;
     best = entry;
     bestDistance = Math.abs(rect.top);
@@ -327,7 +338,8 @@ function haltMomentum(): void {
 // A fast wheel notch or native momentum can carry a block across the alignment point between two events.
 function crossed(): Entry | undefined {
   let hit: Entry | undefined;
-  const reach = SNAP_DISTANCE * window.innerHeight;
+  // While a wheel is still carrying the page (events the block cannot cancel included) any distance counts.
+  const reach = performance.now() - lastWheel < WHEEL_CARRY_MS ? Infinity : SNAP_DISTANCE * window.innerHeight;
   entries.forEach((entry) => {
     const { top } = entry.block.getBoundingClientRect();
     entry.lastTop = top;
@@ -398,8 +410,9 @@ function fling(velocity: number, excluded?: Entry): void {
 }
 function onWheel(event: WheelEvent): void {
   if (flinging()) stopScrollAnimation();
-  if (event.defaultPrevented || !event.cancelable || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX))
-    return;
+  const vertical = !event.ctrlKey && Math.abs(event.deltaY) > Math.abs(event.deltaX);
+  if (vertical) lastWheel = performance.now();
+  if (event.defaultPrevented || !event.cancelable || !vertical) return;
   const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1);
   if (owner && !owner.block.isConnected) setOwner(undefined);
   // Most wheel input happens far from any block: settle that before touching the DOM.
@@ -495,13 +508,22 @@ function attach(): void {
     'scroll',
     () => {
       entries.forEach((entry) => prime(entry));
-      if (owner && !aligned(owner) && !wheeling() && !settling() && !flinging()) {
-        owner.cancelGesture();
-        setOwner(undefined);
+      if (owner && !aligned(owner) && !wheeling() && !flinging()) {
+        // A finger that caught the block keeps dragging the page; hold the block until it lifts.
+        if (fingerDown && !suspended()) {
+          holding = true;
+          align(owner);
+        } else if (performance.now() < holdUntil && !suspended()) {
+          if (!settling()) align(owner, true);
+        } else if (!settling()) {
+          owner.cancelGesture();
+          setOwner(undefined);
+        }
       }
       const slipped = crossed();
       if (!slipped || owner || settling() || (wheeling() && burst?.released === slipped) || suspended()) return;
       haltMomentum();
+      holding = fingerDown;
       enter(slipped, (slipped.lastTop ?? 0) < 0 ? 1 : -1);
       // The rest of this burst is momentum that carried the page past; it must not also step slides.
       if (burst) act(burst, performance.now());
@@ -509,12 +531,26 @@ function attach(): void {
     { passive: true, signal },
   );
   window.addEventListener(
-    'touchend',
-    () => {
-      lastTouchEnd = performance.now();
+    'touchstart',
+    (event) => {
+      fingerDown = event.touches.length > 0;
+      holding = false;
     },
     { passive: true, signal },
   );
+  const lifted = (event: TouchEvent): void => {
+    fingerDown = event.touches.length > 0;
+    lastTouchEnd = performance.now();
+    // The fling that starts now would carry the page off a block the finger had already caught.
+    if (holding && owner && !fingerDown && !suspended()) {
+      haltMomentum();
+      holdUntil = performance.now() + HOLD_AFTER_LIFT_MS;
+      if (!aligned(owner)) align(owner, true);
+    }
+    if (!fingerDown) holding = false;
+  };
+  window.addEventListener('touchend', lifted, { passive: true, signal });
+  window.addEventListener('touchcancel', () => (fingerDown = false), { passive: true, signal });
   window.addEventListener('blur', reset, { signal });
   document.addEventListener('visibilitychange', reset, { signal });
 }
@@ -685,6 +721,10 @@ export function registerScrollController(
         listeners?.abort();
         listeners = undefined;
         lastTouchEnd = -Infinity;
+        lastWheel = -Infinity;
+        fingerDown = false;
+        holding = false;
+        holdUntil = 0;
         modalObserver?.disconnect();
         modalObserver = undefined;
       }
