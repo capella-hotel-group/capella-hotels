@@ -222,7 +222,7 @@
           "sections": ["format", "list", "insert", "sr_script", "editor"]
         }
       },
-      "components": []
+      "components": ["text-with-image"]
     }
   ]
 }
