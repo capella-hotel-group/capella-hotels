@@ -915,6 +915,20 @@ header .header-menu-category-content.nav-destination .header-menu-merged-row {
         max-width: 240px;
         aspect-ratio: 240 / 300;
     }
+
+    /* The rail content box is only ~346-586px wide on small desktops; a 32px column gap fits one more
+       column sooner (e.g. 3 global 107px columns from ~1239px instead of ~1271px, CAP-193). */
+    .header-menu-category-content .header-menu-link-grid,
+    .header-menu-category-content .header-menu-merged-row {
+        column-gap: 32px;
+    }
+}
+
+@media (min-width: 1440px) {
+    .header-menu-category-content .header-menu-link-grid,
+    .header-menu-category-content .header-menu-merged-row {
+        column-gap: 48px;
+    }
 }
 
 header {
