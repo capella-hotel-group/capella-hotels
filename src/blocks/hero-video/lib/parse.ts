@@ -1,10 +1,12 @@
 import { resolveDAMUrl } from '@/utils/env';
+import { toSiteMode } from './mode';
 import type { HeroVideoConfig, HeroVideoItem } from './types';
 
 /**
  * Block-level fields render as single-cell rows in model order: 0=prefix, 1=suffix, 2=transition,
- * 3=destinationLabel, 4=destinationUrl, 5=experienceLabel, 6=experienceUrl, 7=showOverlay.
- * Content saved with the removed seoHeading field may carry one more row after these; it is ignored.
+ * 3=destinationLabel, 4=destinationUrl, 5=experienceLabel, 6=experienceUrl, 7=showOverlay, 8=activeMode.
+ * Content saved with the removed seoHeading field may hold its text at 8; it is not a valid mode, so it reads as auto.
+ * Content saved before showOverlay existed shifts activeMode up to 7.
  */
 export function parseConfig(configRows: HTMLElement[]): HeroVideoConfig {
   const cell = (i: number): Element | null => configRows[i]?.children[0] ?? null;
@@ -27,6 +29,7 @@ export function parseConfig(configRows: HTMLElement[]): HeroVideoConfig {
     experienceLabel: cellText(5) || 'Experiences',
     experienceHref: cellAnchor(6)?.getAttribute('href') || '/en/experience/',
     showOverlay,
+    activeMode: toSiteMode(cellText(8)) ?? toSiteMode(cellText(7)),
   };
 }
 

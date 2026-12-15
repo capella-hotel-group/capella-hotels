@@ -32,7 +32,24 @@ describe('hero-video parseConfig', () => {
     const config = parseConfig([...BASE_CONFIG, ...extra].map((cell) => row(cell)));
 
     expect(config).not.toHaveProperty('seoHeading');
-    expect(config).toMatchObject({ prefix: 'See', suffix: 'with new eyes', showOverlay });
+    expect(config).toMatchObject({ prefix: 'See', suffix: 'with new eyes', showOverlay, activeMode: null });
+  });
+
+  it.each([
+    ['experiences', 'experiences'],
+    ['Destinations', 'destinations'],
+    ['', null],
+    ['unknown', null],
+  ])('reads the active mode %j as %j', (cell, expected) => {
+    const config = parseConfig([...BASE_CONFIG, 'true', cell].map((value) => row(value)));
+
+    expect(config.activeMode).toBe(expected);
+  });
+
+  it('reads the active mode when content predates the show-overlay row', () => {
+    const config = parseConfig([...BASE_CONFIG, 'experiences'].map((value) => row(value)));
+
+    expect(config).toMatchObject({ activeMode: 'experiences', showOverlay: true });
   });
 });
 

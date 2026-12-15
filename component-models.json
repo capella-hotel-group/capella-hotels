@@ -229,25 +229,6 @@
             "value": "highlight"
           }
         ]
-      },
-      {
-        "component": "select",
-        "name": "mode",
-        "label": "Mode",
-        "options": [
-          {
-            "name": "All (always visible)",
-            "value": ""
-          },
-          {
-            "name": "Experiences",
-            "value": "experiences"
-          },
-          {
-            "name": "Destinations",
-            "value": "destinations"
-          }
-        ]
       }
     ]
   },
@@ -2924,6 +2905,24 @@
         "name": "showOverlay",
         "label": "Show Media Overlay",
         "value": true
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "activeMode",
+        "label": "Active Toggle Mode",
+        "description": "Which side of the Destinations / Experiences toggle is shown as active on this page.",
+        "required": true,
+        "options": [
+          {
+            "name": "Destinations",
+            "value": "destinations"
+          },
+          {
+            "name": "Experiences",
+            "value": "experiences"
+          }
+        ]
       }
     ]
   },
