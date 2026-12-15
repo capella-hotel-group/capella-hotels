@@ -6,21 +6,21 @@ header {
     --site-header-inline: 24px;
     --site-header-text: var(--color-text-action-default, #1b364b);
     --site-header-surface: var(--color-surface-general-subtle, #f9f6f6);
-    /* One duration/curve for every state change so bar, colours and logo move together. */
+    /* Design-prototype motion: a soft ease for colour and size changes, a settle curve for the slide. */
     --site-header-duration: 0.45s;
-    --site-header-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --site-header-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --site-header-settle: cubic-bezier(0.22, 1, 0.36, 1);
+    --site-header-slide-duration: 0.6s;
 
     position: relative;
     z-index: 100;
     height: var(--site-header-height);
     background: transparent;
-    /* Kept in lockstep with .header-menu-panel's clip-path transition below so the
-       header's surface and the panel read as one continuous block, not two effects. */
     transition:
         background-color var(--site-header-duration) var(--site-header-ease),
         height var(--site-header-duration) var(--site-header-ease),
         box-shadow var(--site-header-duration) var(--site-header-ease),
-        transform var(--site-header-duration) var(--site-header-ease);
+        transform var(--site-header-slide-duration) var(--site-header-settle);
 }
 
 /* Figma's open-menu overlay uses a subtle cream surface for the whole panel,
@@ -28,8 +28,10 @@ header {
 header:has(.header-menu-panel.is-open) {
     background: var(--site-header-surface);
     /* Drops `transform` so a slide-in still running when the menu opens is cancelled at once; a transformed header
-       would become the containing block of the fixed panel and squeeze it into the bar. */
+       would become the containing block of the fixed panel and squeeze it into the bar. The settle curve keeps the
+       bar's surface in step with .header-menu-panel's clip-path, so the two read as one block opening. */
     transition-property: background-color, height, box-shadow;
+    transition-timing-function: var(--site-header-settle);
     box-shadow: none;
 }
 
@@ -40,14 +42,11 @@ header {
     right: 0;
 }
 
-/* Slides away while scrolling down (see lib/scroll-state.ts). Only ever set while the menu is closed, so the
-   fixed menu panel inside the header is never positioned against a transformed ancestor. */
+/* Slides away while scrolling down (see lib/scroll-state.ts), on the same curve both ways as in the prototype.
+   Only ever set while the menu is closed, so the fixed menu panel inside the header is never positioned against a
+   transformed ancestor. */
 header.is-hidden {
-    transform: translateY(-100%);
-    /* Slides out on an accelerating curve (it gets out of the way), slides back in on the decelerating default. */
-    transition-timing-function:
-        var(--site-header-ease), var(--site-header-ease), var(--site-header-ease), cubic-bezier(0.4, 0, 1, 1);
-    transition-duration: var(--site-header-duration), var(--site-header-duration), var(--site-header-duration), 0.3s;
+    transform: translate3d(0, -100%, 0);
 }
 
 .header-inner {
@@ -981,6 +980,7 @@ header .header-cta:focus-visible,
 
 header:has(.header-menu-panel.is-open) .header-inner {
     background: var(--site-header-surface);
+    transition-timing-function: var(--site-header-settle);
 }
 
 @media (prefers-reduced-motion: reduce) {
