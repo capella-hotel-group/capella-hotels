@@ -323,6 +323,18 @@ describe('header overlay theme', () => {
     expect(header.dataset.theme).toBe('overlay');
   });
 
+  it('probes the resting bar height while the bar height is animating', async () => {
+    const { block, header } = await themedHeader();
+    header.style.setProperty('--site-header-height', '104px');
+    setRect(header, 0, 120);
+    block.dataset.headerTheme = 'overlay';
+    setRect(block, 110, 1000);
+
+    flushAnimationFrames();
+
+    expect(header.dataset.theme).toBeUndefined();
+  });
+
   it('does not apply a theme when a declared block does not intersect the header bottom edge', async () => {
     const { block, header } = await themedHeader();
     block.dataset.headerTheme = 'overlay';
