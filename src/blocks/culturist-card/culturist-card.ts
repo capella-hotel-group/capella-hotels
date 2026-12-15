@@ -1,6 +1,7 @@
 import { moveInstrumentation } from '@/app/scripts.js';
 import { getPublishBaseUrl } from '@/utils/env.js';
 import { resolvePageLinkHref } from '@/utils/page-link.js';
+import { linesFromCell } from '@/utils/richtext.js';
 
 type ReferenceValue = string | { _path?: string; _publishUrl?: string } | null | undefined;
 
@@ -329,19 +330,18 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     experience.append(eyebrow);
   }
 
-  const titleText = textFromField(titleField);
-  if (titleText) {
+  const titleLines = linesFromCell(titleField);
+  if (titleLines.length) {
     const title = document.createElement('h3');
     title.className = 'culturist-card-title';
-    if (titleField) {
-      moveInstrumentation(titleField, title);
-      const paragraphs = [...titleField.children].filter((child) => child.tagName === 'P');
-      const sources = paragraphs.length ? paragraphs : [titleField];
-      sources.forEach((source, index) => {
-        if (index > 0) title.append(document.createElement('br'));
-        while (source.firstChild) title.append(source.firstChild);
-      });
-    }
+    if (titleField) moveInstrumentation(titleField, title);
+    titleLines.forEach((line, index) => {
+      // keeps a word boundary in the heading's text content; collapses visually between block spans
+      if (index > 0) title.append(' ');
+      const span = document.createElement('span');
+      span.textContent = line;
+      title.append(span);
+    });
     experience.append(title);
   }
 

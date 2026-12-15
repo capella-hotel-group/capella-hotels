@@ -173,7 +173,11 @@
     text-transform: uppercase;
 }
 
-.culturist-card-title p + p {
+.culturist-card-title span {
+    display: block;
+}
+
+.culturist-card-title span + span {
     margin-left: calc(0px - var(--dimension-spacing-general-2xl));
 }
 
