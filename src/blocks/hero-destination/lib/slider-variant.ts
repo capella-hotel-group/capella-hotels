@@ -13,6 +13,7 @@ import { ownsPageHeading } from './page-heading';
 import { parseCarouselConfig, parseIntro, parseItems, splitBlockRows } from './parse';
 import { createHeadingSequencer } from './slide-headings';
 import { initSwipe } from './swipe';
+import { takeSeoHeading } from '@/utils/seo-heading.js';
 
 let instanceCount = 0;
 
@@ -40,6 +41,7 @@ function isEditorOrFramed(): boolean {
 }
 
 export default function decorateSlider(block: HTMLElement): void {
+  const seoHeading = takeSeoHeading(block, 'hero-destination');
   const rows = [...block.children] as HTMLElement[];
   const { introRows, configRows } = splitBlockRows(rows.filter((row) => row.children.length <= 1));
   const itemRows = rows.filter((row) => row.children.length > 1);
@@ -47,7 +49,10 @@ export default function decorateSlider(block: HTMLElement): void {
   const { autoplay, loop, intervalSeconds, transitionEffect, simulateTouch, showOverlay } =
     parseCarouselConfig(configRows);
   const items = parseItems(itemRows);
-  if (items.length === 0) return;
+  if (items.length === 0) {
+    if (seoHeading) block.prepend(seoHeading);
+    return;
+  }
   block.classList.toggle('hero-destination--no-overlay', !showOverlay);
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -57,9 +62,10 @@ export default function decorateSlider(block: HTMLElement): void {
   // A lone video, or one nobody advances past, loops; otherwise it plays once and hands over.
   const videoLoop = items.length === 1 || !autoplay;
 
-  const firstHeadingTag = ownsPageHeading(block) ? 'h1' : 'h2';
+  const firstHeadingTag = !seoHeading && ownsPageHeading(block) ? 'h1' : 'h2';
   block.setAttribute('data-testid', 'hero-destination');
   block.innerHTML = '';
+  if (seoHeading) block.append(seoHeading);
   instanceCount += 1;
   const idPrefix = `hero-destination-${instanceCount}`;
 
