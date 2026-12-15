@@ -34,7 +34,20 @@
         var(--dimension-layout-module-padding-block) var(--dimension-layout-module-padding-inline-s);
 }
 
-.text-with-image .text-col h3 {
+/* SEO heading: visually hidden, still exposed to crawlers and assistive tech */
+.text-with-image .text-with-image-seo-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.text-with-image .text-col .title {
     font-family: var(--type-font-family-heading);
     font-weight: var(--type-font-weight-heading);
     text-transform: uppercase;
@@ -413,6 +426,10 @@
     .text-with-image:not(.gift-card) .image-col {
         width: 100%;
         aspect-ratio: 4 / 5;
+    }
+
+    .text-with-image:not(.gift-card) .image-col .image-link {
+        height: 100%;
     }
 
     .text-with-image:not(.gift-card) .image-col img {

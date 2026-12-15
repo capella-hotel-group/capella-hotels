@@ -1,7 +1,8 @@
 import { moveInstrumentation } from '@/app/scripts.js';
 import { getPublishBaseUrl } from '@/utils/env.js';
+import { resolvePageLinkHref } from '@/utils/page-link.js';
 
-type ReferenceValue = string | { _path?: string } | null | undefined;
+type ReferenceValue = string | { _path?: string; _publishUrl?: string } | null | undefined;
 
 type RichTextValue = {
   html?: string;
@@ -83,8 +84,8 @@ function resolveAssetUrl(path?: string | null): string | null {
 }
 
 function resolveLinkHref(internalRef: ReferenceValue, externalLink?: string | null): string | null {
-  const internalPath = getReferencePath(internalRef);
-  if (internalPath) return resolveAssetUrl(internalPath);
+  const internalHref = resolvePageLinkHref(internalRef);
+  if (internalHref) return internalHref;
   return externalLink || null;
 }
 
@@ -208,7 +209,7 @@ function buildEnquireLink(
 
   const enquire = document.createElement('a');
   enquire.className = 'culturist-card-cta-link culturist-card-cta-link--enquire';
-  enquire.href = href;
+  enquire.href = resolvePageLinkHref(href);
   enquire.textContent = label;
 
   if (textFromField(openInNewTabField).toLowerCase() === 'true') {

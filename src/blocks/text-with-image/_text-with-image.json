@@ -10,6 +10,7 @@
             "template": {
               "name": "Text with Image",
               "model": "text-with-image",
+              "filter": "text-with-image",
               "classes": ""
             }
           }
@@ -74,6 +75,14 @@
           "component": "boolean",
           "name": "cta_openInNewTab",
           "label": "CTA Open in new tab",
+          "valueType": "boolean",
+          "value": false
+        },
+        {
+          "component": "boolean",
+          "name": "classes_noimagelink",
+          "label": "Disable image link",
+          "description": "When on, the image is not linked to the CTA link. The text CTA is unaffected.",
           "valueType": "boolean",
           "value": false
         },
@@ -200,5 +209,20 @@
       ]
     }
   ],
-  "filters": []
+  "filters": [
+    {
+      "id": "text-with-image",
+      "rte": {
+        "toolbar": {
+          "format": ["bold", "italic", "underline", "strike"],
+          "list": ["bullet_list", "ordered_list"],
+          "insert": ["link", "unlink"],
+          "sr_script": ["superscript", "subscript"],
+          "editor": ["removeformat", "paste_text"],
+          "sections": ["format", "list", "insert", "sr_script", "editor"]
+        }
+      },
+      "components": ["text-with-image"]
+    }
+  ]
 }

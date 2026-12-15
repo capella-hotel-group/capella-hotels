@@ -54,7 +54,7 @@
           "valueType": "string",
           "required": true,
           "validation": {
-            "rootPath": "/content/dam/capella-hotels/content-fragment/experiences"
+            "rootPath": "/content/dam/capella-hotels"
           }
         },
         {

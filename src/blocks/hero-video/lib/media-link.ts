@@ -21,3 +21,17 @@ export function applyMediaLink(anchor: HTMLAnchorElement, item: HeroVideoItem, i
     anchor.removeAttribute('rel');
   }
 }
+
+/** Names the visible media after the active item's alt text; without any, it stays decorative. */
+export function applyMediaAlt(mediaEl: HTMLElement, item: HeroVideoItem): void {
+  const alt = item.videoAlt || item.posterAlt;
+  if (alt) {
+    mediaEl.setAttribute('role', 'img');
+    mediaEl.setAttribute('aria-label', alt);
+    mediaEl.removeAttribute('aria-hidden');
+  } else {
+    mediaEl.removeAttribute('role');
+    mediaEl.removeAttribute('aria-label');
+    mediaEl.setAttribute('aria-hidden', 'true');
+  }
+}

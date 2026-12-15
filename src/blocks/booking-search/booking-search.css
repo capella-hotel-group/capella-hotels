@@ -361,8 +361,9 @@
     box-sizing: border-box;
     width: 100%;
     /* The trimmed text's ascenders/descenders paint outside its box; the padding keeps the scroll
-       container from cropping them, and the equal negative margin keeps the 100px layout. */
-    height: 110px;
+       container from cropping them, and the equal negative margin keeps the 160px layout
+       (6 options of 10px with 20px gaps). */
+    height: 170px;
     margin: -5px 0;
     padding: 5px 0;
     padding-inline-end: var(--dimension-spacing-general-m);
@@ -385,7 +386,7 @@
     inset-inline-end: 10px;
     z-index: 1;
     width: 6px;
-    height: 100px;
+    height: 160px;
     padding: 0;
     border-radius: var(--corner-radius-round);
     background-color: var(--color-surface-general-opaque);

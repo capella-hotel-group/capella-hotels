@@ -401,6 +401,7 @@ describe('text-with-cta hCaptcha', () => {
       expect.objectContaining({ property: 'CPMAC', captchaEnabled: false, captchaToken: '' }),
     );
     expect(form.querySelector('.text-with-cta-status')?.textContent).toBe('Sorry, please try again.');
+    expect(form.querySelector('.text-with-cta-status')?.classList.contains('is-error')).toBe(true);
   });
 
   it('shows a retry message when country validation cannot load', async () => {

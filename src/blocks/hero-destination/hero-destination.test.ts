@@ -170,6 +170,31 @@ describe('hero-destination pause mechanism', () => {
     expect([...later.querySelectorAll('.hero-destination-heading')].map((h) => h.tagName)).toEqual(['H2', 'H2']);
   });
 
+  it('keeps an authored SEO h1 and renders every slide heading as h2', () => {
+    document.body.innerHTML = '<main><div class="section"></div></main>';
+    const block = buildBlock(['true', '5'], 2, 'image');
+    block.insertAdjacentHTML('beforeend', '<div><div><h1>Capella Destinations</h1></div></div>');
+    document.querySelector('.section')!.append(block);
+    decorate(block);
+
+    const h1s = block.querySelectorAll('h1');
+    expect(h1s).toHaveLength(1);
+    expect(h1s[0].className).toBe('hero-destination-seo-heading');
+    expect([...block.querySelectorAll('.hero-destination-heading')].map((h) => h.tagName)).toEqual(['H2', 'H2']);
+  });
+
+  it('drops the SEO h1 when the page already has a visible h1', () => {
+    document.body.innerHTML = '<main><div class="section"><h1>Visible title</h1></div></main>';
+    const block = buildBlock(['true', '5'], 2, 'image');
+    block.insertAdjacentHTML('beforeend', '<div><div><h1>Hidden</h1></div></div>');
+    document.querySelector('.section')!.append(block);
+    decorate(block);
+
+    expect(document.querySelectorAll('main h1')).toHaveLength(1);
+    expect(block.querySelector('.hero-destination-seo-heading')).toBeNull();
+    expect([...block.querySelectorAll('.hero-destination-heading')].map((h) => h.tagName)).toEqual(['H2', 'H2']);
+  });
+
   it('pauses on mouse hover over pagination dots and resumes on leave', () => {
     const block = buildBlock(['true', '5'], 3, 'image');
     decorate(block);

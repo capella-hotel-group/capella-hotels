@@ -371,6 +371,18 @@
     flex: 0 0 auto;
 }
 
+/* Grab cursor: the shared carousel adds these while the list can scroll / is being dragged */
+.destination-cards-signature .destination-cards-signature-list.is-draggable,
+.destination-cards-signature .destination-cards-signature-list.is-draggable a {
+    cursor: grab;
+}
+
+.destination-cards-signature .destination-cards-signature-list.is-dragging,
+.destination-cards-signature .destination-cards-signature-list.is-dragging a {
+    cursor: grabbing;
+    user-select: none;
+}
+
 /* Desktop: Single row horizontal carousel with scroll - shows exactly 2 cards */
 @media (min-width: 1200px) {
     .destination-cards-signature .destination-cards-signature-list {
@@ -686,7 +698,6 @@
     color: inherit;
 }
 
-.destination-cards-signature .destination-cards-signature-cta:focus,
 .destination-cards-signature .destination-cards-signature-cta:focus-visible {
     outline: 2px solid var(--color-surface-action-default);
     outline-offset: 2px;
@@ -866,7 +877,6 @@
     color: var(--color-surface-action-default);
 }
 
-.destination-cards-signature .destination-cards-signature-destination-item:focus,
 .destination-cards-signature .destination-cards-signature-destination-item:focus-visible {
     outline: 2px solid var(--color-surface-action-default);
     outline-offset: 2px;
@@ -919,7 +929,6 @@
     opacity: 0.8;
 }
 
-.destination-cards-signature .destination-cards-signature-modal-submit:focus,
 .destination-cards-signature .destination-cards-signature-modal-submit:focus-visible {
     outline: 2px solid var(--color-surface-action-default);
     outline-offset: 2px;
@@ -948,7 +957,6 @@
     opacity: 0.6;
 }
 
-.destination-cards-signature .destination-cards-signature-modal-close:focus,
 .destination-cards-signature .destination-cards-signature-modal-close:focus-visible {
     outline: 2px solid var(--color-surface-action-default);
     outline-offset: 2px;

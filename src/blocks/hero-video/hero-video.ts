@@ -4,9 +4,9 @@ import { emitHeroImpression, emitItemSelect, emitMediaError } from './lib/analyt
 import { AutoAdvance } from './lib/auto-advance';
 import { CursorController } from './lib/cursor-controller';
 import { runIntro, shouldSkipIntro, skipIntro } from './lib/intro';
-import { MediaManager } from './lib/media-manager';
-import { applyMediaLink } from './lib/media-link';
-import { parseItems } from './lib/parse';
+import { MediaManager, PORTRAIT_QUERY } from './lib/media-manager';
+import { applyMediaAlt, applyMediaLink } from './lib/media-link';
+import { parseConfig, parseItems } from './lib/parse';
 import { SelectorUI } from './lib/selector-ui';
 import { initSoftNav } from './lib/soft-nav';
 import type { HeroVideoConfig, HeroVideoElement, HeroVideoState, IntroElements } from './lib/types';
@@ -14,36 +14,6 @@ import { TOGGLE_INDICATOR_SHIFT } from './lib/types';
 
 // Set to false to disable the circle that follows the mouse over the hero.
 const CURSOR_FOLLOW_ENABLED = false;
-
-// ── DOM parsing ───────────────────────────────────────────────────────────────
-
-function parseConfig(configRows: HTMLElement[]): HeroVideoConfig {
-  // Each block-level field renders as its own single-cell row, in model declaration order:
-  //   0=prefix, 1=suffix, 2=transition, 3=destinationLabel, 4=destinationUrl,
-  //   5=experienceLabel, 6=experienceUrl, 7=showOverlay. The authored value lives in row.children[0].
-  const cellText = (i: number): string => configRows[i]?.children[0]?.textContent?.trim() ?? '';
-  const cellAnchor = (i: number): HTMLAnchorElement | null =>
-    configRows[i]?.children[0]?.querySelector<HTMLAnchorElement>('a') ?? null;
-
-  const rawTransition = cellText(2).toLowerCase();
-  const transition: HeroVideoConfig['transition'] =
-    rawTransition === 'slide' || rawTransition === 'cut' ? rawTransition : 'crossfade';
-
-  const showOverlayText = cellText(7).toLowerCase();
-  const showOverlay =
-    showOverlayText === 'false' || showOverlayText === '0' || showOverlayText === 'off' ? false : true;
-
-  return {
-    prefix: cellText(0) || 'See',
-    suffix: cellText(1) || 'with new eyes',
-    transition,
-    destinationLabel: cellText(3) || 'Destinations',
-    destinationHref: cellAnchor(4)?.getAttribute('href') || '/en/',
-    experienceLabel: cellText(5) || 'Experiences',
-    experienceHref: cellAnchor(6)?.getAttribute('href') || '/en/experience/',
-    showOverlay,
-  };
-}
 
 // ── DOM builder ───────────────────────────────────────────────────────────────
 
@@ -149,6 +119,8 @@ function buildDOM(
 
   const posterEl = document.createElement('div');
   posterEl.className = 'hero-video-poster';
+  // Named per active item by applyMediaAlt(); decorative until then.
+  posterEl.setAttribute('aria-hidden', 'true');
 
   const videoA = document.createElement('video');
   videoA.className = 'hero-video-video hero-video-video--a';
@@ -253,6 +225,14 @@ function buildDOM(
 
   fragment.append(mediaEl, overlayEl, introPhraseEl, selectorEl, controlsEl, cursorEl, toggleWrapper);
 
+  if (config.seoHeading) {
+    // Reuse the server-rendered <h1> (keeps it in the delivered HTML and its UE instrumentation).
+    const headingEl = config.seoHeadingEl ?? document.createElement('h1');
+    if (!config.seoHeadingEl) headingEl.textContent = config.seoHeading;
+    headingEl.classList.add('hero-video-heading');
+    fragment.prepend(headingEl);
+  }
+
   return {
     root: fragment,
     mediaEl,
@@ -316,6 +296,18 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   media.setTransition(config.transition);
   media.setErrorHandler((item, errorType) => emitMediaError(item.label, item.videoUrl, errorType));
 
+  const portraitQuery = window.matchMedia(PORTRAIT_QUERY);
+  const onOrientationChange = (): void => {
+    // Detached by a soft-nav swap (already adopted into this document, so not the scratch parse doc).
+    if (!block.isConnected && block.ownerDocument === document) {
+      portraitQuery.removeEventListener('change', onOrientationChange);
+      return;
+    }
+    const activeItem = items[state.activeIndex];
+    if (activeItem) media.applyFocalPosition(activeItem);
+  };
+  portraitQuery.addEventListener('change', onOrientationChange);
+
   // Readiness gate: soft-nav awaits this before revealing hero-video on a mode swap so the fade-in
   // coincides with the video crossfade. Resolves on the first decoded frame, or a fallback timeout
   // so blocked autoplay never stalls the transition.
@@ -357,6 +349,7 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     if (!item) return;
     state.activeIndex = index;
     applyMediaLink(dom.mediaLinkEl, item, isAuthoring);
+    applyMediaAlt(dom.posterEl, item);
     syncSuffixLink();
     autoAdvance.cancel();
     media
