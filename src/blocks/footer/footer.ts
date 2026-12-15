@@ -50,7 +50,7 @@ function applyBackgroundTheme(block: HTMLElement, themeBlock: Element | null): v
   const theme = themeBlock?.children[0]?.firstElementChild?.textContent?.trim() || '';
   const isGlobalEn = getFragmentBasePath() === '/global/en';
   block.classList.toggle('footer-theme-global-en', isGlobalEn);
-  block.classList.toggle('footer-theme-clean-white', !isGlobalEn && theme === 'clean-white');
+  block.classList.toggle('footer-theme-clean-white', theme === 'clean-white');
 }
 
 function footerField(block: Element, name: string, rowIndex: number): Element | null {
