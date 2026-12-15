@@ -43,6 +43,7 @@ function addHero(bottom: number, sectionIndex = 0): HTMLElement {
   const hero = document.createElement('div');
   hero.className = 'hero-banner block';
   setRect(hero, 0, bottom);
+  Object.defineProperty(hero, 'offsetHeight', { configurable: true, value: bottom });
   main.children[sectionIndex].append(hero);
   return hero;
 }
@@ -165,24 +166,35 @@ describe('header hide on scroll', () => {
     expect(header.classList.contains('is-hidden')).toBe(false);
   });
 
-  it('ignores movements under 8px', () => {
+  it('ignores movements of 2px or less', () => {
     const header = watch();
     scrollTo(200);
-
-    scrollTo(195);
     expect(header.classList.contains('is-hidden')).toBe(true);
-    scrollTo(205);
-    scrollTo(200);
+
+    scrollTo(198);
+    scrollTo(196);
+    expect(header.classList.contains('is-hidden')).toBe(true);
+    scrollTo(193);
+    expect(header.classList.contains('is-hidden')).toBe(false);
+  });
+
+  it('falls back to the resting header height without a hero', () => {
+    const header = watch();
+    scrollTo(130);
+    expect(header.classList.contains('is-hidden')).toBe(false);
+    scrollTo(140);
     expect(header.classList.contains('is-hidden')).toBe(true);
   });
 
-  it('stays visible within the header height of the top', () => {
+  it('stays visible until 60% of the hero has scrolled by', () => {
+    addHero(1000);
     const header = watch();
-    scrollTo(200);
-    expect(header.classList.contains('is-hidden')).toBe(true);
 
-    scrollTo(89);
+    scrollTo(300);
+    scrollTo(600);
     expect(header.classList.contains('is-hidden')).toBe(false);
+    scrollTo(610);
+    expect(header.classList.contains('is-hidden')).toBe(true);
   });
 
   it('does not hide on a restored mid-page scroll position', () => {
