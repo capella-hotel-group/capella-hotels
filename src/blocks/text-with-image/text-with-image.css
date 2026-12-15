@@ -42,19 +42,6 @@
     }
 }
 
-/* SEO heading: visually hidden, still exposed to crawlers and assistive tech */
-.text-with-image .text-with-image-seo-heading {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    border: 0;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
 .text-with-image .text-col .title {
     font-family: var(--type-font-family-heading);
     font-weight: var(--type-font-weight-heading);
