@@ -103,8 +103,14 @@
 }
 
 /* Figma centres GoudyWtcT's cap height in each line box; the Centered face does this where text-box is unsupported (Firefox). */
-.featured-highlights .featured-highlights-title :is(p, h1, h2, h3, h4, h5, h6) {
+.featured-highlights
+    .featured-highlights-title
+    :is(p, h1, h2, h3, h4, h5, h6, .featured-highlights-title-line):not(.featured-highlights-title-text) {
     font-family: 'GoudyWtcT Centered', var(--type-font-family-heading);
+}
+
+.featured-highlights .featured-highlights-title-line {
+    display: block;
 }
 
 /* Figma renders GoudyWtcT without its kern pairs; kerning narrows lines ~2% and shifts the line breaks. */
@@ -115,7 +121,9 @@
 
 /* Chrome and Safari: trim each line to cap/baseline and add the half-leading back, independent of font metrics. */
 @supports (text-box: trim-both cap alphabetic) {
-    .featured-highlights .featured-highlights-title :is(p, h1, h2, h3, h4, h5, h6) {
+    .featured-highlights
+        .featured-highlights-title
+        :is(p, h1, h2, h3, h4, h5, h6, .featured-highlights-title-line):not(.featured-highlights-title-text) {
         padding-block: calc((var(--typography-line-height-heading-h2) - 1cap) / 2);
         text-box: trim-both cap alphabetic;
     }
