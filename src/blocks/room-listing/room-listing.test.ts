@@ -151,6 +151,28 @@ describe('room-listing', () => {
     expect(boxes.slice(3).every((box) => box.disabled)).toBe(true);
   });
 
+  it('highlights compare rows only when values differ ignoring case, whitespace and punctuation', async () => {
+    HTMLDialogElement.prototype.showModal = jest.fn();
+    const block = await render(
+      [
+        room(1, 'rooms', { specifications: { size: '1,200 m²', guests: '2 adults', view: 'Sea' } }),
+        room(2, 'rooms', { specifications: { size: '1200M²', guests: '2  Adults.', view: 'Garden' } }),
+      ],
+      '5',
+    );
+    block
+      .querySelectorAll<HTMLInputElement>('[data-testid="room-listing-compare-checkbox"]')
+      .forEach((box) => box.click());
+    block.querySelector<HTMLButtonElement>('[data-testid="room-listing-compare-open"]')!.click();
+
+    const rows = [...block.querySelectorAll('.room-listing-compare-data')];
+    const isDifferent = (label: string) =>
+      rows.find((r) => r.firstElementChild?.textContent === label)!.classList.contains('is-different');
+    expect(isDifferent('Size')).toBe(false);
+    expect(isDifferent('Guests')).toBe(false);
+    expect(isDifferent('View')).toBe(true);
+  });
+
   it('queries the PageListing persisted query for the authored folder', async () => {
     const block = await render([room(1, 'rooms')]);
 

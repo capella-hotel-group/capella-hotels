@@ -99,6 +99,8 @@ const textOf = (element?: Element | null): string => element?.textContent?.trim(
 // aem-content renders as a link; fall back to the cell text
 const rowLinkOrText = (row: Element): string => row.querySelector('a')?.getAttribute('href')?.trim() || textOf(row);
 const str = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+// CAP-138: compare spec values ignoring case, whitespace and punctuation (e.g. "77 m²" vs "77M²", "1,200" vs "1200")
+const normalizeCompareValue = (value: string): string => value.replace(/[\s\p{P}]/gu, '').toLowerCase();
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 
@@ -750,7 +752,7 @@ function createCompare(
 
     COMPARE_ROWS.forEach(([label, read]) => {
       const values = selected.map(read);
-      const differs = values.length > 1 && new Set(values).size > 1;
+      const differs = values.length > 1 && new Set(values.map(normalizeCompareValue)).size > 1;
       const dataRow = row(`room-listing-compare-data${differs ? ' is-different' : ''}`);
       dataRow.append(cell(null, 'room-listing-compare-label', 'rowheader'));
       dataRow.lastElementChild!.textContent = label;
