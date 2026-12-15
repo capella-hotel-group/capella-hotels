@@ -19,9 +19,6 @@ export interface HeroVideoConfig {
   experienceLabel: string;
   experienceHref: string;
   showOverlay: boolean;
-  seoHeading: string;
-  /** Server-rendered <h1> from the seoHeading/seoHeadingType field collapse; null on older content. */
-  seoHeadingEl: HTMLHeadingElement | null;
 }
 
 /** hero-video block element carrying the soft-nav readiness gate promise. */

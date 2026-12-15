@@ -9,7 +9,7 @@ import { applyMediaAlt, applyMediaLink } from './lib/media-link';
 import { parseConfig, parseItems } from './lib/parse';
 import { SelectorUI } from './lib/selector-ui';
 import { initSoftNav } from './lib/soft-nav';
-import type { HeroVideoConfig, HeroVideoElement, HeroVideoState, IntroElements } from './lib/types';
+import type { HeroVideoConfig, HeroVideoElement, HeroVideoItem, HeroVideoState, IntroElements } from './lib/types';
 import { TOGGLE_INDICATOR_SHIFT } from './lib/types';
 
 // Set to false to disable the circle that follows the mouse over the hero.
@@ -90,8 +90,10 @@ function buildToggle(
 function buildDOM(
   config: HeroVideoConfig,
   isAuthoring: boolean,
+  ownsPageHeading: boolean,
 ): {
   root: DocumentFragment;
+  headingEl: HTMLHeadingElement | null;
   mediaEl: HTMLElement;
   mediaLinkEl: HTMLAnchorElement;
   posterEl: HTMLElement;
@@ -225,16 +227,16 @@ function buildDOM(
 
   fragment.append(mediaEl, overlayEl, introPhraseEl, selectorEl, controlsEl, cursorEl, toggleWrapper);
 
-  if (config.seoHeading) {
-    // Reuse the server-rendered <h1> (keeps it in the delivered HTML and its UE instrumentation).
-    const headingEl = config.seoHeadingEl ?? document.createElement('h1');
-    if (!config.seoHeadingEl) headingEl.textContent = config.seoHeading;
-    headingEl.classList.add('hero-video-heading');
+  // Visually hidden page H1 mirroring the selector sentence; its text follows the active item.
+  const headingEl = ownsPageHeading ? document.createElement('h1') : null;
+  if (headingEl) {
+    headingEl.className = 'hero-video-heading';
     fragment.prepend(headingEl);
   }
 
   return {
     root: fragment,
+    headingEl,
     mediaEl,
     mediaLinkEl,
     posterEl,
@@ -278,8 +280,19 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     muted: true,
   };
 
-  const dom = buildDOM(config, isAuthoring);
+  const dom = buildDOM(
+    config,
+    isAuthoring,
+    // Rows of this block (incl. a legacy SEO heading row) are replaced below, so they don't count.
+    ![...block.ownerDocument.querySelectorAll('main h1')].some((h1) => !block.contains(h1)),
+  );
   block.replaceChildren(dom.root);
+  const syncHeading = (item: HeroVideoItem): void => {
+    if (dom.headingEl) {
+      dom.headingEl.textContent = [config.prefix, item.label, config.suffix].filter(Boolean).join(' ');
+    }
+  };
+  syncHeading(items[state.activeIndex]!);
   // A lone item loops forever; with several, `ended` drives auto-advance to the next item.
   dom.videoA.loop = items.length < 2;
   dom.videoB.loop = items.length < 2;
@@ -348,6 +361,7 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     const item = items[index];
     if (!item) return;
     state.activeIndex = index;
+    syncHeading(item);
     applyMediaLink(dom.mediaLinkEl, item, isAuthoring);
     applyMediaAlt(dom.posterEl, item);
     syncSuffixLink();

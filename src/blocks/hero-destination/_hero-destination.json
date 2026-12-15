@@ -10,8 +10,7 @@
             "template": {
               "name": "Hero Destination",
               "model": "hero-destination",
-              "filter": "hero-destination",
-              "seoHeadingType": "h1"
+              "filter": "hero-destination"
             }
           }
         }
@@ -108,22 +107,6 @@
           "name": "showOverlay",
           "label": "Show Media Overlay",
           "value": true
-        },
-        {
-          "component": "text",
-          "valueType": "string",
-          "name": "seoHeading",
-          "label": "SEO Heading (H1)",
-          "description": "Rendered as the page H1 for search engines and screen readers; not visible on screen. Used only when the page has no other H1; slide headings then become H2."
-        },
-        {
-          "component": "text",
-          "valueType": "string",
-          "name": "seoHeadingType",
-          "label": "SEO Heading Type",
-          "value": "h1",
-          "hidden": true,
-          "readOnly": true
         }
       ]
     },

@@ -214,19 +214,6 @@ function buildCarouselCard(card: Record<string, any>): HTMLLIElement {
   return slide;
 }
 
-function buildSeoHeading(row?: Element): HTMLHeadingElement | null {
-  const text = row?.textContent?.trim() ?? '';
-  if (!text || /^h[1-6]$/i.test(text)) return null;
-  // Reuse the server-rendered <h2> so it keeps its UE instrumentation
-  let heading = row?.querySelector<HTMLHeadingElement>('h2');
-  if (!heading) {
-    heading = document.createElement('h2');
-    heading.textContent = text;
-  }
-  heading.classList.add('culturist-carousel-seo-heading');
-  return heading;
-}
-
 const CARD_SELECTOR = '.culturist-carousel-carousel-card';
 const REAL_CARD_SELECTOR = `${CARD_SELECTOR}:not([data-clone])`;
 const SETTLE_DELAY_MS = 120;
@@ -691,20 +678,18 @@ export default async function decorate(block: HTMLElement): Promise<void> {
 
   const titlePrefixRow = rows[firstDataRowIndex];
   const titleSuffixRow = rows[firstDataRowIndex + 1];
-  // Block fields render as single-cell rows (id, then seoHeading); items always have one cell per field
+  // Block fields render as single-cell rows; items always have one cell per field
   const isFieldRow = (row: Element) => row.querySelectorAll(':scope > div').length < 2;
   const dataRows = rows.slice(firstDataRowIndex + 2);
   const fieldRows = dataRows.filter(isFieldRow);
   const findFieldRow = (name: string) =>
     rows.find((row) => row.matches(`[data-aue-prop="${name}"]`) || row.querySelector(`[data-aue-prop="${name}"]`));
-  // Older blocks omit rows for fields they never stored, so a lone field row can be either id or seoHeading
+  // Content authored with the removed seoHeading field may still deliver that row after the id
   const looksLikeId = (row: Element) => {
     const text = row.textContent?.trim() ?? '';
     return /^[a-z0-9][a-z0-9_-]*$/.test(text) && !/^h[1-6]$/.test(text) && !row.querySelector('h1, h2, h3, h4, h5, h6');
   };
   const idRow = findFieldRow('id') ?? (fieldRows.length > 1 ? fieldRows[0] : fieldRows.find(looksLikeId));
-  const seoHeadingRow =
-    findFieldRow('seoHeading') ?? (fieldRows.length > 1 ? fieldRows[1] : fieldRows.find((row) => row !== idRow));
   const blockId = idRow?.textContent?.trim();
   if (blockId) block.id = blockId;
 
@@ -734,7 +719,12 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   const titleBlock = document.createElement('div');
   titleBlock.className = 'culturist-carousel-title-block';
 
+  // Visually hidden H2 mirroring the visible title, kept in sync with the selected destination
+  const seoHeading = document.createElement('h2');
+  seoHeading.className = 'culturist-carousel-seo-heading';
+
   const titlePrefixText = titlePrefixRow?.textContent?.trim() || '';
+  const titleSuffixText = titleSuffixRow?.textContent?.trim() || '';
   if (titlePrefixText) {
     const titleTop = document.createElement('div');
     titleTop.className = 'culturist-carousel-title-top';
@@ -827,6 +817,7 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     const tabNameText =
       tabCells && tabCells[0] ? tabCells[0].textContent?.trim() : `Destination ${currentTabIndex + 1}`;
     destinationLabel.textContent = tabNameText || `Destination ${currentTabIndex + 1}`;
+    seoHeading.textContent = [titlePrefixText, destinationLabel.textContent, titleSuffixText].filter(Boolean).join(' ');
     destinationList.querySelectorAll('.culturist-carousel-destination-option').forEach((option, index) => {
       option.setAttribute('aria-selected', String(index === currentTabIndex));
     });
@@ -1029,7 +1020,6 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   destinationWrapper.append(destinationDropdown);
   titleBlock.append(destinationWrapper);
 
-  const titleSuffixText = titleSuffixRow?.textContent?.trim() || '';
   if (titleSuffixText) {
     const titleBottom = document.createElement('div');
     titleBottom.className = 'culturist-carousel-title-bottom';
@@ -1052,8 +1042,6 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     await renderGalleryCarousel(carouselCol, initialCfRef, carouselOptions);
   }
 
-  const seoHeading = buildSeoHeading(seoHeadingRow);
-
   moveInstrumentation(block, wrapper);
-  block.replaceChildren(...(seoHeading ? [seoHeading] : []), wrapper);
+  block.replaceChildren(seoHeading, wrapper);
 }

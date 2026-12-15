@@ -370,8 +370,7 @@
                 "template": {
                   "name": "Culturist Carousel",
                   "filter": "culturist-carousel",
-                  "model": "culturist-carousel",
-                  "seoHeadingType": "h2"
+                  "model": "culturist-carousel"
                 }
               }
             }
@@ -774,8 +773,7 @@
                 "template": {
                   "name": "Hero Destination",
                   "model": "hero-destination",
-                  "filter": "hero-destination",
-                  "seoHeadingType": "h1"
+                  "filter": "hero-destination"
                 }
               }
             }
@@ -806,8 +804,7 @@
                 "template": {
                   "name": "Hero Video",
                   "model": "hero-video",
-                  "filter": "hero-video",
-                  "seoHeadingType": "h1"
+                  "filter": "hero-video"
                 }
               }
             }
