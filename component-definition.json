@@ -757,6 +757,7 @@
                 "template": {
                   "name": "Hero Banner",
                   "model": "hero-banner",
+                  "seoHeadingType": "h1",
                   "classes": ""
                 }
               }
@@ -773,7 +774,8 @@
                 "template": {
                   "name": "Hero Destination",
                   "model": "hero-destination",
-                  "filter": "hero-destination"
+                  "filter": "hero-destination",
+                  "seoHeadingType": "h1"
                 }
               }
             }
