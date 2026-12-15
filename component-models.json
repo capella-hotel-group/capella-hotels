@@ -3112,6 +3112,135 @@
     ]
   },
   {
+    "id": "highlight-slider",
+    "fields": [
+      {
+        "component": "text",
+        "name": "id",
+        "valueType": "string",
+        "label": "Block ID",
+        "description": "Sets the id attribute on the block, usable as an anchor target.",
+        "value": "",
+        "placeholder": "e.g., highlights"
+      },
+      {
+        "component": "text",
+        "name": "dataTestId",
+        "valueType": "string",
+        "label": "Data Test ID",
+        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
+        "value": "",
+        "placeholder": "highlight-slider"
+      },
+      {
+        "component": "text",
+        "name": "eyebrow",
+        "valueType": "string",
+        "label": "Eyebrow Heading",
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "title",
+        "valueType": "string",
+        "label": "Main Heading",
+        "description": "Use a line break to control where the heading wraps.",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "highlights",
+        "valueType": "string",
+        "label": "Highlight Bullet Points",
+        "description": "Key accommodation features, usually as a bulleted list.",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "aem-content",
+        "name": "primaryLink",
+        "valueType": "string",
+        "label": "Primary Utility Link URL",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "primaryLinkText",
+        "valueType": "string",
+        "label": "Primary Utility Link Label",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "boolean",
+        "name": "primaryLinkOpenInNewTab",
+        "valueType": "boolean",
+        "label": "Primary Link Open in new tab",
+        "value": false
+      },
+      {
+        "component": "aem-content",
+        "name": "secondaryLink",
+        "valueType": "string",
+        "label": "Secondary Utility Link URL",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "secondaryLinkText",
+        "valueType": "string",
+        "label": "Secondary Utility Link Label",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "boolean",
+        "name": "secondaryLinkOpenInNewTab",
+        "valueType": "boolean",
+        "label": "Secondary Link Open in new tab",
+        "value": false
+      }
+    ]
+  },
+  {
+    "id": "highlight-slider-item",
+    "fields": [
+      {
+        "component": "reference",
+        "name": "image",
+        "valueType": "string",
+        "label": "Card Image",
+        "description": "Recommended size: 900 x 1100 px (9:11); keep the key subject clear of the top-left text area.",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "imageAlt",
+        "valueType": "string",
+        "label": "Image Alt Text",
+        "description": "Describes the image for screen readers.",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "cardTitle",
+        "valueType": "string",
+        "label": "Card Heading",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "cardDescription",
+        "valueType": "string",
+        "label": "Card Description",
+        "value": ""
+      }
+    ]
+  },
+  {
     "id": "hotel-architect",
     "fields": [
       {
