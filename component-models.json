@@ -3470,6 +3470,81 @@
     ]
   },
   {
+    "id": "image-stepper",
+    "fields": [
+      {
+        "component": "text",
+        "name": "eyebrow",
+        "valueType": "string",
+        "label": "Eyebrow Heading",
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "heading",
+        "valueType": "string",
+        "label": "Heading",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "introDescription",
+        "valueType": "string",
+        "label": "Intro Description",
+        "required": true,
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "image-stepper-item",
+    "fields": [
+      {
+        "component": "text",
+        "name": "stepHeading",
+        "valueType": "string",
+        "label": "Step Heading",
+        "description": "Title for this step.",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "reference",
+        "name": "stepVideo",
+        "valueType": "string",
+        "label": "Step Video",
+        "description": "Video for this step.",
+        "required": true
+      },
+      {
+        "component": "richtext",
+        "name": "stepDescription",
+        "valueType": "string",
+        "label": "Step Description",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "ctaLabel",
+        "valueType": "string",
+        "label": "CTA Label",
+        "description": "Link text for this step.",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "aem-content",
+        "name": "ctaUrl",
+        "valueType": "string",
+        "label": "CTA URL",
+        "description": "Destination for this step's link.",
+        "required": true
+      }
+    ]
+  },
+  {
     "id": "interactive-asset",
     "fields": [
       {
