@@ -278,7 +278,8 @@
                 "resourceType": "core/franklin/components/block/v1/block/item",
                 "template": {
                   "name": "Space Option",
-                  "model": "space-option"
+                  "model": "space-option",
+                  "filter": "space-option"
                 }
               }
             }
