@@ -67,6 +67,13 @@ const REARM_MIN_MS = 600;
 const TOUCH_STEP = 40;
 // How long after a finger lifts the browser may still be running its own fling.
 const TOUCH_MOMENTUM_MS = 3000;
+// A halted fling still delivers the scroll it had queued; a caught block is lined back up for this long.
+const HOLD_AFTER_LIFT_MS = 300;
+// How long after the last wheel event the browser may still be smooth-scrolling the page on its own.
+const WHEEL_CARRY_MS = 600;
+// How long a lift-off locks the page to end the fling it starts.
+const HALT_MS = 50;
+const LOCK_MAX_MS = 3000;
 interface Entry {
   block: HTMLElement;
   carousel: CarouselController;
@@ -97,7 +104,17 @@ let settleFrame: number | undefined;
 let settleTimer: ReturnType<typeof setTimeout> | undefined;
 let flingFrame: number | undefined;
 let lastTouchEnd = -Infinity;
-let haltedOverflow: string | undefined;
+let lastWheel = -Infinity;
+// Last wheel event the block could not cancel, i.e. the page is moving whatever the block does.
+let lastCarry = -Infinity;
+// A finger is on the screen: the browser keeps dragging the page and script cannot cancel it.
+let fingerDown = false;
+// The finger that is down caught a block: the fling it starts on lift-off has to be stopped.
+let holding = false;
+let holdUntil = 0;
+// The root's own inline styles while the page is locked; undefined when it is not.
+let lockedRoot: { overflow: string; gutter: string } | undefined;
+let unlockTimer: ReturnType<typeof setTimeout> | undefined;
 
 function reducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -200,6 +217,7 @@ function syncWatch(): void {
 }
 function setOwner(entry: Entry | undefined): void {
   owner = entry;
+  if (!entry) unlockRoot();
   syncWatch();
 }
 function align(entry: Entry, animate = false): void {
@@ -298,8 +316,9 @@ function candidate(delta: number, excluded?: Entry): Entry | undefined {
     // emit a few pixels at a time and the block would slip past. Direction keeps a block we left from
     // grabbing back.
     const approaching = delta > 0 ? rect.top > 0 : rect.top < 0;
-    const reachable =
-      Math.abs(rect.top) <= ALIGN_TOLERANCE || (approaching && Math.abs(rect.top) <= SNAP_DISTANCE * viewport);
+    // A delta that would carry the block across the alignment point counts however far away it is.
+    const reach = Math.max(SNAP_DISTANCE * viewport, Math.abs(delta));
+    const reachable = Math.abs(rect.top) <= ALIGN_TOLERANCE || (approaching && Math.abs(rect.top) <= reach);
     if (!reachable || Math.abs(rect.top) >= bestDistance) return;
     best = entry;
     bestDistance = Math.abs(rect.top);
@@ -307,27 +326,44 @@ function candidate(delta: number, excluded?: Entry): Entry | undefined {
   return best;
 }
 /**
- * A browser touch fling cannot be cancelled from script and would carry the page straight past a block
- * that just caught it. Making the root unscrollable for a frame ends the fling; the scroll position
- * stays where it is.
+ * Scrolling the browser does on its own (a finger dragging, a fling, wheel momentum it will not let
+ * script cancel) is painted before any script runs, so pulling the page back afterwards shakes the
+ * block. Making the root unscrollable stops that scrolling at the source; script can still move it.
+ * The cap only matters if the event that should end the lock never arrives (a lost touchend).
  */
-function haltMomentum(): void {
-  if (haltedOverflow !== undefined || performance.now() - lastTouchEnd > TOUCH_MOMENTUM_MS) return;
+function lockRoot(releaseAfter = LOCK_MAX_MS): void {
+  if (unlockTimer !== undefined) clearTimeout(unlockTimer);
+  unlockTimer = setTimeout(unlockRoot, releaseAfter);
+  if (lockedRoot) return;
   const root = document.documentElement;
-  haltedOverflow = root.style.overflow;
+  lockedRoot = { overflow: root.style.overflow, gutter: root.style.scrollbarGutter ?? '' };
+  // A classic (Windows) scrollbar would otherwise disappear and shift the layout sideways.
+  root.style.scrollbarGutter = 'stable';
   root.style.overflow = 'hidden';
-  const restore = (): void => {
-    if (haltedOverflow === undefined) return;
-    root.style.overflow = haltedOverflow;
-    haltedOverflow = undefined;
-  };
-  requestAnimationFrame(() => requestAnimationFrame(restore));
-  setTimeout(restore, 50);
+}
+function unlockRoot(): void {
+  if (unlockTimer !== undefined) clearTimeout(unlockTimer);
+  unlockTimer = undefined;
+  if (!lockedRoot) return;
+  const root = document.documentElement;
+  root.style.overflow = lockedRoot.overflow;
+  root.style.scrollbarGutter = lockedRoot.gutter;
+  lockedRoot = undefined;
+}
+/** A browser touch fling cannot be cancelled from script; a short lock ends it where the page is. */
+function haltMomentum(): void {
+  if (performance.now() - lastTouchEnd > TOUCH_MOMENTUM_MS) return;
+  lockRoot(HALT_MS);
+}
+// Momentum the block cannot cancel is still arriving.
+function carried(): boolean {
+  return performance.now() - lastCarry < WHEEL_IDLE_MS;
 }
 // A fast wheel notch or native momentum can carry a block across the alignment point between two events.
 function crossed(): Entry | undefined {
   let hit: Entry | undefined;
-  const reach = SNAP_DISTANCE * window.innerHeight;
+  // While a wheel is still carrying the page (events the block cannot cancel included) any distance counts.
+  const reach = performance.now() - lastWheel < WHEEL_CARRY_MS ? Infinity : SNAP_DISTANCE * window.innerHeight;
   entries.forEach((entry) => {
     const { top } = entry.block.getBoundingClientRect();
     entry.lastTop = top;
@@ -398,8 +434,14 @@ function fling(velocity: number, excluded?: Entry): void {
 }
 function onWheel(event: WheelEvent): void {
   if (flinging()) stopScrollAnimation();
-  if (event.defaultPrevented || !event.cancelable || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX))
-    return;
+  const vertical = !event.ctrlKey && Math.abs(event.deltaY) > Math.abs(event.deltaX);
+  if (vertical) lastWheel = performance.now();
+  if (vertical && !event.cancelable) {
+    lastCarry = lastWheel;
+    // The tail keeps pushing on a page that has been locked against it: keep it locked.
+    if (lockedRoot && owner && !holding) lockRoot(WHEEL_IDLE_MS);
+  }
+  if (event.defaultPrevented || !event.cancelable || !vertical) return;
   const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1);
   if (owner && !owner.block.isConnected) setOwner(undefined);
   // Most wheel input happens far from any block: settle that before touching the DOM.
@@ -495,23 +537,66 @@ function attach(): void {
     'scroll',
     () => {
       entries.forEach((entry) => prime(entry));
-      if (owner && !aligned(owner) && !wheeling() && !settling() && !flinging()) {
-        owner.cancelGesture();
-        setOwner(undefined);
+      if (owner && !aligned(owner) && !wheeling() && !flinging()) {
+        // A finger that caught the block keeps dragging the page; hold the block until it lifts.
+        if (fingerDown && !suspended()) {
+          holding = true;
+          lockRoot();
+          align(owner);
+        } else if (performance.now() < holdUntil && !suspended()) {
+          if (!settling()) align(owner, true);
+        } else if (performance.now() - lastCarry < WHEEL_CARRY_MS && !suspended()) {
+          // Momentum the block cannot cancel would carry the page off it once the settle ends; pin it instead.
+          if (carried()) lockRoot(WHEEL_IDLE_MS);
+          if (!settling()) align(owner);
+        } else if (!settling()) {
+          owner.cancelGesture();
+          setOwner(undefined);
+        }
       }
       const slipped = crossed();
       if (!slipped || owner || settling() || (wheeling() && burst?.released === slipped) || suspended()) return;
       haltMomentum();
+      holding = fingerDown;
       enter(slipped, (slipped.lastTop ?? 0) < 0 ? 1 : -1);
+      if (holding) lockRoot();
+      else if (carried()) lockRoot(WHEEL_IDLE_MS);
       // The rest of this burst is momentum that carried the page past; it must not also step slides.
       if (burst) act(burst, performance.now());
     },
     { passive: true, signal },
   );
   window.addEventListener(
-    'touchend',
+    'touchstart',
+    (event) => {
+      // Another finger joining keeps the hold of the one already down.
+      if (!fingerDown) holding = false;
+      fingerDown = event.touches.length > 0;
+    },
+    { passive: true, signal },
+  );
+  const lifted = (event: TouchEvent): void => {
+    fingerDown = event.touches.length > 0;
+    lastTouchEnd = performance.now();
+    if (fingerDown) return;
+    // The fling that starts now would carry the page off a block the finger had already caught.
+    if (holding && owner && !suspended()) {
+      haltMomentum();
+      holdUntil = performance.now() + HOLD_AFTER_LIFT_MS;
+      if (!aligned(owner)) align(owner, true);
+    } else if (holding) {
+      unlockRoot();
+    }
+    holding = false;
+  };
+  window.addEventListener('touchend', lifted, { passive: true, signal });
+  window.addEventListener(
+    'touchcancel',
     () => {
-      lastTouchEnd = performance.now();
+      fingerDown = false;
+      if (!holding) return;
+      holding = false;
+      unlockRoot();
     },
     { passive: true, signal },
   );
@@ -685,6 +770,12 @@ export function registerScrollController(
         listeners?.abort();
         listeners = undefined;
         lastTouchEnd = -Infinity;
+        lastWheel = -Infinity;
+        lastCarry = -Infinity;
+        fingerDown = false;
+        holding = false;
+        holdUntil = 0;
+        unlockRoot();
         modalObserver?.disconnect();
         modalObserver = undefined;
       }

@@ -142,6 +142,11 @@
     color: inherit;
 }
 
+/* each title line is a span inside the heading, so it is given its own line */
+.room-listing .room-listing-title > * {
+    display: block;
+}
+
 /* same stagger as offers-carousel: soft breaks are split into lines, every even line is indented */
 .room-listing .room-listing-title > :nth-child(even) {
     padding-inline-start: var(--dimension-spacing-general-2xl);
@@ -959,8 +964,11 @@ html.room-listing-locked {
     justify-content: space-between;
     gap: var(--dimension-spacing-general-xl);
     margin-bottom: -20px;
+    /* span the gutters so the table's focus-outline bleed can't peek past the stuck header */
+    margin-inline: calc(-1 * var(--room-listing-gutter));
     padding-top: var(--compare-pad-top);
     padding-bottom: 20px;
+    padding-inline: var(--room-listing-gutter);
     background: var(--color-surface-page);
 }
 

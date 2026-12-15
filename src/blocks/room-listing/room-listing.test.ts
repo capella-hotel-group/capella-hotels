@@ -1,5 +1,20 @@
 import decorate from './room-listing';
 
+jest.mock(
+  '@/app/scripts.js',
+  () => ({
+    moveInstrumentation: (source: HTMLElement, target: HTMLElement | null) => {
+      [...source.attributes]
+        .filter(({ name }) => name.startsWith('data-aue-'))
+        .forEach(({ name, value }) => {
+          target?.setAttribute(name, value);
+          source.removeAttribute(name);
+        });
+    },
+  }),
+  { virtual: true },
+);
+
 jest.mock('@/utils/env.js', () => ({
   getBasePathBasedOnEnv: () => 'https://publish.example',
   isUniversalEditor: () => true,
@@ -139,9 +154,13 @@ describe('room-listing', () => {
     document.body.replaceChildren();
   });
 
-  it('splits soft breaks in the title into separate lines', async () => {
+  it('renders the title as an h2 and splits soft breaks into one span per line', async () => {
     const block = await render([room(1, 'rooms')]);
-    const lines = block.querySelectorAll('.room-listing-title > p');
+    const title = block.querySelector('.room-listing-title')!;
+    expect(title.tagName).toBe('H2');
+    expect(title.hasAttribute('role')).toBe(false);
+    expect(title.querySelector('p')).toBeNull();
+    const lines = block.querySelectorAll('.room-listing-title > span');
     expect([...lines].map((line) => line.textContent)).toEqual(['Unhurried', 'Private living']);
   });
 
@@ -190,6 +209,29 @@ describe('room-listing', () => {
     expect(open.disabled).toBe(false);
     expect(block.querySelectorAll('.room-listing-tray-slot')).toHaveLength(3);
     expect(boxes.slice(3).every((box) => box.disabled)).toBe(true);
+  });
+
+  it('highlights compare rows only when values differ ignoring case, whitespace and punctuation', async () => {
+    const block = await render(
+      [
+        room(1, 'rooms', { specifications: { size: '1,200 m²', guests: '2 adults', view: 'Sea' } }),
+        room(2, 'rooms', { specifications: { size: '1200M²', guests: '2  Adults.', view: 'Garden' } }),
+      ],
+      '5',
+    );
+    block
+      .querySelectorAll<HTMLInputElement>('[data-testid="room-listing-compare-checkbox"]')
+      .forEach((box) => box.click());
+    const dialog = block.querySelector<HTMLDialogElement>('dialog')!;
+    dialog.showModal = jest.fn();
+    block.querySelector<HTMLButtonElement>('[data-testid="room-listing-compare-open"]')!.click();
+
+    const rows = [...block.querySelectorAll('.room-listing-compare-data')];
+    const isDifferent = (label: string) =>
+      rows.find((r) => r.firstElementChild?.textContent === label)!.classList.contains('is-different');
+    expect(isDifferent('Size')).toBe(false);
+    expect(isDifferent('Guests')).toBe(false);
+    expect(isDifferent('View')).toBe(true);
   });
 
   it('uses authored comparison labels and formats the selected count', async () => {

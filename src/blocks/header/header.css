@@ -1,25 +1,26 @@
 header {
-    --site-header-height: 137px;
-    /* Figma menu-top Type=Scroll height; lib/scroll-state.ts turns the bar solid once the hero clears it. */
+    --site-header-base-height: 137px;
+    --site-header-height: var(--site-header-base-height);
+    /* Figma menu-top Type=Scroll height; lib/scroll-state.ts turns the bar solid once the hero clears the base height. */
     --site-header-solid-height: 104px;
     --site-header-inline: 24px;
     --site-header-text: var(--color-text-action-default, #1b364b);
     --site-header-surface: var(--color-surface-general-subtle, #f9f6f6);
-    /* One duration/curve for every state change so bar, colours and logo move together. */
+    /* Design-prototype motion: a soft ease for colour and size changes, a settle curve for the slide. */
     --site-header-duration: 0.45s;
-    --site-header-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --site-header-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --site-header-settle: cubic-bezier(0.22, 1, 0.36, 1);
+    --site-header-slide-duration: 0.6s;
 
     position: relative;
     z-index: 100;
     height: var(--site-header-height);
     background: transparent;
-    /* Kept in lockstep with .header-menu-panel's clip-path transition below so the
-       header's surface and the panel read as one continuous block, not two effects. */
     transition:
         background-color var(--site-header-duration) var(--site-header-ease),
         height var(--site-header-duration) var(--site-header-ease),
         box-shadow var(--site-header-duration) var(--site-header-ease),
-        transform var(--site-header-duration) var(--site-header-ease);
+        transform var(--site-header-slide-duration) var(--site-header-settle);
 }
 
 /* Figma's open-menu overlay uses a subtle cream surface for the whole panel,
@@ -27,8 +28,10 @@ header {
 header:has(.header-menu-panel.is-open) {
     background: var(--site-header-surface);
     /* Drops `transform` so a slide-in still running when the menu opens is cancelled at once; a transformed header
-       would become the containing block of the fixed panel and squeeze it into the bar. */
+       would become the containing block of the fixed panel and squeeze it into the bar. The settle curve keeps the
+       bar's surface in step with .header-menu-panel's clip-path, so the two read as one block opening. */
     transition-property: background-color, height, box-shadow;
+    transition-timing-function: var(--site-header-settle);
     box-shadow: none;
 }
 
@@ -39,14 +42,11 @@ header {
     right: 0;
 }
 
-/* Slides away while scrolling down (see lib/scroll-state.ts). Only ever set while the menu is closed, so the
-   fixed menu panel inside the header is never positioned against a transformed ancestor. */
+/* Slides away while scrolling down (see lib/scroll-state.ts), on the same curve both ways as in the prototype.
+   Only ever set while the menu is closed, so the fixed menu panel inside the header is never positioned against a
+   transformed ancestor. */
 header.is-hidden {
-    transform: translateY(-100%);
-    /* Slides out on an accelerating curve (it gets out of the way), slides back in on the decelerating default. */
-    transition-timing-function:
-        var(--site-header-ease), var(--site-header-ease), var(--site-header-ease), cubic-bezier(0.4, 0, 1, 1);
-    transition-duration: var(--site-header-duration), var(--site-header-duration), var(--site-header-duration), 0.3s;
+    transform: translate3d(0, -100%, 0);
 }
 
 .header-inner {
@@ -164,27 +164,33 @@ header.is-hidden {
     text-decoration: none;
 }
 
+/* Every logo image is stacked at the top centre of a fixed box and cross-faded with opacity + scale, like the
+   prototype's full logo / star pair; the box itself never animates. */
 .header-logo img {
+    position: absolute;
+    top: 0;
+    left: 50%;
     display: block;
     width: 120px;
     height: 85px;
     object-fit: contain;
+    translate: -50% 0;
+    transform-origin: 50% 0;
+    scale: 1;
 }
 
-/* Optional dark/active logo variant (second Image authored in /nav), shown instead
-   of the default logo while the menu panel is open. Falls back to the single
-   default logo when no variant is authored — see buildLogo in header.ts.
-   Selectors match ".header-logo img" specificity so they aren't overridden by it. */
+/* Optional dark/active logo variant (second Image authored in /nav), cross-faded in over the default logo while
+   the menu panel is open. Without a variant the default logo stays visible — see buildLogo in header.ts. */
 .header-logo img.header-logo-img-active {
-    display: none;
+    opacity: 0;
 }
 
-header:has(.header-menu-panel.is-open) .header-logo img.header-logo-img-default {
-    display: none;
+header:has(.header-menu-panel.is-open) .header-logo:has(.header-logo-img-active) img.header-logo-img-default {
+    opacity: 0;
 }
 
 header:has(.header-menu-panel.is-open) .header-logo img.header-logo-img-active {
-    display: block;
+    opacity: 1;
 }
 
 .header-logo-mark {
@@ -909,6 +915,20 @@ header .header-menu-category-content.nav-destination .header-menu-merged-row {
         max-width: 240px;
         aspect-ratio: 240 / 300;
     }
+
+    /* The rail content box is only ~346-586px wide on small desktops; a 32px column gap fits one more
+       column sooner (e.g. 3 global 107px columns from ~1239px instead of ~1271px, CAP-193). */
+    .header-menu-category-content .header-menu-link-grid,
+    .header-menu-category-content .header-menu-merged-row {
+        column-gap: 32px;
+    }
+}
+
+@media (min-width: 1440px) {
+    .header-menu-category-content .header-menu-link-grid,
+    .header-menu-category-content .header-menu-merged-row {
+        column-gap: 48px;
+    }
 }
 
 header {
@@ -980,6 +1000,7 @@ header .header-cta:focus-visible,
 
 header:has(.header-menu-panel.is-open) .header-inner {
     background: var(--site-header-surface);
+    transition-timing-function: var(--site-header-settle);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -998,35 +1019,24 @@ header:has(.header-menu-panel.is-open) .header-inner {
 }
 
 /* Sticky compact state once the page is scrolled (Figma menu-top Type=Scroll, inverse=no). */
-/* The scroll icon is stacked over the default logo and cross-faded, so the swap animates instead of snapping.
-   The outgoing mark fades first and the incoming one follows 0.1s later, so the two never sit half-visible on top
-   of each other. Transition order: height, opacity, transform, filter. */
+/* Prototype logo swap: the full logo fades out shrinking to 0.9 while the scroll icon fades in from 0.8, at the
+   same time. Transition order: opacity, scale, filter. */
 .header-logo {
     position: relative;
-    transition: min-height var(--site-header-duration) var(--site-header-ease);
 }
 
 .header-logo img {
     transition:
-        height var(--site-header-duration) var(--site-header-ease),
-        opacity 0.3s ease-out,
-        transform var(--site-header-duration) var(--site-header-ease),
+        opacity 0.4s var(--site-header-ease),
+        scale var(--site-header-duration) var(--site-header-ease),
         filter var(--site-header-duration) var(--site-header-ease);
 }
 
-.header-logo img.header-logo-img-default {
-    transition-delay: 0s, 0.1s, 0s, 0s;
-}
-
 .header-logo img.header-logo-img-scroll {
-    position: absolute;
-    top: 0;
-    left: 50%;
     width: auto;
     height: 52px;
     opacity: 0;
-    transform: translateX(-50%) scale(0.85);
-    transform-origin: 50% 0;
+    scale: 0.8;
     pointer-events: none;
 }
 
@@ -1052,23 +1062,24 @@ header.is-scrolled .header-inner {
     padding-bottom: 12px;
 }
 
+/* Images are absolutely stacked, so this box change is invisible; it keeps the bar at 40 + 52 + 12 = 104px. */
 header.is-scrolled .header-logo {
-    min-height: 0;
+    min-height: 52px;
 }
 
-header.is-scrolled .header-logo img {
-    height: 52px;
+/* Menu opened on the compact bar: full/active logo at the 52px icon height (52 / 85). */
+header.is-scrolled .header-logo img:not(.header-logo-img-scroll) {
+    scale: 0.612;
 }
 
 header.is-scrolled:not(:has(.header-menu-panel.is-open)) .header-logo img.header-logo-img-default {
     opacity: 0;
-    transition-delay: 0s;
+    scale: 0.9;
 }
 
 header.is-scrolled:not(:has(.header-menu-panel.is-open)) .header-logo img.header-logo-img-scroll {
     opacity: 1;
-    transform: translateX(-50%);
-    transition-delay: 0s, 0.1s, 0s, 0s;
+    scale: 1;
 }
 
 header.is-scrolled .header-menu-toggle,
@@ -1137,11 +1148,12 @@ body[data-hero-intro='intro'] header .header-cta {
     background: var(--color-surface-action-default, #1b364b);
 }
 
-/* Only swap when a dark logo variant is authored; otherwise keep the single default logo. */
+/* Only swap when a dark logo variant is authored; otherwise keep the single default logo. Cross-fades back to the
+   default logo when the intro ends, together with the buttons. */
 body[data-hero-intro='intro'] header .header-logo:has(.header-logo-img-active) img.header-logo-img-default {
-    display: none;
+    opacity: 0;
 }
 
 body[data-hero-intro='intro'] header .header-logo img.header-logo-img-active {
-    display: block;
+    opacity: 1;
 }

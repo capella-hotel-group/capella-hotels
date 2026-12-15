@@ -38,7 +38,9 @@
       "offers-carousel",
       "featured-highlights",
       "content-carousel",
+      "highlight-slider",
       "image-gallery",
+      "image-stepper",
       "text-with-cta",
       "accordion",
       "hero-video",
@@ -393,6 +395,12 @@
     ]
   },
   {
+    "id": "highlight-slider",
+    "components": [
+      "highlight-slider-item"
+    ]
+  },
+  {
     "id": "hotel-architect",
     "components": [
       "hotel-architect-ritual",
@@ -403,6 +411,12 @@
     "id": "image-gallery",
     "components": [
       "gallery-item"
+    ]
+  },
+  {
+    "id": "image-stepper",
+    "components": [
+      "image-stepper-item"
     ]
   },
   {
