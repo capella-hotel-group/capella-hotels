@@ -10,6 +10,7 @@
             "template": {
               "name": "Text with Image",
               "model": "text-with-image",
+              "filter": "text-with-image",
               "classes": ""
             }
           }
@@ -47,7 +48,6 @@
         },
         {
           "component": "richtext",
-          "filter": "richtext",
           "name": "title",
           "label": "Title",
           "valueType": "string",
@@ -55,7 +55,6 @@
         },
         {
           "component": "richtext",
-          "filter": "richtext",
           "name": "description",
           "label": "Description",
           "valueType": "string"
@@ -212,7 +211,7 @@
   ],
   "filters": [
     {
-      "id": "text-with-image-rte",
+      "id": "text-with-image",
       "rte": {
         "toolbar": {
           "format": ["bold", "italic", "underline", "strike"],
@@ -223,7 +222,7 @@
           "sections": ["format", "list", "insert", "sr_script", "editor"]
         }
       },
-      "components": ["text-with-image"]
+      "components": []
     }
   ]
 }
