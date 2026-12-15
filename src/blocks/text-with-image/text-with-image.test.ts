@@ -23,16 +23,15 @@ describe('text-with-image title', () => {
     window.matchMedia = jest.fn().mockReturnValue({ matches: false, addEventListener: jest.fn() });
   });
 
-  it('renders the title text as a hidden h2 and the visible title as a non-heading', () => {
+  it('renders the visible title as the only h2, one line per authored paragraph', () => {
     const block = buildBlock();
     decorate(block);
     const headings = block.querySelectorAll('h1, h2, h3, h4, h5, h6');
     expect(headings).toHaveLength(1);
-    expect(headings[0]?.className).toBe('text-with-image-seo-heading');
-    expect(headings[0]?.textContent).toBe('THE GIFT OF EXPERIENCES');
-    const title = block.querySelector('.text-col > p.title');
+    const title = block.querySelector('.text-col > h2.title');
+    expect(title).toBe(headings[0]);
     expect(title?.innerHTML).toBe('THE GIFT OF<br>EXPERIENCES');
-    expect(title?.getAttribute('aria-hidden')).toBe('true');
+    expect(title?.hasAttribute('aria-hidden')).toBe(false);
   });
 });
 

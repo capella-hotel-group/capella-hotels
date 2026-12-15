@@ -111,15 +111,8 @@ export default function decorate(block: HTMLElement): void {
   if (titleText) {
     const lines = titleLines.filter((line) => line.textContent?.trim());
 
-    const seoHeading = document.createElement('h2');
-    seoHeading.className = 'text-with-image-seo-heading';
-    seoHeading.textContent = lines.map((line) => line.textContent?.trim()).join(' ');
-    textCol.append(seoHeading);
-
-    // The SEO heading above carries the same text for assistive tech, so don't announce it twice
-    const title = document.createElement('p');
+    const title = document.createElement('h2');
     title.className = 'title';
-    title.setAttribute('aria-hidden', 'true');
     lines.forEach((line, index) => {
       if (index > 0) title.append(document.createElement('br'));
       title.append(...line.childNodes);
