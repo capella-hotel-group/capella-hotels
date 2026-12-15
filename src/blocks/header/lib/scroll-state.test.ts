@@ -82,13 +82,36 @@ afterEach(() => {
 });
 
 describe('header solid state', () => {
-  it('marks the header solid once the hero bottom reaches the solid height', () => {
-    const hero = addHero(105);
+  it('marks the header solid once the hero bottom reaches the resting header height', () => {
+    const hero = addHero(138);
     const header = watch();
     expect(header.classList.contains('is-scrolled')).toBe(false);
 
-    setRect(hero, 0, 104);
+    setRect(hero, 0, 137);
     scrollTo(10);
+    expect(header.classList.contains('is-scrolled')).toBe(true);
+  });
+
+  it('reads the resting height from --site-header-base-height', () => {
+    const hero = addHero(85);
+    const header = buildHeader();
+    header.style.setProperty('--site-header-base-height', '84px');
+    watchHeaderScroll(header);
+    flushAnimationFrames();
+    expect(header.classList.contains('is-scrolled')).toBe(false);
+
+    setRect(hero, 0, 84);
+    scrollTo(10);
+    expect(header.classList.contains('is-scrolled')).toBe(true);
+  });
+
+  it('does not depend on the animating bar height', () => {
+    addHero(120);
+    const header = watch();
+    expect(header.classList.contains('is-scrolled')).toBe(true);
+
+    setRect(header, 0, 104);
+    scrollTo(11);
     expect(header.classList.contains('is-scrolled')).toBe(true);
   });
 

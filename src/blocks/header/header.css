@@ -1,6 +1,7 @@
 header {
-    --site-header-height: 137px;
-    /* Figma menu-top Type=Scroll height; lib/scroll-state.ts turns the bar solid once the hero clears it. */
+    --site-header-base-height: 137px;
+    --site-header-height: var(--site-header-base-height);
+    /* Figma menu-top Type=Scroll height; lib/scroll-state.ts turns the bar solid once the hero clears the base height. */
     --site-header-solid-height: 104px;
     --site-header-inline: 24px;
     --site-header-text: var(--color-text-action-default, #1b364b);
