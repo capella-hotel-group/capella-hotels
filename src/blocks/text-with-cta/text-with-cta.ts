@@ -135,6 +135,25 @@ const cellsOf = (row: HTMLElement): HTMLElement[] => [...row.querySelectorAll<HT
 const contentOf = (row?: HTMLElement): Element | undefined => (row ? cellsOf(row)[0] || row : undefined);
 
 /**
+ * Moves the title cell into an `<h3>`. A heading only accepts phrasing content, so each
+ * authored paragraph becomes a `<span>` (shown as a block, one per line).
+ */
+function buildTitle(cell: Element): HTMLElement {
+  const heading = el('h3', `${BLOCK}-title`);
+  moveInstrumentation(cell, heading);
+  [...cell.childNodes].forEach((node) => {
+    if (node.nodeName === 'P' || node.nodeName === 'DIV') {
+      const line = document.createElement('span');
+      line.append(...node.childNodes);
+      heading.append(line);
+    } else {
+      heading.append(node);
+    }
+  });
+  return heading;
+}
+
+/**
  * Every block-level field emits exactly one cell, so only item rows hold several.
  * Item rows also carry their model in the editor, which wins when present.
  */
@@ -671,10 +690,7 @@ export default function decorate(block: HTMLElement): void {
   const text = el('div', `${BLOCK}-text`);
 
   const titleCell = contentOf(titleRow);
-  if (titleCell) {
-    titleCell.classList.add(`${BLOCK}-title`);
-    text.append(titleCell);
-  }
+  if (titleCell) text.append(buildTitle(titleCell));
 
   const descriptionCell = contentOf(descriptionRow);
   if (descriptionCell) {
