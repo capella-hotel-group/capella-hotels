@@ -6,6 +6,7 @@ import { CursorController } from './lib/cursor-controller';
 import { runIntro, shouldSkipIntro, skipIntro } from './lib/intro';
 import { MediaManager, PORTRAIT_QUERY } from './lib/media-manager';
 import { applyMediaAlt, applyMediaLink } from './lib/media-link';
+import { resolveActiveMode } from './lib/mode';
 import { parseConfig, parseItems } from './lib/parse';
 import { SelectorUI } from './lib/selector-ui';
 import { initSoftNav } from './lib/soft-nav';
@@ -25,8 +26,9 @@ function buildToggle(
   destLink: HTMLAnchorElement;
   expLink: HTMLAnchorElement;
 } {
-  const normalizePath = (p: string): string => p.replace(/\/?$/, '/');
-  const isExperience = normalizePath(window.location.pathname) === normalizePath(config.experienceHref);
+  const isExperience =
+    resolveActiveMode(window.location.pathname, config.destinationHref, config.experienceHref, config.activeMode) ===
+    'experiences';
 
   const toggleWrapper = document.createElement('div');
   toggleWrapper.className = 'hero-video-toggle';
@@ -38,6 +40,7 @@ function buildToggle(
   // Persisted so soft-nav can recompute active state without re-reading the (detached) source row.
   inner.dataset.destinationHref = config.destinationHref;
   inner.dataset.experienceHref = config.experienceHref;
+  if (config.activeMode) inner.dataset.activeMode = config.activeMode;
 
   const destLink = document.createElement('a');
   destLink.href = config.destinationHref;

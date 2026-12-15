@@ -1,4 +1,5 @@
 // src/blocks/hero-video/lib/types.ts
+import type { SiteMode } from './mode';
 
 export type TransitionStyle = 'crossfade' | 'slide' | 'cut';
 
@@ -19,6 +20,8 @@ export interface HeroVideoConfig {
   experienceLabel: string;
   experienceHref: string;
   showOverlay: boolean;
+  /** Authored toggle state; null only on content saved before the field existed, then derived from the page URL. */
+  activeMode: SiteMode | null;
 }
 
 /** hero-video block element carrying the soft-nav readiness gate promise. */
