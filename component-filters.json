@@ -39,6 +39,7 @@
       "featured-highlights",
       "content-carousel",
       "image-gallery",
+      "image-stepper",
       "text-with-cta",
       "accordion",
       "hero-video",
@@ -296,6 +297,12 @@
     "id": "image-gallery",
     "components": [
       "gallery-item"
+    ]
+  },
+  {
+    "id": "image-stepper",
+    "components": [
+      "image-stepper-item"
     ]
   },
   {
