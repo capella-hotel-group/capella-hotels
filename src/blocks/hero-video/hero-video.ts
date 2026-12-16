@@ -470,8 +470,8 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     }
   });
 
-  // Keyboard focus left the list after previewing: apply any auto-advance held back meanwhile.
-  selectorUI.onPreviewEnd(() => {
+  // Keyboard focus left the list: apply any auto-advance held back meanwhile.
+  selectorUI.onFocusLeave(() => {
     const queued = pendingAdvance;
     pendingAdvance = null;
     if (queued === null || queued === state.activeIndex) return;

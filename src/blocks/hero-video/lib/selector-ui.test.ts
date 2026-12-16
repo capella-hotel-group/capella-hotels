@@ -169,15 +169,15 @@ describe('hero-video item button', () => {
     it('returns to the chosen item and signals the end when focus leaves the list', () => {
       const { ui, list, onSelect } = createWheel();
       const picker = (ui as unknown as { picker: { getPosition(): number } }).picker;
-      const onPreviewEnd = jest.fn();
-      ui.onPreviewEnd(onPreviewEnd);
+      const onFocusLeave = jest.fn();
+      ui.onFocusLeave(onFocusLeave);
 
       focusWith(original(list, 2), true);
       jest.advanceTimersByTime(1000);
       original(list, 2).blur();
       jest.advanceTimersByTime(1000);
 
-      expect(onPreviewEnd).toHaveBeenCalledTimes(1);
+      expect(onFocusLeave).toHaveBeenCalledTimes(1);
       expect(picker.getPosition()).toBe(9);
       expect(list.querySelector('[aria-current="true"]')).toBe(original(list, 0));
       expect(ui.isUserInteracting()).toBe(false);
@@ -186,14 +186,14 @@ describe('hero-video item button', () => {
 
     it('keeps previewing while focus moves between items', () => {
       const { ui, list } = createWheel();
-      const onPreviewEnd = jest.fn();
-      ui.onPreviewEnd(onPreviewEnd);
+      const onFocusLeave = jest.fn();
+      ui.onFocusLeave(onFocusLeave);
 
       focusWith(original(list, 1), true);
       focusWith(original(list, 2), true);
       jest.advanceTimersByTime(1000);
 
-      expect(onPreviewEnd).not.toHaveBeenCalled();
+      expect(onFocusLeave).not.toHaveBeenCalled();
       expect(ui.isUserInteracting()).toBe(true);
     });
 
@@ -219,13 +219,66 @@ describe('hero-video item button', () => {
       expect(list.querySelector('[aria-current="true"]')).toBe(original(list, 1));
     });
 
+    it('holds auto-advance while keyboard focus rests on the chosen item, and releases it on leave', () => {
+      const { ui, list } = createWheel();
+      const picker = (ui as unknown as { picker: { getPosition(): number } }).picker;
+      const onFocusLeave = jest.fn();
+      ui.onFocusLeave(onFocusLeave);
+
+      focusWith(original(list, 0), true);
+      jest.advanceTimersByTime(1000);
+      expect(ui.isUserInteracting()).toBe(true);
+
+      original(list, 0).blur();
+      jest.advanceTimersByTime(1000);
+
+      expect(ui.isUserInteracting()).toBe(false);
+      expect(onFocusLeave).toHaveBeenCalledTimes(1);
+      expect(picker.getPosition()).toBe(9);
+    });
+
+    it('keeps holding after Enter hands focus to the chosen item', () => {
+      const { ui, list } = createWheel();
+
+      focusWith(original(list, 0), true);
+      original(list, 0).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      jest.advanceTimersByTime(1000);
+
+      expect(list.querySelector('[aria-current="true"]')).toBe(original(list, 1));
+      expect(ui.isUserInteracting()).toBe(true);
+    });
+
+    it('stops holding once focus turns into pointer focus inside the list', () => {
+      const { ui, list } = createWheel();
+
+      focusWith(original(list, 0), true);
+      focusWith(original(list, 1), false);
+      jest.advanceTimersByTime(1000);
+
+      expect(ui.isUserInteracting()).toBe(false);
+    });
+
+    it('does not hold for a mouse user who left focus on an item', () => {
+      const { ui, list } = createWheel();
+
+      focusWith(original(list, 0), false);
+      jest.advanceTimersByTime(1000);
+
+      expect(ui.isUserInteracting()).toBe(false);
+    });
+
     it('lets a programmatic move (auto-advance) cancel a pending preview', () => {
       const { ui, list } = createWheel();
 
+      const picker = (ui as unknown as { picker: { getPosition(): number } }).picker;
+
       focusWith(original(list, 2), true);
       ui.activateItem(1, false);
+      original(list, 2).blur();
       jest.advanceTimersByTime(1000);
 
+      // Leaving focus must not drag the wheel back to the item that was previewed before the move.
+      expect(picker.getPosition()).toBe(10);
       expect(ui.isUserInteracting()).toBe(false);
       expect(list.querySelector('[aria-current="true"]')).toBe(original(list, 1));
     });
