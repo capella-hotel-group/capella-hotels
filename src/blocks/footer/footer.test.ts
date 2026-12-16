@@ -20,7 +20,7 @@ jest.mock('@/app/scripts.js', () => ({
 
 const mockLoadFragment = jest.mocked(loadFragment);
 
-function createFragment(withSeparators: boolean, visibleInPublish = false): HTMLElement {
+function createFragment(withSeparators: boolean, visibleInPublish = false, omit: string[] = []): HTMLElement {
   const fragment = document.createElement('main');
   const pieces = [
     '<div class="footer"><div><div>clean-white</div></div></div>',
@@ -29,7 +29,7 @@ function createFragment(withSeparators: boolean, visibleInPublish = false): HTML
     '<div class="footer-nav-columns">Navigation links</div>',
     '<div class="newsletter-form">Newsletter signup</div>',
     '<div class="footer-legal">Legal links</div>',
-  ];
+  ].filter((piece) => !omit.some((name) => piece.includes(`class="${name}"`)));
   fragment.innerHTML = pieces
     .map(
       (piece) =>
@@ -59,6 +59,66 @@ async function buildFooter(fragment: HTMLElement): Promise<HTMLElement> {
   return block;
 }
 
+function layout(footer: HTMLElement): string[] {
+  return [...footer.querySelector('.footer-inner')!.children].map((el) =>
+    el.classList.contains('footer-divider') ? `divider:${(el as HTMLElement).dataset.after}` : el.className,
+  );
+}
+
+describe('footer divider order', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+    jest.clearAllMocks();
+  });
+
+  it('puts dividers after contact block, nav and newsletter in DOM order', async () => {
+    expect(layout(await buildFooter(createFragment(false)))).toEqual([
+      'footer-contact',
+      'footer-social',
+      'divider:social',
+      'footer-nav-columns',
+      'divider:nav',
+      'footer-newsletter',
+      'divider:newsletter',
+      'footer-legal',
+    ]);
+  });
+
+  it.each([
+    [
+      ['footer-social'],
+      [
+        'footer-contact',
+        'divider:contact',
+        'footer-nav-columns',
+        'divider:nav',
+        'footer-newsletter',
+        'divider:newsletter',
+        'footer-legal',
+      ],
+    ],
+    [
+      ['newsletter-form'],
+      ['footer-contact', 'footer-social', 'divider:social', 'footer-nav-columns', 'divider:nav', 'footer-legal'],
+    ],
+    [
+      ['footer-contact-info'],
+      [
+        'footer-social',
+        'divider:social',
+        'footer-nav-columns',
+        'divider:nav',
+        'footer-newsletter',
+        'divider:newsletter',
+        'footer-legal',
+      ],
+    ],
+    [['footer-contact-info', 'footer-social', 'footer-nav-columns', 'newsletter-form'], ['footer-legal']],
+  ])('skips dividers for omitted groups %p', async (omit, expected) => {
+    expect(layout(await buildFooter(createFragment(false, false, omit)))).toEqual(expected);
+  });
+});
+
 describe('footer separators', () => {
   afterEach(() => {
     document.body.replaceChildren();
@@ -75,7 +135,7 @@ describe('footer separators', () => {
 
       expect(footer.innerHTML).toBe(baseline.innerHTML);
       expect(footer.querySelector('.separator, .separator-wrapper')).toBeNull();
-      expect(footer.querySelectorAll('.footer-divider')).toHaveLength(4);
+      expect(footer.querySelectorAll('.footer-divider')).toHaveLength(3);
       expect(fragment.querySelectorAll('[data-aue-model="separator"]')).toHaveLength(6);
     },
   );
