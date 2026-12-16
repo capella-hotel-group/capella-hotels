@@ -178,6 +178,7 @@ export function createExperienceModal(options: ExperienceModalOptions) {
   // Custom properties only take effect through the desktop anchored CSS.
   const position = () => {
     if (!anchor) return;
+    if (typeof window.matchMedia === 'function' && !window.matchMedia('(min-width: 1200px)').matches) return;
     let rect = anchor.getBoundingClientRect();
     // Width first, so the content height measured below matches the final layout.
     panel.style.setProperty('--filters-grid-modal-width', `${Math.round(rect.width)}px`);
@@ -307,11 +308,12 @@ export function createExperienceModal(options: ExperienceModalOptions) {
     panel.append(content);
     if (overlay.hidden) lastFocused = document.activeElement as HTMLElement | null;
     overlay.hidden = false;
+    document.body.classList.add('filters-grid-modal-open');
+    // Measure after the scroll lock, which can remove the page scrollbar and shift the grid.
     if (anchor) {
       position();
       window.addEventListener('resize', position);
     }
-    document.body.classList.add('filters-grid-modal-open');
     closeButton.focus({ preventScroll: true });
   };
 

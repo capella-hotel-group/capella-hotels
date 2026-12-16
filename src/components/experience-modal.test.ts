@@ -204,6 +204,32 @@ describe('anchored popup', () => {
     expect(window.scrollBy).toHaveBeenCalledWith({ top: 76 });
   });
 
+  it('does not scroll or position below desktop', async () => {
+    window.matchMedia = jest.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
+    const modal = createExperienceModal({
+      testIdPrefix: 'filters-grid',
+      anchor: anchorAt({ left: 0, top: -200, width: 700 }),
+    });
+    await modal.open(card(), '');
+    window.dispatchEvent(new Event('resize'));
+    expect(window.scrollBy).not.toHaveBeenCalled();
+    expect(panel().style.getPropertyValue('--filters-grid-modal-top')).toBe('');
+    delete (window as Partial<Window>).matchMedia;
+  });
+
+  it('measures the anchor after locking page scroll', async () => {
+    const anchor = anchorAt({ left: 600, top: 100, width: 760 });
+    const locked: boolean[] = [];
+    anchor.getBoundingClientRect = () => {
+      locked.push(document.body.classList.contains('filters-grid-modal-open'));
+      return { left: 600, top: 100, width: 760 } as DOMRect;
+    };
+    const modal = createExperienceModal({ testIdPrefix: 'filters-grid', anchor });
+    await modal.open(card(), '');
+    expect(locked.length).toBeGreaterThan(0);
+    expect(locked.every(Boolean)).toBe(true);
+  });
+
   it('follows the anchor on resize only while open', async () => {
     const rect = { left: 600, top: 100, width: 760 };
     const modal = createExperienceModal({ testIdPrefix: 'filters-grid', anchor: anchorAt(rect) });
