@@ -25,7 +25,8 @@
             "resourceType": "core/franklin/components/block/v1/block/item",
             "template": {
               "name": "Experience Tiles Slide",
-              "model": "experience-tiles-slide"
+              "model": "experience-tiles-slide",
+              "filter": "experience-tiles-slide"
             }
           }
         }
@@ -178,6 +179,11 @@
       "components": ["experience-tiles-slide"],
       "minItems": 1,
       "customErrorMsg": "Add at least 1 slide."
+    },
+    {
+      "id": "experience-tiles-slide",
+      "...": "../../models/_rte-toolbar.json",
+      "components": []
     }
   ]
 }

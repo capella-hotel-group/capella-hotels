@@ -164,9 +164,79 @@
   },
   {
     "id": "awards-list",
+    "rte": {
+      "toolbar": {
+        "format": [
+          "bold",
+          "italic",
+          "underline",
+          "strike"
+        ],
+        "list": [
+          "bullet_list",
+          "ordered_list"
+        ],
+        "insert": [
+          "link",
+          "unlink"
+        ],
+        "sr_script": [
+          "superscript",
+          "subscript"
+        ],
+        "editor": [
+          "removeformat",
+          "paste_text"
+        ],
+        "sections": [
+          "format",
+          "list",
+          "insert",
+          "sr_script",
+          "editor"
+        ]
+      }
+    },
     "components": [
       "awards-list-item"
     ]
+  },
+  {
+    "id": "awards-list-item",
+    "rte": {
+      "toolbar": {
+        "format": [
+          "bold",
+          "italic",
+          "underline",
+          "strike"
+        ],
+        "list": [
+          "bullet_list",
+          "ordered_list"
+        ],
+        "insert": [
+          "link",
+          "unlink"
+        ],
+        "sr_script": [
+          "superscript",
+          "subscript"
+        ],
+        "editor": [
+          "removeformat",
+          "paste_text"
+        ],
+        "sections": [
+          "format",
+          "list",
+          "insert",
+          "sr_script",
+          "editor"
+        ]
+      }
+    },
+    "components": []
   },
   {
     "id": "booking-search",
@@ -322,24 +392,234 @@
   },
   {
     "id": "destination-cards-signature",
+    "rte": {
+      "toolbar": {
+        "format": [
+          "bold",
+          "italic",
+          "underline",
+          "strike"
+        ],
+        "list": [
+          "bullet_list",
+          "ordered_list"
+        ],
+        "insert": [
+          "link",
+          "unlink"
+        ],
+        "sr_script": [
+          "superscript",
+          "subscript"
+        ],
+        "editor": [
+          "removeformat",
+          "paste_text"
+        ],
+        "sections": [
+          "format",
+          "list",
+          "insert",
+          "sr_script",
+          "editor"
+        ]
+      }
+    },
     "components": [
       "destination-cards-signature-item"
     ]
   },
   {
+    "id": "destination-cards-signature-item",
+    "rte": {
+      "toolbar": {
+        "format": [
+          "bold",
+          "italic",
+          "underline",
+          "strike"
+        ],
+        "list": [
+          "bullet_list",
+          "ordered_list"
+        ],
+        "insert": [
+          "link",
+          "unlink"
+        ],
+        "sr_script": [
+          "superscript",
+          "subscript"
+        ],
+        "editor": [
+          "removeformat",
+          "paste_text"
+        ],
+        "sections": [
+          "format",
+          "list",
+          "insert",
+          "sr_script",
+          "editor"
+        ]
+      }
+    },
+    "components": []
+  },
+  {
     "id": "destination-cards",
+    "rte": {
+      "toolbar": {
+        "format": [
+          "bold",
+          "italic",
+          "underline",
+          "strike"
+        ],
+        "list": [
+          "bullet_list",
+          "ordered_list"
+        ],
+        "insert": [
+          "link",
+          "unlink"
+        ],
+        "sr_script": [
+          "superscript",
+          "subscript"
+        ],
+        "editor": [
+          "removeformat",
+          "paste_text"
+        ],
+        "sections": [
+          "format",
+          "list",
+          "insert",
+          "sr_script",
+          "editor"
+        ]
+      }
+    },
     "components": [
       "destination-card-item"
     ]
   },
   {
+    "id": "destination-card-item",
+    "rte": {
+      "toolbar": {
+        "format": [
+          "bold",
+          "italic",
+          "underline",
+          "strike"
+        ],
+        "list": [
+          "bullet_list",
+          "ordered_list"
+        ],
+        "insert": [
+          "link",
+          "unlink"
+        ],
+        "sr_script": [
+          "superscript",
+          "subscript"
+        ],
+        "editor": [
+          "removeformat",
+          "paste_text"
+        ],
+        "sections": [
+          "format",
+          "list",
+          "insert",
+          "sr_script",
+          "editor"
+        ]
+      }
+    },
+    "components": []
+  },
+  {
     "id": "destination-introduction",
+    "rte": {
+      "toolbar": {
+        "format": [
+          "bold",
+          "italic",
+          "underline",
+          "strike"
+        ],
+        "list": [
+          "bullet_list",
+          "ordered_list"
+        ],
+        "insert": [
+          "link",
+          "unlink"
+        ],
+        "sr_script": [
+          "superscript",
+          "subscript"
+        ],
+        "editor": [
+          "removeformat",
+          "paste_text"
+        ],
+        "sections": [
+          "format",
+          "list",
+          "insert",
+          "sr_script",
+          "editor"
+        ]
+      }
+    },
     "components": [
       "destination-introduction-image"
     ],
     "minItems": 1,
     "maxItems": 3,
     "customErrorMsg": "Add between 1 and 3 media items."
+  },
+  {
+    "id": "experience-events-grid",
+    "rte": {
+      "toolbar": {
+        "format": [
+          "bold",
+          "italic",
+          "underline",
+          "strike"
+        ],
+        "list": [
+          "bullet_list",
+          "ordered_list"
+        ],
+        "insert": [
+          "link",
+          "unlink"
+        ],
+        "sr_script": [
+          "superscript",
+          "subscript"
+        ],
+        "editor": [
+          "removeformat",
+          "paste_text"
+        ],
+        "sections": [
+          "format",
+          "list",
+          "insert",
+          "sr_script",
+          "editor"
+        ]
+      }
+    },
+    "components": []
   },
   {
     "id": "experience-tiles",
@@ -350,6 +630,43 @@
     "customErrorMsg": "Add at least 1 slide."
   },
   {
+    "id": "experience-tiles-slide",
+    "rte": {
+      "toolbar": {
+        "format": [
+          "bold",
+          "italic",
+          "underline",
+          "strike"
+        ],
+        "list": [
+          "bullet_list",
+          "ordered_list"
+        ],
+        "insert": [
+          "link",
+          "unlink"
+        ],
+        "sr_script": [
+          "superscript",
+          "subscript"
+        ],
+        "editor": [
+          "removeformat",
+          "paste_text"
+        ],
+        "sections": [
+          "format",
+          "list",
+          "insert",
+          "sr_script",
+          "editor"
+        ]
+      }
+    },
+    "components": []
+  },
+  {
     "id": "featured-highlights",
     "components": [
       "featured-highlights-item"
@@ -357,9 +674,79 @@
   },
   {
     "id": "filters-grid",
+    "rte": {
+      "toolbar": {
+        "format": [
+          "bold",
+          "italic",
+          "underline",
+          "strike"
+        ],
+        "list": [
+          "bullet_list",
+          "ordered_list"
+        ],
+        "insert": [
+          "link",
+          "unlink"
+        ],
+        "sr_script": [
+          "superscript",
+          "subscript"
+        ],
+        "editor": [
+          "removeformat",
+          "paste_text"
+        ],
+        "sections": [
+          "format",
+          "list",
+          "insert",
+          "sr_script",
+          "editor"
+        ]
+      }
+    },
     "components": [
       "filters-grid-tab"
     ]
+  },
+  {
+    "id": "footer-contact",
+    "rte": {
+      "toolbar": {
+        "format": [
+          "bold",
+          "italic",
+          "underline",
+          "strike"
+        ],
+        "list": [
+          "bullet_list",
+          "ordered_list"
+        ],
+        "insert": [
+          "link",
+          "unlink"
+        ],
+        "sr_script": [
+          "superscript",
+          "subscript"
+        ],
+        "editor": [
+          "removeformat",
+          "paste_text"
+        ],
+        "sections": [
+          "format",
+          "list",
+          "insert",
+          "sr_script",
+          "editor"
+        ]
+      }
+    },
+    "components": []
   },
   {
     "id": "footer-legal",
@@ -399,19 +786,200 @@
     ]
   },
   {
+    "id": "hotel-architect-ritual",
+    "rte": {
+      "toolbar": {
+        "format": [
+          "bold",
+          "italic",
+          "underline",
+          "strike"
+        ],
+        "list": [
+          "bullet_list",
+          "ordered_list"
+        ],
+        "insert": [
+          "link",
+          "unlink"
+        ],
+        "sr_script": [
+          "superscript",
+          "subscript"
+        ],
+        "editor": [
+          "removeformat",
+          "paste_text"
+        ],
+        "sections": [
+          "format",
+          "list",
+          "insert",
+          "sr_script",
+          "editor"
+        ]
+      }
+    },
+    "components": []
+  },
+  {
     "id": "navigation-lists",
     "components": [
       "navigation-list-item"
     ]
   },
   {
+    "id": "newsletter-form",
+    "rte": {
+      "toolbar": {
+        "format": [
+          "bold",
+          "italic",
+          "underline",
+          "strike"
+        ],
+        "list": [
+          "bullet_list",
+          "ordered_list"
+        ],
+        "insert": [
+          "link",
+          "unlink"
+        ],
+        "sr_script": [
+          "superscript",
+          "subscript"
+        ],
+        "editor": [
+          "removeformat",
+          "paste_text"
+        ],
+        "sections": [
+          "format",
+          "list",
+          "insert",
+          "sr_script",
+          "editor"
+        ]
+      }
+    },
+    "components": []
+  },
+  {
     "id": "offers-carousel",
+    "rte": {
+      "toolbar": {
+        "format": [
+          "bold",
+          "italic",
+          "underline",
+          "strike"
+        ],
+        "list": [
+          "bullet_list",
+          "ordered_list"
+        ],
+        "insert": [
+          "link",
+          "unlink"
+        ],
+        "sr_script": [
+          "superscript",
+          "subscript"
+        ],
+        "editor": [
+          "removeformat",
+          "paste_text"
+        ],
+        "sections": [
+          "format",
+          "list",
+          "insert",
+          "sr_script",
+          "editor"
+        ]
+      }
+    },
     "components": [
       "offers-carousel-item"
     ],
     "minItems": 1,
     "maxItems": 3,
     "customErrorMsg": "Add between 1 and 3 offer cards."
+  },
+  {
+    "id": "offers-carousel-item",
+    "rte": {
+      "toolbar": {
+        "format": [
+          "bold",
+          "italic",
+          "underline",
+          "strike"
+        ],
+        "list": [
+          "bullet_list",
+          "ordered_list"
+        ],
+        "insert": [
+          "link",
+          "unlink"
+        ],
+        "sr_script": [
+          "superscript",
+          "subscript"
+        ],
+        "editor": [
+          "removeformat",
+          "paste_text"
+        ],
+        "sections": [
+          "format",
+          "list",
+          "insert",
+          "sr_script",
+          "editor"
+        ]
+      }
+    },
+    "components": []
+  },
+  {
+    "id": "section-header",
+    "rte": {
+      "toolbar": {
+        "format": [
+          "bold",
+          "italic",
+          "underline",
+          "strike"
+        ],
+        "list": [
+          "bullet_list",
+          "ordered_list"
+        ],
+        "insert": [
+          "link",
+          "unlink"
+        ],
+        "sr_script": [
+          "superscript",
+          "subscript"
+        ],
+        "editor": [
+          "removeformat",
+          "paste_text"
+        ],
+        "sections": [
+          "format",
+          "list",
+          "insert",
+          "sr_script",
+          "editor"
+        ]
+      }
+    },
+    "components": []
   },
   {
     "id": "text-with-cta",
