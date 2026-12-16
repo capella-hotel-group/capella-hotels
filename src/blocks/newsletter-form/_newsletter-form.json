@@ -304,5 +304,11 @@
       ]
     }
   ],
-  "filters": []
+  "filters": [
+    {
+      "id": "newsletter-form",
+      "...": "../../models/_rte-toolbar.json",
+      "components": []
+    }
+  ]
 }

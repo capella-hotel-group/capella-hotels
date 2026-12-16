@@ -1904,15 +1904,6 @@
         "description": "Sets the id attribute on the block, usable as an anchor target.",
         "value": "",
         "placeholder": "e.g., experience-tiles"
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "valueType": "string",
-        "label": "Automation Key",
-        "description": "Adds a data-automation-key attribute so QA can target this instance. Leave empty to omit it.",
-        "value": "",
-        "placeholder": "e.g., homepage-experiences"
       }
     ]
   },
@@ -3945,15 +3936,6 @@
       },
       {
         "component": "text",
-        "name": "dataTestId",
-        "valueType": "string",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
-        "value": "",
-        "placeholder": "offers-carousel"
-      },
-      {
-        "component": "text",
         "name": "eyebrow",
         "label": "Primary Eyebrow Text",
         "valueType": "string",
@@ -4441,14 +4423,6 @@
         "name": "id",
         "label": "Block ID",
         "description": "Sets the id attribute on the block, usable as an anchor target.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
         "valueType": "string",
         "value": ""
       },

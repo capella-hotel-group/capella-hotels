@@ -10,6 +10,7 @@
             "template": {
               "name": "Text with Image",
               "model": "text-with-image",
+              "filter": "text-with-image",
               "classes": ""
             }
           }
@@ -208,5 +209,11 @@
       ]
     }
   ],
-  "filters": []
+  "filters": [
+    {
+      "id": "text-with-image",
+      "...": "../../models/_rte-toolbar.json",
+      "components": []
+    }
+  ]
 }
