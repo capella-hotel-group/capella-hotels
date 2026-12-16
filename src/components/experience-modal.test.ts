@@ -153,3 +153,65 @@ it('keeps eyebrow and category visibility independently configurable', async () 
   expect(document.querySelector('[data-testid="filters-grid-modal-cta"]')).not.toBeNull();
 });
 jest.mock('@/utils/tag-title.js', () => ({ setTagTitle: jest.fn() }));
+
+describe('anchored popup', () => {
+  const anchorAt = (rect: { left: number; top: number; width: number }) => {
+    const anchor = document.createElement('div');
+    anchor.getBoundingClientRect = () => rect as DOMRect;
+    document.body.append(anchor);
+    return anchor;
+  };
+  const panel = () => document.querySelector<HTMLElement>('.filters-grid-modal-panel')!;
+
+  beforeEach(() => {
+    jest.spyOn(window, 'scrollBy').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    jest.restoreAllMocks();
+  });
+
+  it('positions the popup over its anchor', async () => {
+    const modal = createExperienceModal({
+      testIdPrefix: 'filters-grid',
+      anchor: anchorAt({ left: 600, top: 100, width: 760 }),
+    });
+    await modal.open(card(), '');
+    expect(document.querySelector('.filters-grid-modal')!.classList.contains('filters-grid-modal-anchored')).toBe(true);
+    expect(panel().style.getPropertyValue('--filters-grid-modal-left')).toBe('600px');
+    expect(panel().style.getPropertyValue('--filters-grid-modal-top')).toBe('100px');
+    expect(panel().style.getPropertyValue('--filters-grid-modal-width')).toBe('760px');
+    expect(window.scrollBy).not.toHaveBeenCalled();
+  });
+
+  it('scrolls an off-screen anchor to 24px from the top before opening', async () => {
+    const modal = createExperienceModal({
+      testIdPrefix: 'filters-grid',
+      anchor: anchorAt({ left: 0, top: -200, width: 700 }),
+    });
+    await modal.open(card(), '');
+    expect(window.scrollBy).toHaveBeenCalledWith({ top: -224 });
+  });
+
+  it('follows the anchor on resize only while open', async () => {
+    const rect = { left: 600, top: 100, width: 760 };
+    const modal = createExperienceModal({ testIdPrefix: 'filters-grid', anchor: anchorAt(rect) });
+    await modal.open(card(), '');
+    await modal.open(card(), '');
+    Object.assign(rect, { left: 464, width: 656 });
+    window.dispatchEvent(new Event('resize'));
+    expect(panel().style.getPropertyValue('--filters-grid-modal-width')).toBe('656px');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    Object.assign(rect, { width: 500 });
+    window.dispatchEvent(new Event('resize'));
+    expect(panel().style.getPropertyValue('--filters-grid-modal-width')).toBe('656px');
+  });
+
+  it('leaves popups without an anchor unpositioned', async () => {
+    const modal = createExperienceModal({ testIdPrefix: 'experience-events-grid' });
+    await modal.open(card(), '');
+    expect(document.querySelector('.filters-grid-modal-anchored')).toBeNull();
+    expect(panel().getAttribute('style')).toBeNull();
+  });
+});

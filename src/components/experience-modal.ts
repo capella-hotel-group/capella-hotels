@@ -7,6 +7,8 @@ import type { ExperienceCard, ExperienceReference } from '@/types/experience.js'
 const ALLOWED_TAGS = new Set(['p', 'br', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'blockquote']);
 const STYLESHEET = '/styles/experience-modal.css';
 const SLIDE_DURATION = 500;
+const ANCHOR_VIEWPORT_GAP = 24;
+const ANCHOR_MIN_HEIGHT = 600;
 let stylesheetPromise: Promise<void> | undefined;
 
 const canAnimate = () =>
@@ -20,6 +22,7 @@ interface ExperienceModalOptions {
   showModalEyebrow?: boolean;
   showModalCategoryTag?: boolean;
   categoryFromLocation?: boolean;
+  anchor?: HTMLElement;
 }
 
 function ensureStylesheet(): Promise<void> {
@@ -170,9 +173,24 @@ export function createExperienceModal(options: ExperienceModalOptions) {
   closeButton.setAttribute('aria-label', 'Close details');
   panel.append(closeButton);
   overlay.append(panel);
+  const { anchor } = options;
+  if (anchor) overlay.classList.add('filters-grid-modal-anchored');
+  // Custom properties only take effect through the desktop anchored CSS.
+  const position = () => {
+    if (!anchor) return;
+    let rect = anchor.getBoundingClientRect();
+    if (rect.top < ANCHOR_VIEWPORT_GAP || rect.top + ANCHOR_MIN_HEIGHT > window.innerHeight - ANCHOR_VIEWPORT_GAP) {
+      window.scrollBy({ top: rect.top - ANCHOR_VIEWPORT_GAP });
+      rect = anchor.getBoundingClientRect();
+    }
+    panel.style.setProperty('--filters-grid-modal-left', `${Math.round(rect.left)}px`);
+    panel.style.setProperty('--filters-grid-modal-top', `${Math.round(rect.top)}px`);
+    panel.style.setProperty('--filters-grid-modal-width', `${Math.round(rect.width)}px`);
+  };
   let lastFocused: HTMLElement | null = null;
   const close = () => {
     overlay.hidden = true;
+    window.removeEventListener('resize', position);
     panel.querySelector('.filters-grid-modal-content')?.remove();
     document.body.classList.remove('filters-grid-modal-open');
     lastFocused?.focus({ preventScroll: true });
@@ -286,6 +304,10 @@ export function createExperienceModal(options: ExperienceModalOptions) {
     panel.append(content);
     if (overlay.hidden) lastFocused = document.activeElement as HTMLElement | null;
     overlay.hidden = false;
+    if (anchor) {
+      position();
+      window.addEventListener('resize', position);
+    }
     document.body.classList.add('filters-grid-modal-open');
     closeButton.focus({ preventScroll: true });
   };
