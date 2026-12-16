@@ -15,14 +15,16 @@ footer {
     background-color: var(--color-surface-general-light);
 }
 
-/* the newsletter overlay lives inside the footer, so lift the footer above the page while it is open */
+/* The footer is its own stacking context now, so the newsletter overlay inside it (z-index 1000) only
+   competes within the footer; lift the whole footer above the fixed header (z-index 100) while it is open. */
 footer:has(.newsletter-overlay.is-open) {
-    z-index: 3;
+    z-index: 1000;
 }
 
-/* A fixed hero-banner page is itself behind its content, so the footer must scroll over it as before;
-   the reveal is off there, as it is in Universal Editor. */
+/* The reveal is off where page content does not cover the footer: a fixed hero-banner page is itself
+   behind its content, and the 404 page's main is a transparent full-height box. Universal Editor too. */
 body:has(main > .section .hero-banner) footer,
+body:has(main.error) footer,
 .adobe-ue-edit footer {
     position: relative;
 }
