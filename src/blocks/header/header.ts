@@ -8,7 +8,7 @@ import {
   VALID_LANG_PRIMARIES,
 } from '@/app/scripts.js';
 import { isUniversalEditor } from '@/utils/env';
-import { watchHeaderScroll } from './lib/scroll-state';
+import { cssPx, watchHeaderScroll } from './lib/scroll-state';
 
 if (!('ontouchstart' in window) && !navigator.maxTouchPoints) {
   document.documentElement.classList.add('no-touch');
@@ -23,8 +23,9 @@ function watchHeaderTheme(header: HTMLElement): void {
   let frame = 0;
   const update = (): void => {
     frame = 0;
-    // The header is fixed at the top, so its height is its resting bottom edge even while slid out of view.
-    const probe = header.getBoundingClientRect().height - 1;
+    // Resting bar height from CSS, so neither the slide-out nor the height transition moves the probe (browsers
+    // resolve the var() inside the computed custom property, e.g. 104px once solid).
+    const probe = cssPx(header, '--site-header-height', header.getBoundingClientRect().height) - 1;
     const match = [...document.querySelectorAll<HTMLElement>('[data-header-theme]')].find((element) => {
       const { top, bottom } = element.getBoundingClientRect();
       return top <= probe && probe < bottom;
