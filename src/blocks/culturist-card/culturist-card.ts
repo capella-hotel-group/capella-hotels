@@ -335,13 +335,7 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     const title = document.createElement('h3');
     title.className = 'culturist-card-title';
     if (titleField) moveInstrumentation(titleField, title);
-    titleLines.forEach((line, index) => {
-      // keeps a word boundary in the heading's text content; collapses visually between block spans
-      if (index > 0) title.append(' ');
-      const span = document.createElement('span');
-      span.textContent = line;
-      title.append(span);
-    });
+    title.textContent = titleLines.join('\n');
     experience.append(title);
   }
 

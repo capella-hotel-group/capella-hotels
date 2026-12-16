@@ -1,0 +1,468 @@
+/* Rotating video stepper: header copy, active step text either side of a video card, bottom CTA. */
+
+.image-stepper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 48px 24px;
+    background-color: var(--color-surface-general-light);
+    color: var(--color-text-main-body);
+    text-align: center;
+}
+
+@media (width >= 768px) {
+    .image-stepper {
+        gap: 32px;
+        padding: 64px 48px;
+    }
+}
+
+@media (width >= 1200px) {
+    .image-stepper {
+        gap: 36px;
+        padding: 64px 120px;
+    }
+}
+
+/* Past 1920 the content keeps its width and centres; the background stays full-bleed. */
+@media (width >= 1920px) {
+    .image-stepper {
+        padding-inline: max(120px, calc(50% - 840px));
+    }
+}
+
+.image-stepper > * {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0;
+}
+
+.image-stepper .image-stepper-eyebrow,
+.image-stepper .image-stepper-heading,
+.image-stepper .image-stepper-intro {
+    display: block;
+}
+
+.image-stepper .image-stepper-eyebrow > *,
+.image-stepper .image-stepper-heading > *,
+.image-stepper .image-stepper-intro > * {
+    margin: 0;
+}
+
+.image-stepper .image-stepper-eyebrow {
+    margin-bottom: calc(12px - 28px);
+    color: var(--color-text-main-heading);
+    font-family: var(--type-font-family-body);
+    font-size: 12px;
+    font-weight: var(--type-font-weight-body-reg);
+    line-height: 14px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.image-stepper .image-stepper-heading {
+    color: var(--color-text-main-heading);
+    font-family: var(--type-font-family-heading);
+    font-size: 36px;
+    font-weight: var(--type-font-weight-heading);
+    line-height: 40px;
+}
+
+.image-stepper .image-stepper-heading h2 {
+    margin: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+}
+
+.image-stepper .image-stepper-intro {
+    max-width: 600px;
+    max-width: 600px;
+    margin-top: 0;
+    color: var(--color-text-main-body);
+    font-family: var(--type-font-family-subtitle);
+    font-size: 20px;
+    font-weight: var(--type-font-weight-subtitle);
+    line-height: 22px;
+}
+
+@media (width >= 768px) {
+    .image-stepper .image-stepper-eyebrow {
+        margin-bottom: calc(12px - 32px);
+        font-size: 14px;
+        line-height: 16px;
+    }
+
+    .image-stepper .image-stepper-heading {
+        font-size: 40px;
+        line-height: 44px;
+    }
+
+    .image-stepper .image-stepper-intro {
+        font-size: 24px;
+        line-height: 24px;
+    }
+}
+
+@media (width >= 1200px) {
+    .image-stepper .image-stepper-eyebrow {
+        margin-bottom: calc(12px - 36px);
+    }
+
+    .image-stepper .image-stepper-heading {
+        font-size: 48px;
+        line-height: 48px;
+    }
+}
+
+/* Stage: stacked on mobile/tablet, three columns on desktop. */
+
+.image-stepper .image-stepper-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 468px);
+    grid-template-areas:
+        'title'
+        'media'
+        'pager'
+        'desc'
+        'cta';
+    justify-content: center;
+    justify-items: center;
+}
+
+@media (width >= 1200px) {
+    .image-stepper .image-stepper-stage {
+        grid-template-columns: 200px 468px 200px;
+        grid-template-areas:
+            'title media desc'
+            '. pager .'
+            'cta cta cta';
+        column-gap: 72px;
+        align-items: center;
+    }
+}
+
+.image-stepper .image-stepper-step {
+    display: contents;
+}
+
+.image-stepper .image-stepper-step-heading,
+.image-stepper .image-stepper-step-description,
+.image-stepper .image-stepper-step-cta {
+    width: 100%;
+}
+
+/* The cell clips the slide so text appears to travel through a window. */
+.image-stepper .image-stepper-step-heading,
+.image-stepper .image-stepper-step-description {
+    overflow: hidden;
+}
+
+.image-stepper .image-stepper-slide {
+    transform: translateY(-100%);
+    opacity: 0;
+}
+
+.image-stepper .image-stepper-step-description .image-stepper-slide {
+    transform: translateY(100%);
+}
+
+.image-stepper .image-stepper-step-heading {
+    grid-area: title;
+    margin-bottom: 32px;
+    color: var(--color-text-main-heading);
+    font-family: var(--type-font-family-heading);
+    font-size: 24px;
+    font-weight: var(--type-font-weight-heading);
+    line-height: 28px;
+}
+
+.image-stepper .image-stepper-step-description {
+    grid-area: desc;
+    margin-top: 32px;
+    color: var(--color-text-main-body);
+    font-family: var(--type-font-family-body);
+    font-size: 16px;
+    font-weight: var(--type-font-weight-body-reg);
+    line-height: 16px;
+}
+
+.image-stepper .image-stepper-step-heading > *,
+.image-stepper .image-stepper-step-description > * {
+    margin: 0;
+}
+
+.image-stepper .image-stepper-step-cta {
+    grid-area: cta;
+    margin-top: 24px;
+}
+
+@media (width >= 768px) {
+    .image-stepper .image-stepper-step-heading {
+        font-size: 32px;
+        line-height: 36px;
+    }
+
+    .image-stepper .image-stepper-step-description {
+        font-size: 18px;
+        line-height: 18px;
+    }
+}
+
+@media (width >= 1200px) {
+    .image-stepper .image-stepper-step-heading {
+        margin-bottom: 0;
+        font-size: 36px;
+        text-align: start;
+    }
+
+    .image-stepper .image-stepper-step-description {
+        margin-top: 0;
+        text-align: start;
+    }
+}
+
+/* Inactive steps wait above the window; the active step slides down into it while the previous one exits below. */
+.image-stepper:not(.image-stepper-authoring) .image-stepper-step.is-active .image-stepper-slide {
+    transform: none;
+    opacity: 1;
+    transition:
+        transform 0.5s ease,
+        opacity 0.5s ease;
+}
+
+.image-stepper:not(.image-stepper-authoring) .image-stepper-step.is-leaving .image-stepper-slide {
+    transform: translateY(100%);
+    opacity: 0;
+    transition:
+        transform 0.5s ease,
+        opacity 0.5s ease;
+}
+
+.image-stepper:not(.image-stepper-authoring)
+    .image-stepper-step.is-leaving
+    .image-stepper-step-description
+    .image-stepper-slide {
+    transform: translateY(-100%);
+}
+
+.image-stepper:not(.image-stepper-authoring)
+    .image-stepper-step:not(.is-active, .is-leaving)
+    .image-stepper-step-heading,
+.image-stepper:not(.image-stepper-authoring)
+    .image-stepper-step:not(.is-active, .is-leaving)
+    .image-stepper-step-description {
+    visibility: hidden;
+}
+
+.image-stepper:not(.image-stepper-authoring) .image-stepper-step-source {
+    display: none;
+}
+
+/* CTA */
+
+.image-stepper .image-stepper-step-cta,
+.image-stepper .image-stepper-step-cta > * {
+    text-align: center;
+}
+
+.image-stepper .image-stepper-cta-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    color: var(--color-text-action-default);
+    font-family: var(--type-font-family-cta);
+    font-size: 16px;
+    font-weight: var(--type-font-weight-body-reg);
+    line-height: 16px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-transform: uppercase;
+}
+
+.image-stepper .image-stepper-cta-link:hover {
+    color: var(--color-text-action-hover);
+}
+
+@media (width >= 768px) {
+    .image-stepper .image-stepper-cta-link {
+        font-size: 18px;
+        line-height: 18px;
+    }
+}
+
+/* Media card */
+
+.image-stepper .image-stepper-media {
+    position: relative;
+    grid-area: media;
+    width: 100%;
+    max-width: 468px;
+    aspect-ratio: 468 / 585;
+    overflow: hidden;
+    background-color: #000;
+}
+
+.image-stepper .image-stepper-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+
+.image-stepper .image-stepper-video.is-active {
+    opacity: 1;
+}
+
+/* Scrims keep the arrows readable on any video, matching the content carousel. */
+.image-stepper .image-stepper-media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(270deg, rgba(0, 0, 0, 0.2) 0%, rgba(102, 102, 102, 0) 28.25%),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.4) 0%, rgba(102, 102, 102, 0) 24.33%);
+}
+
+.image-stepper .image-stepper-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-icon-on-action-default, #fff);
+    cursor: pointer;
+    transform: translateY(-50%);
+}
+
+.image-stepper .image-stepper-arrow-prev {
+    inset-inline-start: 0;
+}
+
+.image-stepper .image-stepper-arrow-next {
+    inset-inline-end: 0;
+}
+
+.image-stepper .image-stepper-arrow-next svg {
+    transform: scaleX(-1);
+}
+
+.image-stepper .image-stepper-arrow:focus-visible,
+.image-stepper .image-stepper-bar:focus-visible,
+.image-stepper .image-stepper-cta-link:focus-visible {
+    outline: 2px solid var(--color-stroke-action-default, var(--color-surface-action-default));
+    outline-offset: 2px;
+}
+
+.image-stepper .image-stepper-media .image-stepper-arrow:focus-visible {
+    outline-color: #fff;
+}
+
+/* Pagination bars: the active bar fills across the video's duration. */
+
+.image-stepper .image-stepper-pagination {
+    display: flex;
+    grid-area: pager;
+    gap: 4px;
+    width: 100%;
+    max-width: 468px;
+    margin-top: 10px;
+}
+
+.image-stepper .image-stepper-bar {
+    position: relative;
+    flex: 1 1 0;
+    height: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+/* Enlarges the hit area without changing the 4px bar. */
+.image-stepper .image-stepper-bar::before {
+    content: '';
+    position: absolute;
+    inset: -10px 0;
+}
+
+.image-stepper .image-stepper-bar span {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background-color: var(--color-surface-general-default);
+}
+
+.image-stepper .image-stepper-bar span::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: #b3a9a7;
+    transform: scaleX(var(--progress, 0));
+    transform-origin: left;
+}
+
+/* Universal Editor: every step is listed so each stays selectable. */
+
+.image-stepper.image-stepper-authoring .image-stepper-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    align-items: stretch;
+}
+
+.image-stepper.image-stepper-authoring .image-stepper-step {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px dashed var(--color-text-main-disabled);
+}
+
+.image-stepper.image-stepper-authoring .image-stepper-step > div {
+    margin: 0;
+}
+
+.image-stepper.image-stepper-authoring .image-stepper-video {
+    position: static;
+    width: 100%;
+    max-width: 320px;
+    height: auto;
+    aspect-ratio: 468 / 585;
+    opacity: 1;
+}
+
+.image-stepper .image-stepper-hidden {
+    display: none;
+}
+
+.image-stepper-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .image-stepper .image-stepper-slide,
+    .image-stepper .image-stepper-step-cta,
+    .image-stepper .image-stepper-video {
+        transition: none !important;
+    }
+}

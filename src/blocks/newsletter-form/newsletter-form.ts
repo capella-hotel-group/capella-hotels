@@ -506,10 +506,7 @@ function buildSuccessModal(content: SuccessModalContent, id: string): { dialog: 
   const heading = document.createElement('h2');
   heading.className = 'newsletter-modal-title';
   heading.id = headingId;
-  content.heading.forEach((line, index) => {
-    if (index) heading.append(document.createElement('br'));
-    heading.append(line);
-  });
+  heading.textContent = content.heading.join('\n');
   titleBlock.append(heading);
 
   const messageBlock = document.createElement('div');
