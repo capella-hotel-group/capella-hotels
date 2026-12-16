@@ -32,8 +32,9 @@
     display: none;
 }
 
-/* ── SEO heading (visually hidden, still exposed to crawlers and AT) ──── */
-.hero-video .hero-video-heading {
+/* ── SEO heading and live status (visually hidden, still exposed to crawlers and AT) ── */
+.hero-video .hero-video-heading,
+.hero-video .hero-video-status {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -271,13 +272,14 @@
     justify-content: flex-end;
 }
 
-.hero-video-item[aria-selected='true'] .hero-video-item-btn {
+.hero-video-item-btn[aria-current='true'] {
     color: var(--color-text-action-inverse-default);
 }
 
+/* Inset: the viewport clips overflow, so an outer ring would be cut off. */
 .hero-video-item-btn:focus-visible {
     outline: 2px solid rgba(255 255 255 / 0.7);
-    outline-offset: 4px;
+    outline-offset: -2px;
     border-radius: 2px;
 }
 
