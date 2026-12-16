@@ -1,6 +1,6 @@
 import { getMetadata } from '@/app/aem.js';
 import { loadFragment } from '@/blocks/fragment/fragment.js';
-import decorate from './footer';
+import decorate, { initFooterReveal } from './footer';
 
 jest.mock('@/app/aem.js', () => ({
   getMetadata: jest.fn(() => '/footer'),
@@ -119,5 +119,86 @@ describe('footer separators', () => {
     expect(fragment.innerHTML).toBe(original);
     expect(loadFragment).not.toHaveBeenCalled();
     expect(getMetadata).not.toHaveBeenCalled();
+  });
+});
+
+describe('initFooterReveal', () => {
+  let footer: HTMLElement;
+  let main: HTMLElement;
+  let link: HTMLAnchorElement;
+
+  function setHeight(el: HTMLElement, prop: 'offsetHeight' | 'offsetTop', value: number): void {
+    Object.defineProperty(el, prop, { configurable: true, value });
+  }
+
+  function setRect(el: Element, rect: Partial<DOMRect>): void {
+    el.getBoundingClientRect = () => ({ top: 0, bottom: 0, ...rect }) as DOMRect;
+  }
+
+  beforeEach(() => {
+    const header = document.createElement('header');
+    main = document.createElement('main');
+    footer = document.createElement('footer');
+    link = document.createElement('a');
+    link.href = '#';
+    footer.append(link);
+    document.body.append(header, main, footer);
+    setHeight(header, 'offsetHeight', 100);
+    setHeight(main, 'offsetTop', 0);
+    setHeight(main, 'offsetHeight', 3000);
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 4000 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: 800 });
+    window.scrollTo = jest.fn();
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    document.body.classList.remove('adobe-ue-edit');
+    document.documentElement.classList.remove('adobe-ue-edit');
+  });
+
+  it('clamps --footer-stick so a tall footer sticks under the header', () => {
+    setHeight(footer, 'offsetHeight', 1000);
+    initFooterReveal(footer);
+    expect(footer.style.getPropertyValue('--footer-stick')).toBe('-300px');
+  });
+
+  it('uses 0px when the footer fits in the viewport', () => {
+    setHeight(footer, 'offsetHeight', 400);
+    initFooterReveal(footer);
+    expect(footer.style.getPropertyValue('--footer-stick')).toBe('0px');
+  });
+
+  it('recomputes on window resize', () => {
+    setHeight(footer, 'offsetHeight', 1000);
+    initFooterReveal(footer);
+    window.innerHeight = 600;
+    window.dispatchEvent(new Event('resize'));
+    expect(footer.style.getPropertyValue('--footer-stick')).toBe('-500px');
+  });
+
+  it('scrolls a covered footer into view on focusin', () => {
+    setHeight(footer, 'offsetHeight', 1000);
+    setRect(main, { bottom: 700 });
+    setRect(link, { top: 650 });
+    initFooterReveal(footer);
+    link.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 2900, behavior: 'smooth' });
+  });
+
+  it('does not scroll when the focused element is already uncovered', () => {
+    setHeight(footer, 'offsetHeight', 1000);
+    setRect(main, { bottom: 500 });
+    setRect(link, { top: 650 });
+    initFooterReveal(footer);
+    link.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('does nothing in Universal Editor', () => {
+    document.documentElement.classList.add('adobe-ue-edit');
+    setHeight(footer, 'offsetHeight', 1000);
+    initFooterReveal(footer);
+    expect(footer.style.getPropertyValue('--footer-stick')).toBe('');
   });
 });
