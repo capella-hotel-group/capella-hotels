@@ -363,7 +363,7 @@ body.filters-grid-modal-open {
         line-height: 22px;
     }
 
-    .filters-grid-modal.filters-grid-modal-anchored {
+    .filters-grid-modal.filters-grid-modal-anchored:not([hidden]) {
         display: block;
         padding: 0;
         background: transparent;
