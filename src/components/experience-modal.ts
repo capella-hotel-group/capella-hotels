@@ -177,8 +177,12 @@ export function createExperienceModal(options: ExperienceModalOptions) {
   const { anchor } = options;
   if (anchor) overlay.classList.add('filters-grid-modal-anchored');
   let trigger: HTMLElement | undefined;
-  // The popup covers two card rows: the pair (1-2, 3-4, ...) holding the clicked card.
-  const coveredRows = () => {
+  const headerOffset = () => {
+    const header = document.querySelector<HTMLElement>('header');
+    return header && getComputedStyle(header).position === 'fixed' ? header.offsetHeight : 0;
+  };
+  // The list box, the height of its first two card rows, and the row holding the clicked card.
+  const measure = () => {
     const rect = anchor!.getBoundingClientRect();
     const items = [...anchor!.children] as HTMLElement[];
     const rows: { top: number; bottom: number }[] = [];
@@ -188,30 +192,46 @@ export function createExperienceModal(options: ExperienceModalOptions) {
       if (row) row.bottom = Math.max(row.bottom, box.bottom);
       else rows.push({ top: box.top, bottom: box.bottom });
     });
-    if (!rows.length) return { rect, top: rect.top, height: rect.height || 0 };
     rows.sort((a, b) => a.top - b.top);
     const item = trigger ? items.find((candidate) => candidate.contains(trigger!)) : undefined;
     const itemTop = item?.getBoundingClientRect().top;
-    const index = Math.max(0, itemTop === undefined ? 0 : rows.findIndex(({ top }) => Math.abs(top - itemTop) < 2));
-    const pair = rows.slice(index - (index % 2), index - (index % 2) + 2);
-    return { rect, top: pair[0]!.top, height: pair[pair.length - 1]!.bottom - pair[0]!.top };
+    const clicked = rows.find(({ top }) => itemTop !== undefined && Math.abs(top - itemTop) < 2) ||
+      rows[0] || { top: rect.top, bottom: rect.top };
+    const twoRows = rows.length ? rows[Math.min(1, rows.length - 1)]!.bottom - rows[0]!.top : rect.height || 0;
+    return { rect, clicked, twoRows, listBottom: rect.top + (rect.height || 0) };
+  };
+  // Vertically centred on the clicked row, without leaving the list.
+  const popupTop = ({ rect, clicked, listBottom }: ReturnType<typeof measure>, height: number) => {
+    const centred = (clicked.top + clicked.bottom) / 2 - height / 2;
+    return Math.min(Math.max(centred, rect.top), Math.max(rect.top, listBottom - height));
   };
   // Custom properties only take effect through the desktop anchored CSS.
   const position = () => {
     if (!anchor) return;
     if (typeof window.matchMedia === 'function' && !window.matchMedia('(min-width: 1200px)').matches) return;
-    let covered = coveredRows();
+    let measured = measure();
     // Width first, so the content height measured below matches the final layout.
-    panel.style.setProperty('--filters-grid-modal-width', `${Math.round(covered.rect.width)}px`);
-    const height = Math.max(ANCHOR_MIN_HEIGHT, covered.height, panel.scrollHeight);
-    if (covered.top < ANCHOR_VIEWPORT_GAP || covered.top + height > window.innerHeight - ANCHOR_VIEWPORT_GAP) {
-      window.scrollBy({ top: covered.top - ANCHOR_VIEWPORT_GAP });
-      covered = coveredRows();
+    panel.style.setProperty('--filters-grid-modal-width', `${Math.round(measured.rect.width)}px`);
+    const safeTop = headerOffset() + ANCHOR_VIEWPORT_GAP;
+    const safeBottom = window.innerHeight - ANCHOR_VIEWPORT_GAP;
+    const minHeight = panel.classList.contains('filters-grid-modal-no-cta')
+      ? measured.twoRows
+      : Math.max(ANCHOR_MIN_HEIGHT, measured.twoRows);
+    const height = Math.min(Math.max(minHeight, panel.scrollHeight), safeBottom - safeTop);
+    let top = popupTop(measured, height);
+    // Scroll only as far as needed to fit the popup between the header and the viewport bottom.
+    let delta = 0;
+    if (top < safeTop) delta = top - safeTop;
+    else if (top + height > safeBottom) delta = Math.min(top + height - safeBottom, top - safeTop);
+    if (delta) {
+      window.scrollBy({ top: delta });
+      measured = measure();
+      top = popupTop(measured, height);
     }
-    panel.style.setProperty('--filters-grid-modal-left', `${Math.round(covered.rect.left)}px`);
-    panel.style.setProperty('--filters-grid-modal-top', `${Math.round(covered.top)}px`);
-    panel.style.setProperty('--filters-grid-modal-width', `${Math.round(covered.rect.width)}px`);
-    panel.style.setProperty('--filters-grid-modal-anchor-height', `${Math.round(covered.height)}px`);
+    panel.style.setProperty('--filters-grid-modal-left', `${Math.round(measured.rect.left)}px`);
+    panel.style.setProperty('--filters-grid-modal-top', `${Math.round(top)}px`);
+    panel.style.setProperty('--filters-grid-modal-width', `${Math.round(measured.rect.width)}px`);
+    panel.style.setProperty('--filters-grid-modal-anchor-height', `${Math.round(measured.twoRows)}px`);
   };
   let lastFocused: HTMLElement | null = null;
   let closeTimer: number | undefined;
