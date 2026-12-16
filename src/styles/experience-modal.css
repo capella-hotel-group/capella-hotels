@@ -615,6 +615,11 @@ body.filters-grid-modal-open {
     background-color: rgb(0 0 0 / 40%);
 }
 
+/* During the exit transition the page underneath must already take clicks. */
+.filters-grid-modal.filters-grid-modal-anchored:not(.is-open) {
+    pointer-events: none;
+}
+
 .filters-grid-modal-anchored .filters-grid-modal-panel {
     box-shadow: 0 30px 80px rgb(20 16 12 / 18%);
     opacity: 0;
