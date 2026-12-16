@@ -8,11 +8,45 @@ const HIDDEN = `${BLOCK}-hidden`;
 const CONTENT_ROWS = 7;
 const CARD_LIMIT = 10;
 // arrows glide card to card on a quartic ease-out (quick start, long gentle landing), as in the animation
-// reference; a mouse drag is thrown on by its release speed for DRAG_THROW_MS and eased onto the nearest card
+// reference
 const SLIDE_MS = 1000;
-const DRAG_SETTLE_MS = 850;
-const DRAG_THROW_MS = 320;
+// A released swipe (or the browser's snap, taken over) glides onto its card from the track's actual position
+// and speed, slowing steadily to rest right on the card - never past it. It runs as long as that speed allows
+// (a cubic that starts at speed v and covers d can last up to 3d/v without overshooting), capped at
+// SETTLE_MAX_MS; from (near) rest it eases in and out over SETTLE_REST_MS instead
+const SETTLE_MAX_MS = 1100;
+const SETTLE_REST_MS = 600;
+// below this speed (px/ms) a settle starts from rest
+const REST_SPEED = 0.05;
+// a release keeps going for about this long at its speed (macOS trackpad momentum loses ~8% a frame),
+// which projects where it would land; a mouse throw uses the same model
+const MOMENTUM_TAU_MS = 200;
+// share of a card a released swipe must cover to commit to the next one
+const COMMIT_RATIO = 0.1;
 const DRAG_START_PX = 4;
+// Trackpad and wheel follow Swiper's `freeMode: { sticky: true }` mousewheel handling (swiper
+// src/modules/mousewheel/mousewheel.ts): horizontal deltas move the track 1:1 (momentum included) with native
+// scrolling and snapping off. Of the last WHEEL_LOG_SIZE events, a run inside WHEEL_LOG_MS that has shrunk to
+// WHEEL_FADED_PX marks fading momentum: the track snaps to the closest card at once, leaning WHEEL_LEAN of a card
+// toward the swipe's direction, and the rest of that momentum (same way, no larger, within WHEEL_TAIL_MS) is
+// dropped. Otherwise WHEEL_IDLE_MS without events snaps it to the closest card
+const WHEEL_LOG_SIZE = 15;
+const WHEEL_LOG_MS = 500;
+const WHEEL_FADED_PX = 6;
+const WHEEL_LEAN = 0.2;
+const WHEEL_TAIL_MS = 500;
+const WHEEL_IDLE_MS = 300;
+// deltas below this (a trackpad's single ~1.86px quantum, mostly the crawl at the end of its momentum) are
+// dropped: they don't move the track, count towards the snap or hold it off
+const WHEEL_MIN_DELTA_PX = 3;
+// Swiper normalises line- and page-based wheel deltas with these
+const WHEEL_LINE_PX = 40;
+const WHEEL_PAGE_PX = 800;
+// Smoothing on top of Swiper: wheel deltas arrive off the frame clock in ~2px quanta, so applying each at once
+// steps the track unevenly; instead they move a goal the track closes WHEEL_FOLLOW of each frame (2-3 frames of
+// lag). The snap then starts at the track's own speed rather than from a standstill, so there is no dip
+const WHEEL_FOLLOW = 0.4;
+const FRAME_MS = 16;
 const STAGGER_S = 0.08;
 // longest entrance transition on a card (transform, 1s in the CSS)
 const REVEAL_MS = 1000;
@@ -199,21 +233,54 @@ function setupSlider(stage: HTMLElement, track: HTMLElement, cards: HTMLElement[
     track.classList.remove('is-gliding');
   };
 
-  // scroll snapping would fight the per-frame scrollLeft writes, so CSS pauses it while gliding
-  const glide = (to: number, ms: number): void => {
-    stop();
-    const from = position();
-    const distance = to - from;
-    if (Math.abs(distance) < 1 || reducedMotion()) {
+  /**
+   * Scripted glide to `to`. With a `velocity` (logical px/ms) heading that way it starts at that speed and
+   * decelerates evenly to rest (a cubic Hermite), so a released swipe flows straight into its settle; otherwise
+   * it runs `ease` over `ms`. Scroll snapping would fight the per-frame writes, so CSS pauses it meanwhile.
+   */
+  /**
+   * Scripted move to `to`: over `ms` on `ease`, or - with `velocity` (logical px/ms) - as a settle that starts
+   * at that speed. Scroll snapping would fight the per-frame writes, so CSS pauses it (and cancels the
+   * browser's own snap animation) meanwhile.
+   */
+  const glide = (to: number, ms: number, velocity: number | null = null, ease = easeOutQuart): void => {
+    // snapping stays paused while the position is read and the next glide begins, or it would jump the track
+    track.classList.add('is-gliding');
+    cancelAnimationFrame(frame);
+    if ((Math.abs(to - position()) < 1 && !velocity) || reducedMotion()) {
       setPosition(to);
+      stop();
       return;
     }
     target = to;
-    track.classList.add('is-gliding');
-    const start = performance.now();
+
+    // cubic Hermite from (from, speed) to (to, 0): with speed·ms ≤ 3·distance it never passes the card
+    const settleCurve = (from: number, speed: number) => {
+      const distance = to - from;
+      const launch = Math.sign(speed) === Math.sign(distance) && Math.abs(speed) > REST_SPEED ? speed : 0;
+      const duration = launch
+        ? Math.max(FRAME_MS, Math.min(SETTLE_MAX_MS, (3 * Math.abs(distance)) / Math.abs(launch)))
+        : SETTLE_REST_MS;
+      return {
+        ms: duration,
+        at: (s: number): number =>
+          from + distance * (3 * s ** 2 - 2 * s ** 3) + duration * launch * (s ** 3 - 2 * s ** 2 + s),
+      };
+    };
+
+    const from = position();
+    const curve = velocity === null ? null : settleCurve(from, velocity);
+    const distance = to - from;
+    // timed on the frame clock alone: the first frame counts as one frame in, so motion (and any handed-over
+    // speed) carries on evenly from the frame before
+    let begin: number | null = null;
     const tick = (now: number): void => {
-      const progress = Math.min(1, (now - start) / ms);
-      setPosition(from + distance * easeOutQuart(progress));
+      begin ??= now - FRAME_MS;
+      const elapsed = now - begin;
+      const progress = Math.min(1, elapsed / (curve ? curve.ms : ms));
+      let x = to;
+      if (progress < 1) x = curve ? curve.at(progress) : from + distance * ease(progress);
+      setPosition(x);
       if (progress < 1) frame = requestAnimationFrame(tick);
       else stop();
     };
@@ -240,6 +307,26 @@ function setupSlider(stage: HTMLElement, track: HTMLElement, cards: HTMLElement[
 
   const goTo = (to: number, ms = SLIDE_MS): void => {
     glide(to, ms);
+    sync(to);
+  };
+
+  /** Card a swipe released at `landing` settles on: it commits forward once COMMIT_RATIO of a card is covered. */
+  const settleTarget = (landing: number, moved: number): number => {
+    const points = snapPoints();
+    const clamped = Math.min(points.at(-1) ?? 0, Math.max(points[0] ?? 0, landing));
+    const upper = points.find((point) => point >= clamped) ?? points.at(-1) ?? 0;
+    const lower = [...points].reverse().find((point) => point <= clamped) ?? points[0] ?? 0;
+    if (upper === lower) return upper;
+    const span = upper - lower;
+    if (moved > 0) return clamped - lower > span * COMMIT_RATIO ? upper : lower;
+    if (moved < 0) return upper - clamped > span * COMMIT_RATIO ? lower : upper;
+    return nearest(clamped);
+  };
+
+  /** Settles a released swipe from its own speed. */
+  const release = (moved: number, velocity: number): void => {
+    const to = settleTarget(position() + velocity * MOMENTUM_TAU_MS, moved);
+    glide(to, 0, velocity);
     sync(to);
   };
 
@@ -274,12 +361,118 @@ function setupSlider(stage: HTMLElement, track: HTMLElement, cards: HTMLElement[
     { passive: true },
   );
 
-  // a touch or trackpad swipe takes over from a glide in flight
-  const interrupt = (): void => {
-    if (target !== null) stop();
+  // Trackpad / wheel, after Swiper's freeMode + sticky mousewheel handling
+  type WheelRecord = { time: number; delta: number; direction: number };
+  let wheelLog: WheelRecord[] = [];
+  let lastBeforeSnap: WheelRecord | null = null;
+  let idle = 0;
+  // where the wheel has moved the track to, which the rendered position follows a frame or two behind
+  let wheelGoal: number | null = null;
+  let wheelFrame = 0;
+  let wheelSpeed = 0;
+  let wheelLastFrame = 0;
+
+  const followWheel = (now: number): void => {
+    // an arrow's glide or a mouse drag has taken the track over
+    if (wheelGoal === null || target !== null || track.classList.contains('is-dragging')) {
+      wheelGoal = null;
+      wheelFrame = 0;
+      return;
+    }
+    const from = position();
+    const to = Math.abs(wheelGoal - from) < 0.5 ? wheelGoal : from + (wheelGoal - from) * WHEEL_FOLLOW;
+    setPosition(to);
+    const elapsed = now - wheelLastFrame;
+    wheelSpeed = elapsed > 0 && elapsed < 100 ? (position() - from) / elapsed : 0;
+    wheelLastFrame = now;
+    wheelFrame = to === wheelGoal ? 0 : requestAnimationFrame(followWheel);
   };
-  track.addEventListener('touchstart', interrupt, { passive: true });
-  track.addEventListener('wheel', interrupt, { passive: true });
+
+  /** Swiper's `slideToClosest(speed, …, threshold)`: the next card once `threshold` of the way to it. */
+  const snapToClosest = (threshold: number): void => {
+    // decided on where the swipe has taken the track; the glide starts from where it is drawn, at its speed
+    const at = wheelGoal ?? position();
+    cancelAnimationFrame(wheelFrame);
+    wheelFrame = 0;
+    wheelGoal = null;
+    const points = snapPoints();
+    const lower = [...points].reverse().find((point) => point <= at) ?? points[0] ?? 0;
+    const upper = points.find((point) => point > lower) ?? lower;
+    const to = upper > lower && at - lower > (upper - lower) * threshold ? upper : lower;
+    // the glide pauses snapping before the wheel lets go of it, or snapping would jump the track
+    glide(to, 0, wheelSpeed);
+    sync(to);
+    track.classList.remove('is-wheeling');
+  };
+
+  track.addEventListener(
+    'wheel',
+    (event) => {
+      if (!scrollable() || isUniversalEditor()) return;
+      let unit = 1;
+      if (event.deltaMode === 1) unit = WHEEL_LINE_PX;
+      else if (event.deltaMode === 2) unit = WHEEL_PAGE_PX;
+      // Shift + vertical wheel is the mouse convention for scrolling sideways
+      const shifted = event.shiftKey && !event.deltaX;
+      const dx = (shifted ? event.deltaY : event.deltaX) * unit;
+      const dy = (shifted ? 0 : event.deltaY) * unit;
+      // forceToAxis: a mostly vertical wheel belongs to the page
+      if (!dx || Math.abs(dx) <= Math.abs(dy)) return;
+      event.preventDefault();
+
+      const forward = dx * direction(track);
+      const record: WheelRecord = { time: event.timeStamp, delta: Math.abs(forward), direction: Math.sign(forward) };
+      if (record.delta < WHEEL_MIN_DELTA_PX) return;
+      // the momentum left over after a snap: same way, no larger, shortly after
+      if (
+        lastBeforeSnap &&
+        record.time < lastBeforeSnap.time + WHEEL_TAIL_MS &&
+        record.delta <= lastBeforeSnap.delta &&
+        record.direction === lastBeforeSnap.direction
+      ) {
+        return;
+      }
+      lastBeforeSnap = null;
+
+      // a new swipe takes over from a glide in flight; snapping stays paused so the track can't jump
+      track.classList.add('is-wheeling');
+      if (target !== null) stop();
+      const points = snapPoints();
+      wheelGoal = Math.min(points.at(-1) ?? 0, Math.max(0, (wheelGoal ?? position()) + forward));
+      if (!wheelFrame) {
+        wheelLastFrame = performance.now();
+        wheelFrame = requestAnimationFrame(followWheel);
+      }
+
+      window.clearTimeout(idle);
+      idle = 0;
+      if (wheelLog.length >= WHEEL_LOG_SIZE) wheelLog.shift();
+      const previous = wheelLog.at(-1);
+      const first = wheelLog[0];
+      wheelLog.push(record);
+      if (previous && (record.delta > previous.delta || record.direction !== previous.direction)) {
+        // a growing or reversed delta means the fingers are moving again
+        wheelLog = [];
+      } else if (
+        wheelLog.length >= WHEEL_LOG_SIZE &&
+        first &&
+        record.time - first.time < WHEEL_LOG_MS &&
+        first.delta - record.delta >= 1 &&
+        record.delta <= WHEEL_FADED_PX
+      ) {
+        lastBeforeSnap = record;
+        wheelLog = [];
+        snapToClosest(record.direction > 0 ? WHEEL_LEAN : 1 - WHEEL_LEAN);
+        return;
+      }
+      idle = window.setTimeout(() => {
+        lastBeforeSnap = record;
+        wheelLog = [];
+        snapToClosest(0.5);
+      }, WHEEL_IDLE_MS);
+    },
+    { passive: false },
+  );
 
   // mouse drag; touch keeps native scrolling
   let drag: {
@@ -310,11 +503,11 @@ function setupSlider(stage: HTMLElement, track: HTMLElement, cards: HTMLElement[
     if (!drag.moved) {
       if (Math.abs(dx) < DRAG_START_PX) return;
       drag.moved = true;
+      track.classList.add('is-dragging');
       stop();
       drag.from = position();
       drag.x = event.clientX;
       track.setPointerCapture(event.pointerId);
-      track.classList.add('is-dragging');
     }
     event.preventDefault();
     // a smoothed pointer speed (px/ms), so one jittery sample can't decide the throw
@@ -326,12 +519,12 @@ function setupSlider(stage: HTMLElement, track: HTMLElement, cards: HTMLElement[
   });
   const endDrag = (event: PointerEvent): void => {
     if (!drag || event.pointerId !== drag.id) return;
-    const { moved, speed } = drag;
+    const { moved, speed, from } = drag;
     drag = null;
     if (!moved) return;
-    track.classList.remove('is-dragging');
     if (track.hasPointerCapture(event.pointerId)) track.releasePointerCapture(event.pointerId);
-    goTo(nearest(position() - direction(track) * speed * DRAG_THROW_MS), DRAG_SETTLE_MS);
+    release(position() - from, -direction(track) * speed);
+    track.classList.remove('is-dragging');
     // the click that ends a drag must not follow a link under the pointer
     suppressClick = true;
     window.setTimeout(() => {

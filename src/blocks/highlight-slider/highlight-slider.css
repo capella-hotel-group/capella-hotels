@@ -138,8 +138,13 @@
     outline-offset: -2px;
 }
 
-.highlight-slider .highlight-slider-track:is(.is-gliding, .is-dragging) {
+.highlight-slider .highlight-slider-track:is(.is-gliding, .is-dragging, .is-wheeling) {
     scroll-snap-type: none;
+}
+
+/* touch can't scroll the track mid-glide (it still scrolls programmatically), so nothing fights the glide */
+.highlight-slider .highlight-slider-track.is-gliding {
+    overflow-x: hidden;
 }
 
 @media (pointer: fine) {
