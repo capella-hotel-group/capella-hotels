@@ -176,22 +176,42 @@ export function createExperienceModal(options: ExperienceModalOptions) {
   overlay.append(panel);
   const { anchor } = options;
   if (anchor) overlay.classList.add('filters-grid-modal-anchored');
+  let trigger: HTMLElement | undefined;
+  // The popup covers two card rows: the pair (1-2, 3-4, ...) holding the clicked card.
+  const coveredRows = () => {
+    const rect = anchor!.getBoundingClientRect();
+    const items = [...anchor!.children] as HTMLElement[];
+    const rows: { top: number; bottom: number }[] = [];
+    items.forEach((item) => {
+      const box = item.getBoundingClientRect();
+      const row = rows.find(({ top }) => Math.abs(top - box.top) < 2);
+      if (row) row.bottom = Math.max(row.bottom, box.bottom);
+      else rows.push({ top: box.top, bottom: box.bottom });
+    });
+    if (!rows.length) return { rect, top: rect.top, height: rect.height || 0 };
+    rows.sort((a, b) => a.top - b.top);
+    const item = trigger ? items.find((candidate) => candidate.contains(trigger!)) : undefined;
+    const itemTop = item?.getBoundingClientRect().top;
+    const index = Math.max(0, itemTop === undefined ? 0 : rows.findIndex(({ top }) => Math.abs(top - itemTop) < 2));
+    const pair = rows.slice(index - (index % 2), index - (index % 2) + 2);
+    return { rect, top: pair[0]!.top, height: pair[pair.length - 1]!.bottom - pair[0]!.top };
+  };
   // Custom properties only take effect through the desktop anchored CSS.
   const position = () => {
     if (!anchor) return;
     if (typeof window.matchMedia === 'function' && !window.matchMedia('(min-width: 1200px)').matches) return;
-    let rect = anchor.getBoundingClientRect();
+    let covered = coveredRows();
     // Width first, so the content height measured below matches the final layout.
-    panel.style.setProperty('--filters-grid-modal-width', `${Math.round(rect.width)}px`);
-    const height = Math.max(ANCHOR_MIN_HEIGHT, rect.height || 0, panel.scrollHeight);
-    if (rect.top < ANCHOR_VIEWPORT_GAP || rect.top + height > window.innerHeight - ANCHOR_VIEWPORT_GAP) {
-      window.scrollBy({ top: rect.top - ANCHOR_VIEWPORT_GAP });
-      rect = anchor.getBoundingClientRect();
+    panel.style.setProperty('--filters-grid-modal-width', `${Math.round(covered.rect.width)}px`);
+    const height = Math.max(ANCHOR_MIN_HEIGHT, covered.height, panel.scrollHeight);
+    if (covered.top < ANCHOR_VIEWPORT_GAP || covered.top + height > window.innerHeight - ANCHOR_VIEWPORT_GAP) {
+      window.scrollBy({ top: covered.top - ANCHOR_VIEWPORT_GAP });
+      covered = coveredRows();
     }
-    panel.style.setProperty('--filters-grid-modal-left', `${Math.round(rect.left)}px`);
-    panel.style.setProperty('--filters-grid-modal-top', `${Math.round(rect.top)}px`);
-    panel.style.setProperty('--filters-grid-modal-width', `${Math.round(rect.width)}px`);
-    panel.style.setProperty('--filters-grid-modal-anchor-height', `${Math.round(rect.height || 0)}px`);
+    panel.style.setProperty('--filters-grid-modal-left', `${Math.round(covered.rect.left)}px`);
+    panel.style.setProperty('--filters-grid-modal-top', `${Math.round(covered.top)}px`);
+    panel.style.setProperty('--filters-grid-modal-width', `${Math.round(covered.rect.width)}px`);
+    panel.style.setProperty('--filters-grid-modal-anchor-height', `${Math.round(covered.height)}px`);
   };
   let lastFocused: HTMLElement | null = null;
   let closeTimer: number | undefined;
@@ -242,9 +262,11 @@ export function createExperienceModal(options: ExperienceModalOptions) {
     category: string,
     eyebrow = '',
     showCategory = options.showModalCategoryTag ?? Boolean(category.trim()),
+    openedFrom?: HTMLElement,
   ) => {
     const details = card.modalDetails;
     if (!details) return;
+    trigger = openedFrom;
     await ensureStylesheet();
     const reopening = closeTimer !== undefined;
     if (reopening) {

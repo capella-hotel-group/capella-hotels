@@ -337,4 +337,37 @@ describe('anchored popup', () => {
       expect(panel().style.getPropertyValue('--filters-grid-modal-anchor-height')).toBe('568px');
     });
   });
+
+  describe('covering card rows', () => {
+    // Four rows of three cards: tops 100, 400, 700, 1000; each card 280px tall.
+    const listWithRows = () => {
+      const anchor = anchorAt({ left: 600, top: 100, width: 760, height: 1180 });
+      const items = Array.from({ length: 12 }, (_, index) => {
+        const item = document.createElement('li');
+        const top = 100 + Math.floor(index / 3) * 300;
+        item.getBoundingClientRect = () => ({ top, bottom: top + 280, height: 280 }) as DOMRect;
+        item.append(document.createElement('button'));
+        return item;
+      });
+      anchor.append(...items);
+      return { anchor, items };
+    };
+
+    it('covers only the first two rows when opened without a trigger', async () => {
+      const { anchor } = listWithRows();
+      const modal = createExperienceModal({ testIdPrefix: 'filters-grid', anchor });
+      await modal.open(card(), '');
+      expect(panel().style.getPropertyValue('--filters-grid-modal-top')).toBe('100px');
+      expect(panel().style.getPropertyValue('--filters-grid-modal-anchor-height')).toBe('580px');
+    });
+
+    it('covers the pair of rows holding the clicked card', async () => {
+      const { anchor, items } = listWithRows();
+      const modal = createExperienceModal({ testIdPrefix: 'filters-grid', anchor });
+      await modal.open(card(), '', '', undefined, items[10]!.querySelector('button')!);
+      expect(window.scrollBy).toHaveBeenCalledWith({ top: 676 });
+      expect(panel().style.getPropertyValue('--filters-grid-modal-top')).toBe('700px');
+      expect(panel().style.getPropertyValue('--filters-grid-modal-anchor-height')).toBe('580px');
+    });
+  });
 });
