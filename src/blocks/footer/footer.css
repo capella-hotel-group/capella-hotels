@@ -6,8 +6,26 @@
    by footer-contact.ts and footer-social-link.ts, and the two group wrappers footer.ts builds
    itself (`.footer-newsletter`, `.footer-contact`) — including the desktop CSS Grid placement,
    which must stay here since it's the only place that knows the shared grid-template-areas. */
+/* Scroll-to-reveal (CAP-191): the footer waits behind the page (main > div is z-index 2) and the
+   last section slides up off it. footer.ts sets --footer-stick so a tall footer sticks under the header. */
 footer {
+    position: sticky;
+    bottom: var(--footer-stick, 0px);
+    z-index: 0;
     background-color: var(--color-surface-general-light);
+}
+
+/* The footer is its own stacking context now, so the newsletter overlay inside it (z-index 1000) only
+   competes within the footer; lift the whole footer above the fixed header (z-index 100) while it is open. */
+footer:has(.newsletter-overlay.is-open) {
+    z-index: 1000;
+}
+
+/* The reveal is off where page content does not cover the footer: a fixed hero-banner page is itself
+   behind its content, and the 404 page's main is a transparent full-height box. Universal Editor too. */
+body:has(main > .section .hero-banner) footer,
+body:has(main.error) footer,
+.adobe-ue-edit footer {
     position: relative;
 }
 

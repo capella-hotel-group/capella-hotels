@@ -90,6 +90,41 @@ function buildGroup(className: string, parts: Array<Element | null>): HTMLDivEle
   return group;
 }
 
+function isUniversalEditor(): boolean {
+  return [document.documentElement, document.body].some((el) => el.classList.contains('adobe-ue-edit'));
+}
+
+/**
+ * Scroll-to-reveal: footer.css makes the footer sticky behind the page. `--footer-stick` lets a
+ * footer taller than the viewport stick by its top edge just under the header instead of the bottom.
+ */
+export function initFooterReveal(footer: HTMLElement): void {
+  const main = document.querySelector('main');
+  if (!main || isUniversalEditor()) return;
+
+  const headerHeight = (): number => document.querySelector('header')?.offsetHeight ?? 0;
+  const fit = (): void => {
+    const stick = Math.min(0, window.innerHeight - headerHeight() - footer.offsetHeight);
+    footer.style.setProperty('--footer-stick', `${stick}px`);
+  };
+
+  fit();
+  window.addEventListener('resize', fit);
+  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(footer);
+
+  // Keyboard users tabbing into a still-covered footer get it scrolled out from behind the page.
+  footer.addEventListener('focusin', (event) => {
+    const target = event.target as Element;
+    if (main.getBoundingClientRect().bottom <= target.getBoundingClientRect().top) return;
+    const top = Math.min(
+      document.documentElement.scrollHeight - window.innerHeight,
+      main.offsetTop + main.offsetHeight - headerHeight(),
+    );
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
+  });
+}
+
 /**
  * loads and decorates the footer
  * @param {Element} block The footer block element
@@ -167,4 +202,5 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   });
 
   block.replaceChildren(inner);
+  initFooterReveal(block.closest('footer') as HTMLElement);
 }
