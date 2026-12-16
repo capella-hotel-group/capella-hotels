@@ -93,4 +93,20 @@ describe('culturist-card Content Fragment CTA links', () => {
       'https://external.example.com/discover',
     );
   });
+
+  it('renders the primary image when Universal Editor puts the field attribute on the picture itself', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: { culturistTabDetailsByPath: { item: { name: 'Test' } } } }),
+    }) as jest.Mock;
+
+    const block = createBlock('/content/dam/culturists/primary-image-test');
+    block.insertAdjacentHTML(
+      'beforeend',
+      '<div><picture data-aue-prop="primaryImage"><img src="/content/dam/hero.jpg" alt=""></picture></div>',
+    );
+    await decorate(block);
+
+    expect(block.querySelector('.culturist-card-media picture img')?.getAttribute('src')).toBe('/content/dam/hero.jpg');
+  });
 });
