@@ -301,6 +301,24 @@ describe('anchored popup', () => {
       expect(panel().querySelector('.filters-grid-modal-content')).not.toBeNull();
     });
 
+    it('returns focus to the card reopened during the close animation', async () => {
+      const first = document.createElement('button');
+      const second = document.createElement('button');
+      document.body.append(first, second);
+      const modal = createExperienceModal({
+        testIdPrefix: 'filters-grid',
+        anchor: anchorAt({ left: 600, top: 100, width: 760 }),
+      });
+      first.focus();
+      await modal.open(card(), '');
+      escape();
+      second.focus();
+      await modal.open(card(), '');
+      escape();
+      jest.advanceTimersByTime(550);
+      expect(document.activeElement).toBe(second);
+    });
+
     it('covers the anchor while open', async () => {
       const anchor = anchorAt({ left: 600, top: 100, width: 760 });
       const modal = createExperienceModal({ testIdPrefix: 'filters-grid', anchor });
