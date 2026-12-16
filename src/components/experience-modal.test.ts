@@ -194,6 +194,16 @@ describe('anchored popup', () => {
     expect(window.scrollBy).toHaveBeenCalledWith({ top: -224 });
   });
 
+  it('scrolls when the popup content would not fit below its anchor', async () => {
+    const modal = createExperienceModal({
+      testIdPrefix: 'filters-grid',
+      anchor: anchorAt({ left: 0, top: 100, width: 700 }),
+    });
+    Object.defineProperty(panel(), 'scrollHeight', { value: 700 });
+    await modal.open(card(), '');
+    expect(window.scrollBy).toHaveBeenCalledWith({ top: 76 });
+  });
+
   it('follows the anchor on resize only while open', async () => {
     const rect = { left: 600, top: 100, width: 760 };
     const modal = createExperienceModal({ testIdPrefix: 'filters-grid', anchor: anchorAt(rect) });
