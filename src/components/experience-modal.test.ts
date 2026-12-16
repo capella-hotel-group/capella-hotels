@@ -201,7 +201,8 @@ describe('anchored popup', () => {
     });
     Object.defineProperty(panel(), 'scrollHeight', { value: 700 });
     await modal.open(card(), '');
-    expect(window.scrollBy).toHaveBeenCalledWith({ top: 76 });
+    // Only as far as needed: the 700px popup ends 24px above the 768px viewport bottom.
+    expect(window.scrollBy).toHaveBeenCalledWith({ top: 56 });
   });
 
   it('does not scroll or position below desktop', async () => {
@@ -361,13 +362,48 @@ describe('anchored popup', () => {
       expect(panel().style.getPropertyValue('--filters-grid-modal-anchor-height')).toBe('580px');
     });
 
-    it('covers the pair of rows holding the clicked card', async () => {
+    const withCta = () =>
+      card({ modalCtaLabel: 'Discover', modalCtaUrlType: 'external', modalCtaUrlExternal: 'https://example.com' });
+
+    it('centres the popup on the clicked row, kept inside the list', async () => {
       const { anchor, items } = listWithRows();
       const modal = createExperienceModal({ testIdPrefix: 'filters-grid', anchor });
-      await modal.open(card(), '', '', undefined, items[10]!.querySelector('button')!);
-      expect(window.scrollBy).toHaveBeenCalledWith({ top: 676 });
-      expect(panel().style.getPropertyValue('--filters-grid-modal-top')).toBe('700px');
+      // Last row (1000-1280): centring would overflow the list, so the 600px popup aligns to the list bottom.
+      await modal.open(withCta(), '', '', undefined, items[10]!.querySelector('button')!);
+      expect(window.scrollBy).toHaveBeenCalledWith({ top: 536 });
+      expect(panel().style.getPropertyValue('--filters-grid-modal-top')).toBe('680px');
       expect(panel().style.getPropertyValue('--filters-grid-modal-anchor-height')).toBe('580px');
+    });
+
+    it('centres on a middle row and scrolls only as far as needed', async () => {
+      const anchor = anchorAt({ left: 600, top: -200, width: 760, height: 1252 });
+      // Row tops -200, 124, 448, 772 (280px cards, 44px gaps): the first row is scrolled off-screen.
+      const items = Array.from({ length: 12 }, (_, index) => {
+        const item = document.createElement('li');
+        const top = -200 + Math.floor(index / 3) * 324;
+        item.getBoundingClientRect = () => ({ top, bottom: top + 280, height: 280 }) as DOMRect;
+        item.append(document.createElement('button'));
+        return item;
+      });
+      anchor.append(...items);
+      const modal = createExperienceModal({ testIdPrefix: 'filters-grid', anchor });
+      // Two rows are 604px tall; centring on row 3 (448-728) puts the top at 286.
+      await modal.open(withCta(), '', '', undefined, items[7]!.querySelector('button')!);
+      expect(window.scrollBy).toHaveBeenCalledWith({ top: 146 });
+      expect(panel().style.getPropertyValue('--filters-grid-modal-top')).toBe('286px');
+    });
+
+    it('keeps clear of a fixed header when it has to scroll', async () => {
+      const header = document.createElement('header');
+      header.style.position = 'fixed';
+      Object.defineProperty(header, 'offsetHeight', { value: 104 });
+      document.body.prepend(header);
+      const modal = createExperienceModal({
+        testIdPrefix: 'filters-grid',
+        anchor: anchorAt({ left: 600, top: -200, width: 760 }),
+      });
+      await modal.open(card(), '');
+      expect(window.scrollBy).toHaveBeenCalledWith({ top: -328 });
     });
   });
 });
