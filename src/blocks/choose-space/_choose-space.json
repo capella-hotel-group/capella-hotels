@@ -227,6 +227,7 @@
   "filters": [
     {
       "id": "choose-space",
+      "...": "../../models/_rte-toolbar.json",
       "components": ["space-option"]
     }
   ]
