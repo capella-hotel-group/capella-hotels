@@ -362,6 +362,26 @@ body.filters-grid-modal-open {
         font-size: 18px;
         line-height: 22px;
     }
+
+    .filters-grid-modal.filters-grid-modal-anchored {
+        display: block;
+        padding: 0;
+        background: transparent;
+    }
+
+    .filters-grid-modal-anchored .filters-grid-modal-panel[data-variant] {
+        position: absolute;
+        top: var(--filters-grid-modal-top);
+        left: var(--filters-grid-modal-left);
+        width: var(--filters-grid-modal-width);
+        height: auto;
+        min-height: min(600px, calc(100vh - var(--filters-grid-modal-top) - 24px));
+        max-height: calc(100vh - var(--filters-grid-modal-top) - 24px);
+    }
+
+    .filters-grid-modal-anchored .filters-grid-modal-panel.filters-grid-modal-no-cta {
+        min-height: 0;
+    }
 }
 
 @media (min-width: 1920px) {

@@ -22,6 +22,10 @@ const flushModalOpen = async () => {
   await Promise.resolve();
 };
 
+beforeEach(() => {
+  window.scrollBy = jest.fn();
+});
+
 describe('filters-grid authored filters', () => {
   const fetchMock = jest.fn();
   const originalFetch = global.fetch;
@@ -129,6 +133,39 @@ describe('filters-grid authored filters', () => {
     const modal = document.querySelector('.filters-grid-modal:not([hidden])')!;
     expect(modal.querySelector('.filters-grid-modal-eyebrow')?.textContent).toBe('Bangkok');
     expect(modal.querySelector('.filters-grid-modal-category')?.textContent).toBe('Bangkok');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  });
+
+  it('anchors its popup to the card list', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        data: {
+          filterGridCardDetailsList: {
+            items: [
+              {
+                cardHeadline: 'Anchored popup',
+                cardLocationTag: ['capella-hotels:destination/bangkok'],
+                associatedFilterTags: ['capella-hotels:destination/bangkok'],
+                cardClickActionBehavior: 'popup',
+                modalDetails: { modalImageAspectRatioVariant: 'square' },
+              },
+            ],
+          },
+        },
+      }),
+    });
+    const block = createItemBlock();
+    await decorate(block);
+    block.querySelector<HTMLButtonElement>('[aria-haspopup="dialog"]')!.click();
+    await flushModalOpen();
+    const modal = document.querySelector('.filters-grid-modal:not([hidden])')!;
+    expect(modal.classList.contains('filters-grid-modal-anchored')).toBe(true);
+    expect(
+      modal
+        .querySelector<HTMLElement>('.filters-grid-modal-panel')!
+        .style.getPropertyValue('--filters-grid-modal-width'),
+    ).not.toBe('');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   });
 
