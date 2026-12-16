@@ -125,7 +125,17 @@ function getAuthoredReferencePath(field?: Element | null): string {
 }
 
 function getAuthoredPicture(field?: Element | null): HTMLPictureElement | null {
-  return field?.querySelector('picture') || null;
+  if (!field) return null;
+  // In Universal Editor the data-aue-prop attribute sits on the <picture>/<img> itself, not on a wrapper.
+  const picture = field.querySelector('picture') || field.closest('picture');
+  if (picture) return picture;
+
+  const image = field.matches('img') ? field : field.querySelector('img');
+  if (!image) return null;
+  const wrapper = document.createElement('picture');
+  image.replaceWith(wrapper);
+  wrapper.append(image);
+  return wrapper;
 }
 
 function setPictureAlt(picture: HTMLPictureElement, alt: string): void {

@@ -1346,14 +1346,6 @@
       },
       {
         "component": "text",
-        "name": "testId",
-        "label": "Test ID",
-        "valueType": "string",
-        "value": "",
-        "placeholder": "e.g., destination-cards-signature"
-      },
-      {
-        "component": "text",
         "name": "eyebrow",
         "label": "Section Eyebrow",
         "valueType": "string",
@@ -3143,9 +3135,8 @@
         "component": "richtext",
         "name": "highlights",
         "valueType": "string",
-        "label": "Highlight Bullet Points",
-        "description": "Key accommodation features, usually as a bulleted list.",
-        "required": true,
+        "label": "Body Text",
+        "description": "Key accommodation features; use a bulleted list or plain paragraphs.",
         "value": ""
       },
       {
@@ -3223,7 +3214,7 @@
         "value": ""
       },
       {
-        "component": "text",
+        "component": "richtext",
         "name": "cardDescription",
         "valueType": "string",
         "label": "Card Description",
