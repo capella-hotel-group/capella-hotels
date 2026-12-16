@@ -90,6 +90,41 @@ function buildGroup(className: string, parts: Array<Element | null>): HTMLDivEle
   return group;
 }
 
+function isUniversalEditor(): boolean {
+  return [document.documentElement, document.body].some((el) => el.classList.contains('adobe-ue-edit'));
+}
+
+/**
+ * Scroll-to-reveal: footer.css makes the footer sticky behind the page. `--footer-stick` lets a
+ * footer taller than the viewport stick by its top edge just under the header instead of the bottom.
+ */
+export function initFooterReveal(footer: HTMLElement): void {
+  const main = document.querySelector('main');
+  if (!main || isUniversalEditor()) return;
+
+  const headerHeight = (): number => document.querySelector('header')?.offsetHeight ?? 0;
+  const fit = (): void => {
+    const stick = Math.min(0, window.innerHeight - headerHeight() - footer.offsetHeight);
+    footer.style.setProperty('--footer-stick', `${stick}px`);
+  };
+
+  fit();
+  window.addEventListener('resize', fit);
+  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(footer);
+
+  // Keyboard users tabbing into a still-covered footer get it scrolled out from behind the page.
+  footer.addEventListener('focusin', (event) => {
+    const target = event.target as Element;
+    if (main.getBoundingClientRect().bottom <= target.getBoundingClientRect().top) return;
+    const top = Math.min(
+      document.documentElement.scrollHeight - window.innerHeight,
+      main.offsetTop + main.offsetHeight - headerHeight(),
+    );
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
+  });
+}
+
 /**
  * loads and decorates the footer
  * @param {Element} block The footer block element
@@ -142,8 +177,8 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     inner.append(brandLogo);
   }
 
-  // DOM order = screen reader + Tab order: contact, social, key links, newsletter, legal.
-  // Visual placement at every breakpoint is set by footer.css (grid areas / flex order).
+  // DOM order = visual order = screen reader + Tab order at every breakpoint:
+  // contact, social, key links, newsletter, legal. footer.css only places them (grid areas).
   const groups: Array<{ name: string; element: Element | null }> = [
     { name: 'contact', element: contactGroup },
     { name: 'social', element: social },
@@ -152,22 +187,20 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     { name: 'legal', element: legalGroup },
   ];
 
-  // Dividers keep their visual-order meaning (data-after) that footer.css keys on:
-  // contact | nav | newsletter | social | legal.
-  const visualOrder = ['contact', 'nav', 'newsletter', 'social', 'legal'];
-  const presentNames = visualOrder.filter((name) => groups.find((group) => group.name === name)?.element);
-  const dividerAfter = new Set(presentNames.slice(0, -1));
-
-  groups.forEach(({ name, element }) => {
-    if (!element) return;
-    inner.append(element);
-    if (dividerAfter.has(name)) {
-      const divider = document.createElement('div');
-      divider.className = 'footer-divider';
-      divider.dataset.after = name;
-      inner.append(divider);
-    }
+  // A divider follows every present group except the last; contact + social form one block,
+  // so contact only gets its own divider when social is absent. footer.css keys on data-after.
+  const present = groups.filter((group) => group.element);
+  present.forEach(({ name, element }, index) => {
+    inner.append(element as Element);
+    const isLast = index === present.length - 1;
+    const joinsSocial = name === 'contact' && present[index + 1]?.name === 'social';
+    if (isLast || joinsSocial) return;
+    const divider = document.createElement('div');
+    divider.className = 'footer-divider';
+    divider.dataset.after = name;
+    inner.append(divider);
   });
 
   block.replaceChildren(inner);
+  initFooterReveal(block.closest('footer') as HTMLElement);
 }
