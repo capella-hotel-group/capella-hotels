@@ -764,6 +764,7 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
     testIdPrefix: 'filters-grid',
     showModalEyebrow: config.showModalEyebrow,
     showModalCategoryTag: config.showModalCategoryTag,
+    anchor: list,
   });
   const openModal = (card: FilterGridCard, selectedFilterLabel: string) => {
     void modal
