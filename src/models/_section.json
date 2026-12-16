@@ -173,6 +173,20 @@
         }
       },
       "components": ["text"]
+    },
+    {
+      "id": "richtext",
+      "rte": {
+        "toolbar": {
+          "format": ["bold", "italic", "underline", "strike"],
+          "list": ["bullet_list", "ordered_list"],
+          "insert": ["link", "unlink"],
+          "sr_script": ["superscript", "subscript"],
+          "editor": ["removeformat", "paste_text"],
+          "sections": ["format", "list", "insert", "sr_script", "editor"]
+        }
+      },
+      "components": ["richtext"]
     }
   ]
 }
