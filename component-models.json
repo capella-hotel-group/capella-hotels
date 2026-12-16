@@ -1904,15 +1904,6 @@
         "description": "Sets the id attribute on the block, usable as an anchor target.",
         "value": "",
         "placeholder": "e.g., experience-tiles"
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "valueType": "string",
-        "label": "Automation Key",
-        "description": "Adds a data-automation-key attribute so QA can target this instance. Leave empty to omit it.",
-        "value": "",
-        "placeholder": "e.g., homepage-experiences"
       }
     ]
   },
