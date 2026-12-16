@@ -1,0 +1,414 @@
+.highlight-slider {
+    /* card size and start gutter per breakpoint (Figma: 345x440 / 367x480 / 450x550) */
+    --highlight-slider-card-width: min(345px, calc(100vw - 48px));
+    --highlight-slider-card-height: 440px;
+    --highlight-slider-gutter: 24px;
+    /* arrows sit 20px inside the visible card area; the 44px button pads the 28px icon by 8px */
+    --highlight-slider-arrow-inset: 12px;
+    --highlight-slider-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+    width: 100%;
+    margin: 0;
+    background: var(--color-surface-general-subtle);
+}
+
+/* identity rows, new-tab flags, empty fields and cards past the limit stay in the DOM for the editor only */
+.highlight-slider .highlight-slider-hidden {
+    display: none;
+}
+
+/* ---------- intro ---------- */
+
+.highlight-slider .highlight-slider-intro {
+    display: flex;
+    flex-direction: column;
+    padding: 48px var(--highlight-slider-gutter);
+}
+
+.highlight-slider .highlight-slider-intro p {
+    margin: 0;
+}
+
+.highlight-slider .highlight-slider-eyebrow {
+    font-family: var(--type-font-family-body);
+    font-size: var(--typography-fontsize-body-eyebrow);
+    font-weight: var(--type-font-weight-body-reg);
+    line-height: var(--typography-line-height-body-eyebrow);
+    letter-spacing: var(--typography-letter-spacing-body-eyebrow);
+    color: var(--color-text-main-heading);
+    text-transform: uppercase;
+}
+
+.highlight-slider .highlight-slider-title {
+    margin: var(--dimension-spacing-eyebrow-to-title) 0 0;
+    font-family: var(--type-font-family-subtitle);
+    font-size: var(--typography-fontsize-heading-subtitle);
+    font-weight: var(--type-font-weight-heading);
+    line-height: var(--typography-line-height-heading-subtitle);
+    color: var(--color-text-main-heading);
+}
+
+.highlight-slider .highlight-slider-intro > :first-child .highlight-slider-title {
+    margin-block-start: 0;
+}
+
+/* richtext: bullets or plain lines are the author's call, the spacing is the design's */
+.highlight-slider .highlight-slider-list {
+    margin-block-start: var(--dimension-spacing-general-l);
+    font-family: var(--type-font-family-body);
+    font-size: var(--typography-fontsize-body-s);
+    font-weight: var(--type-font-weight-body-reg);
+    line-height: var(--typography-line-height-body-sm);
+    color: var(--color-text-main-body);
+}
+
+.highlight-slider .highlight-slider-list :is(ul, ol) {
+    margin: 0;
+    padding: 0;
+    list-style-position: inside;
+}
+
+.highlight-slider .highlight-slider-list :is(li, p) + :is(li, p),
+.highlight-slider .highlight-slider-list :is(ul, ol, p) + :is(ul, ol, p) {
+    margin-block-start: var(--dimension-spacing-general-s);
+}
+
+.highlight-slider .highlight-slider-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--dimension-spacing-general-xl);
+    margin-block-start: var(--dimension-spacing-general-xl);
+}
+
+.highlight-slider .highlight-slider-link-row {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+}
+
+.highlight-slider .highlight-slider-link {
+    font-family: var(--type-font-family-cta);
+    font-size: var(--typography-fontsize-body-text-link);
+    font-weight: var(--type-font-weight-text-link);
+    line-height: var(--typography-fontsize-body-text-link);
+    color: var(--color-text-action-default);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 20.5%;
+    text-transform: uppercase;
+}
+
+.highlight-slider .highlight-slider-link:hover {
+    color: var(--color-text-action-hover);
+}
+
+.highlight-slider .highlight-slider-divider {
+    width: 1px;
+    height: 20px;
+    background: var(--color-text-main-heading);
+}
+
+/* ---------- slider ---------- */
+
+.highlight-slider .highlight-slider-stage {
+    position: relative;
+    min-width: 0;
+}
+
+.highlight-slider .highlight-slider-track {
+    position: relative;
+    display: flex;
+    gap: var(--dimension-layout-carousel-item-gap-s);
+    padding: 0 var(--highlight-slider-gutter) 48px;
+    overflow-x: auto;
+    scroll-padding-inline-start: var(--highlight-slider-gutter);
+    /* native touch and trackpad scrolling always comes to rest on a card */
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+}
+
+.highlight-slider .highlight-slider-track::-webkit-scrollbar {
+    display: none;
+}
+
+.highlight-slider .highlight-slider-track:focus-visible {
+    outline: 2px solid var(--color-text-main-heading);
+    outline-offset: -2px;
+}
+
+.highlight-slider .highlight-slider-track:is(.is-gliding, .is-dragging) {
+    scroll-snap-type: none;
+}
+
+@media (pointer: fine) {
+    .highlight-slider .highlight-slider-track {
+        cursor: grab;
+    }
+}
+
+.highlight-slider .highlight-slider-track.is-dragging {
+    cursor: grabbing;
+}
+
+.highlight-slider .highlight-slider-track.is-dragging .highlight-slider-card {
+    pointer-events: none;
+}
+
+.highlight-slider .highlight-slider-card {
+    position: relative;
+    flex: 0 0 var(--highlight-slider-card-width);
+    height: var(--highlight-slider-card-height);
+    overflow: hidden;
+    background: #3a3532;
+    color: var(--color-text-main-inverse-heading);
+    scroll-snap-align: start;
+}
+
+.highlight-slider .highlight-slider-card-media,
+.highlight-slider .highlight-slider-card-media picture {
+    position: absolute;
+    inset: 0;
+}
+
+.highlight-slider .highlight-slider-card-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* 40% black behind the text at the top, clear from halfway down */
+.highlight-slider .highlight-slider-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(0 0 0 / 40%) 0%, rgb(0 0 0 / 0%) 50%);
+    pointer-events: none;
+}
+
+.highlight-slider .highlight-slider-card-text {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--dimension-spacing-eyebrow-to-title);
+    padding: 32px 24px;
+    /* a soft shadow keeps the type readable over bright photos without darkening them */
+    text-shadow:
+        0 1px 12px rgb(0 0 0 / 35%),
+        0 0 2px rgb(0 0 0 / 20%);
+}
+
+.highlight-slider .highlight-slider-card-text > * {
+    max-width: 280px;
+}
+
+.highlight-slider .highlight-slider-card-title {
+    margin: 0;
+    font-family: var(--type-font-family-heading);
+    font-size: var(--typography-fontsize-heading-h1);
+    font-weight: var(--type-font-weight-heading);
+    line-height: var(--typography-line-height-heading-h1);
+    color: var(--color-text-main-inverse-heading);
+}
+
+.highlight-slider .highlight-slider-card-description,
+.highlight-slider .highlight-slider-card-description p {
+    margin: 0;
+    font-family: var(--type-font-family-body);
+    font-size: var(--typography-fontsize-body-s);
+    font-weight: var(--type-font-weight-body-reg);
+    line-height: var(--typography-line-height-body-sm);
+    color: var(--color-text-main-inverse-heading);
+}
+
+/* the small body copy needs a tighter, darker shadow than the heading */
+.highlight-slider .highlight-slider-card-description {
+    text-shadow:
+        0 1px 2px rgb(0 0 0 / 55%),
+        0 0 10px rgb(0 0 0 / 45%);
+}
+
+/* richtext: several paragraphs or a list keep the body size and a small gap between them */
+.highlight-slider .highlight-slider-card-description :is(ul, ol) {
+    margin: 0;
+    padding-inline-start: 1.25em;
+    font-size: var(--typography-fontsize-body-s);
+    line-height: var(--typography-line-height-body-sm);
+}
+
+.highlight-slider .highlight-slider-card-description > :is(p, ul, ol) + :is(p, ul, ol) {
+    margin-block-start: var(--dimension-spacing-general-s);
+}
+
+.highlight-slider .highlight-slider-arrow {
+    position: absolute;
+    z-index: 2;
+    /* the mobile track carries 48px of bottom padding, so centre on the card rather than the stage */
+    inset-block-start: calc(50% - 24px);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-main-inverse-heading);
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition:
+        opacity 0.3s ease,
+        visibility 0.3s;
+}
+
+.highlight-slider .highlight-slider-arrow:focus-visible {
+    outline: 2px solid currentcolor;
+    outline-offset: -4px;
+}
+
+.highlight-slider .highlight-slider-arrow:disabled {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.highlight-slider .highlight-slider-arrow svg {
+    width: 28px;
+    height: 28px;
+    /* text-shadow doesn't reach an SVG, so the heading's shadow is matched with drop-shadow */
+    filter: drop-shadow(0 1px 12px rgb(0 0 0 / 35%)) drop-shadow(0 0 2px rgb(0 0 0 / 20%));
+}
+
+.highlight-slider .highlight-slider-arrow:dir(rtl) svg {
+    transform: scaleX(-1);
+}
+
+/* on mobile the arrows mirror each other: gutter + 20px in from either screen edge */
+.highlight-slider .highlight-slider-arrow-previous {
+    inset-inline-start: calc(var(--highlight-slider-gutter) + var(--highlight-slider-arrow-inset));
+}
+
+.highlight-slider .highlight-slider-arrow-next {
+    inset-inline-end: calc(var(--highlight-slider-gutter) + var(--highlight-slider-arrow-inset));
+}
+
+/* ---------- tablet ---------- */
+
+@media (width >= 768px) {
+    .highlight-slider {
+        --highlight-slider-card-width: 367px;
+        --highlight-slider-card-height: 480px;
+        --highlight-slider-gutter: 48px;
+
+        display: grid;
+        grid-template-columns: 368px minmax(0, 1fr);
+        min-height: 608px;
+    }
+
+    /* the content column owns the 48px gap, so cards slid left are cropped right at the slider edge */
+    .highlight-slider .highlight-slider-intro {
+        justify-content: flex-end;
+        padding: 64px var(--highlight-slider-gutter);
+    }
+
+    /* text starts 32px in; authored bullets hang in that indent */
+    .highlight-slider .highlight-slider-list {
+        padding-inline-start: 32px;
+    }
+
+    .highlight-slider .highlight-slider-list :is(ul, ol) {
+        list-style-position: outside;
+    }
+
+    .highlight-slider .highlight-slider-stage {
+        display: flex;
+        align-items: center;
+    }
+
+    .highlight-slider .highlight-slider-track {
+        flex: 1;
+        padding: 64px var(--highlight-slider-gutter) 64px 0;
+        scroll-padding-inline-start: 0;
+    }
+
+    .highlight-slider .highlight-slider-card-text {
+        padding: 40px 32px;
+    }
+
+    .highlight-slider .highlight-slider-arrow {
+        inset-block-start: 50%;
+    }
+
+    .highlight-slider .highlight-slider-arrow-previous {
+        inset-inline-start: var(--highlight-slider-arrow-inset);
+    }
+
+    .highlight-slider .highlight-slider-arrow-next {
+        inset-inline-end: var(--highlight-slider-arrow-inset);
+    }
+}
+
+/* ---------- desktop ---------- */
+
+@media (width >= 1200px) {
+    .highlight-slider {
+        --highlight-slider-card-width: 450px;
+        --highlight-slider-card-height: 550px;
+        --highlight-slider-gutter: 80px;
+
+        grid-template-columns: 400px minmax(0, 1fr);
+        min-height: 720px;
+    }
+
+    .highlight-slider .highlight-slider-intro {
+        padding: 64px 52px 120px var(--highlight-slider-gutter);
+    }
+
+    /* 40px under the list plus the 20px column gap */
+    .highlight-slider .highlight-slider-links {
+        margin-block-start: 60px;
+    }
+
+    .highlight-slider .highlight-slider-track {
+        padding-block: 0;
+    }
+
+    .highlight-slider .highlight-slider-card-text {
+        padding: 48px 64px;
+    }
+}
+
+/* ---------- motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+    .highlight-slider.highlight-slider-animate .highlight-slider-card {
+        opacity: 0;
+        transform: translateX(40px);
+        transition:
+            opacity 0.9s var(--highlight-slider-ease),
+            transform 1s var(--highlight-slider-ease);
+    }
+
+    .highlight-slider.highlight-slider-animate.highlight-slider-visible .highlight-slider-card {
+        opacity: 1;
+        transform: none;
+    }
+
+    .highlight-slider.highlight-slider-animate:not(.highlight-slider-revealed) .highlight-slider-track {
+        scroll-snap-type: none;
+    }
+
+    /* the photo is oversized so the drift never shows the card's edge */
+    .highlight-slider.highlight-slider-parallax .highlight-slider-card-media img {
+        position: absolute;
+        inset-block-start: -12%;
+        inset-inline-start: -6%;
+        width: 112%;
+        max-width: none;
+        height: 124%;
+        translate: var(--highlight-slider-drift-x, 0) var(--highlight-slider-drift-y, 0);
+    }
+}

@@ -38,6 +38,7 @@
       "offers-carousel",
       "featured-highlights",
       "content-carousel",
+      "highlight-slider",
       "text-with-cta",
       "accordion",
       "hero-video",
@@ -204,6 +205,12 @@
     "id": "hero-video",
     "components": [
       "hero-video-item"
+    ]
+  },
+  {
+    "id": "highlight-slider",
+    "components": [
+      "highlight-slider-item"
     ]
   },
   {
