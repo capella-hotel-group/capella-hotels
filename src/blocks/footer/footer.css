@@ -50,9 +50,26 @@ footer.footer-theme-clean-white {
 
 /* ---------- dividers ---------- */
 
+/* Figma gaps are measured on cap-height-trimmed text, so a divider followed by text pulls up 1px. */
 .footer-divider {
     border-block-start: 1px solid var(--color-stroke-main-primary);
     margin-block: var(--dimension-layout-module-gutter-l);
+}
+
+.footer-divider[data-after='contact'],
+.footer-divider[data-after='social'] {
+    margin-block: 40px 39px;
+}
+
+/* contact text (not social icons) ends the block here, and its untrimmed line box adds 2px */
+.footer-divider[data-after='contact'] {
+    margin-block-start: 38px;
+}
+
+@media (width >= 768px) {
+    .footer-divider[data-after='social'] {
+        margin-block-start: 38px;
+    }
 }
 
 @media (width <= 767px) {
@@ -63,15 +80,6 @@ footer.footer-theme-clean-white {
     .footer-divider[data-after='newsletter'] {
         margin-block: 40px 39px;
     }
-
-    .footer-divider[data-after='contact'] {
-        margin-block-start: 38px;
-        margin-block-end: 39px;
-    }
-}
-
-.footer-divider[data-after='contact'] {
-    margin-block-end: 39px;
 }
 
 /* ---------- shared heading (static label, not authored) — used by both
@@ -120,16 +128,9 @@ footer.footer-theme-clean-white {
 }
 
 @media (width >= 768px) and (width < 1200px) {
-    .footer-divider[data-after='nav'] {
-        margin-block-end: 35px;
-    }
-
+    .footer-divider[data-after='nav'],
     .footer-divider[data-after='newsletter'] {
-        margin-block-end: 35px;
-    }
-
-    .footer-divider[data-after='contact'] {
-        margin-block-start: 38px;
+        margin-block-end: 39px;
     }
 }
 
@@ -195,12 +196,12 @@ footer.footer-theme-clean-white {
 
     /* only the divider before legal + copyright survives at desktop; the row above
        has no internal dividers in the Figma desktop frame */
-    .footer-divider[data-after='nav'],
-    .footer-divider[data-after='newsletter'] {
+    .footer-inner > .footer-divider {
         display: none;
     }
 
-    .footer-divider[data-after='contact'] {
+    .footer-inner > .footer-divider:has(+ .footer-legal) {
+        display: block;
         grid-area: divider;
     }
 
@@ -223,43 +224,10 @@ footer.footer-theme-clean-white {
     white-space: nowrap;
 }
 
+/* Mobile and tablet follow DOM order (= Tab order): contact, social, nav, newsletter, legal. */
 @media (width <= 767px) {
-    .footer-inner > .footer-nav-columns {
-        order: 1;
-    }
-
-    .footer-inner > .footer-divider[data-after='nav'] {
-        order: 2;
-    }
-
-    .footer-inner > .footer-newsletter {
-        order: 3;
-    }
-
-    .footer-inner > .footer-divider[data-after='newsletter'] {
-        order: 4;
-    }
-
-    .footer-inner > .footer-contact {
-        order: 5;
-    }
-
-    .footer-inner > .footer-divider[data-after='contact'] {
-        display: none;
-    }
-
     .footer-inner > .footer-social {
-        order: 6;
         margin-block-start: calc(var(--dimension-spacing-general-2xl) - 7px);
-    }
-
-    .footer-inner > .footer-divider[data-after='social'] {
-        order: 7;
-        margin-block: 38px 39px;
-    }
-
-    .footer-inner > .footer-legal {
-        order: 8;
     }
 }
 
@@ -269,12 +237,12 @@ footer.footer-theme-clean-white {
         grid-template-columns: minmax(0, 1fr) 280px;
         grid-template-areas:
             'brand brand'
+            'contact social'
+            'divider-contact divider-contact'
             'nav nav'
             'divider-nav divider-nav'
             'newsletter newsletter'
             'divider-newsletter divider-newsletter'
-            'contact social'
-            'divider-social divider-social'
             'legal legal';
     }
 
@@ -285,6 +253,15 @@ footer.footer-theme-clean-white {
     .footer-inner > .footer-contact {
         display: block;
         grid-area: contact;
+    }
+
+    .footer-inner > .footer-social {
+        grid-area: social;
+    }
+
+    .footer-inner > .footer-divider[data-after='contact'],
+    .footer-inner > .footer-divider[data-after='social'] {
+        grid-area: divider-contact;
     }
 
     .footer-inner > .footer-nav-columns {
@@ -301,19 +278,6 @@ footer.footer-theme-clean-white {
 
     .footer-inner > .footer-divider[data-after='newsletter'] {
         grid-area: divider-newsletter;
-    }
-
-    .footer-inner > .footer-social {
-        grid-area: social;
-    }
-
-    .footer-inner > .footer-divider[data-after='contact'] {
-        display: none;
-    }
-
-    .footer-inner > .footer-divider[data-after='social'] {
-        grid-area: divider-social;
-        margin-block: 38px 39px;
     }
 
     .footer-inner > .footer-legal {
@@ -338,13 +302,5 @@ footer.footer-theme-clean-white {
     .footer-inner > .footer-social {
         grid-area: social;
         margin-block-start: calc(var(--dimension-spacing-general-3xl) - 7px);
-    }
-
-    .footer-inner > .footer-divider[data-after='contact'] {
-        display: none;
-    }
-
-    .footer-inner > .footer-divider[data-after='social'] {
-        grid-area: divider;
     }
 }
