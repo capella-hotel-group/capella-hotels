@@ -380,6 +380,8 @@
         ]
       }
     },
-    "components": []
+    "components": [
+      "text-with-image"
+    ]
   }
 ]
