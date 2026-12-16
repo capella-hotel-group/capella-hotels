@@ -177,8 +177,8 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     inner.append(brandLogo);
   }
 
-  // DOM order = screen reader + Tab order: contact, social, key links, newsletter, legal.
-  // Visual placement at every breakpoint is set by footer.css (grid areas / flex order).
+  // DOM order = visual order = screen reader + Tab order at every breakpoint:
+  // contact, social, key links, newsletter, legal. footer.css only places them (grid areas).
   const groups: Array<{ name: string; element: Element | null }> = [
     { name: 'contact', element: contactGroup },
     { name: 'social', element: social },
@@ -187,21 +187,18 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     { name: 'legal', element: legalGroup },
   ];
 
-  // Dividers keep their visual-order meaning (data-after) that footer.css keys on:
-  // contact | nav | newsletter | social | legal.
-  const visualOrder = ['contact', 'nav', 'newsletter', 'social', 'legal'];
-  const presentNames = visualOrder.filter((name) => groups.find((group) => group.name === name)?.element);
-  const dividerAfter = new Set(presentNames.slice(0, -1));
-
-  groups.forEach(({ name, element }) => {
-    if (!element) return;
-    inner.append(element);
-    if (dividerAfter.has(name)) {
-      const divider = document.createElement('div');
-      divider.className = 'footer-divider';
-      divider.dataset.after = name;
-      inner.append(divider);
-    }
+  // A divider follows every present group except the last; contact + social form one block,
+  // so contact only gets its own divider when social is absent. footer.css keys on data-after.
+  const present = groups.filter((group) => group.element);
+  present.forEach(({ name, element }, index) => {
+    inner.append(element as Element);
+    const isLast = index === present.length - 1;
+    const joinsSocial = name === 'contact' && present[index + 1]?.name === 'social';
+    if (isLast || joinsSocial) return;
+    const divider = document.createElement('div');
+    divider.className = 'footer-divider';
+    divider.dataset.after = name;
+    inner.append(divider);
   });
 
   block.replaceChildren(inner);

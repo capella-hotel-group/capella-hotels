@@ -123,7 +123,8 @@
     padding: 0 var(--highlight-slider-gutter) 48px;
     overflow-x: auto;
     scroll-padding-inline-start: var(--highlight-slider-gutter);
-    scroll-snap-type: x proximity;
+    /* native touch and trackpad scrolling always comes to rest on a card */
+    scroll-snap-type: x mandatory;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
 }
@@ -135,6 +136,21 @@
 .highlight-slider .highlight-slider-track:focus-visible {
     outline: 2px solid var(--color-text-main-heading);
     outline-offset: -2px;
+}
+
+.highlight-slider .highlight-slider-track:is(.is-gliding, .is-dragging, .is-wheeling) {
+    scroll-snap-type: none;
+}
+
+/* touch can't scroll the track mid-glide (it still scrolls programmatically), so nothing fights the glide */
+.highlight-slider .highlight-slider-track.is-gliding {
+    overflow-x: hidden;
+}
+
+@media (pointer: fine) {
+    .highlight-slider .highlight-slider-track {
+        cursor: grab;
+    }
 }
 
 .highlight-slider .highlight-slider-track.is-dragging {
@@ -184,6 +200,10 @@
     flex-direction: column;
     gap: var(--dimension-spacing-eyebrow-to-title);
     padding: 32px 24px;
+    /* a soft shadow keeps the type readable over bright photos without darkening them */
+    text-shadow:
+        0 1px 12px rgb(0 0 0 / 35%),
+        0 0 2px rgb(0 0 0 / 20%);
 }
 
 .highlight-slider .highlight-slider-card-text > * {
@@ -207,6 +227,25 @@
     font-weight: var(--type-font-weight-body-reg);
     line-height: var(--typography-line-height-body-sm);
     color: var(--color-text-main-inverse-heading);
+}
+
+/* the small body copy needs a tighter, darker shadow than the heading */
+.highlight-slider .highlight-slider-card-description {
+    text-shadow:
+        0 1px 2px rgb(0 0 0 / 55%),
+        0 0 10px rgb(0 0 0 / 45%);
+}
+
+/* richtext: several paragraphs or a list keep the body size and a small gap between them */
+.highlight-slider .highlight-slider-card-description :is(ul, ol) {
+    margin: 0;
+    padding-inline-start: 1.25em;
+    font-size: var(--typography-fontsize-body-s);
+    line-height: var(--typography-line-height-body-sm);
+}
+
+.highlight-slider .highlight-slider-card-description > :is(p, ul, ol) + :is(p, ul, ol) {
+    margin-block-start: var(--dimension-spacing-general-s);
 }
 
 .highlight-slider .highlight-slider-arrow {
@@ -244,21 +283,21 @@
 .highlight-slider .highlight-slider-arrow svg {
     width: 28px;
     height: 28px;
+    /* text-shadow doesn't reach an SVG, so the heading's shadow is matched with drop-shadow */
+    filter: drop-shadow(0 1px 12px rgb(0 0 0 / 35%)) drop-shadow(0 0 2px rgb(0 0 0 / 20%));
 }
 
 .highlight-slider .highlight-slider-arrow:dir(rtl) svg {
     transform: scaleX(-1);
 }
 
-/* on mobile both arrows sit on the first visible card */
+/* on mobile the arrows mirror each other: gutter + 20px in from either screen edge */
 .highlight-slider .highlight-slider-arrow-previous {
     inset-inline-start: calc(var(--highlight-slider-gutter) + var(--highlight-slider-arrow-inset));
 }
 
 .highlight-slider .highlight-slider-arrow-next {
-    inset-inline-start: calc(
-        var(--highlight-slider-gutter) + var(--highlight-slider-card-width) - var(--highlight-slider-arrow-inset) - 44px
-    );
+    inset-inline-end: calc(var(--highlight-slider-gutter) + var(--highlight-slider-arrow-inset));
 }
 
 /* ---------- tablet ---------- */
@@ -313,7 +352,7 @@
     }
 
     .highlight-slider .highlight-slider-arrow-next {
-        inset-inline: auto var(--highlight-slider-arrow-inset);
+        inset-inline-end: var(--highlight-slider-arrow-inset);
     }
 }
 
@@ -361,6 +400,10 @@
     .highlight-slider.highlight-slider-animate.highlight-slider-visible .highlight-slider-card {
         opacity: 1;
         transform: none;
+    }
+
+    .highlight-slider.highlight-slider-animate:not(.highlight-slider-revealed) .highlight-slider-track {
+        scroll-snap-type: none;
     }
 
     /* the photo is oversized so the drift never shows the card's edge */
