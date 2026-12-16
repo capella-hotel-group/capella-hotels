@@ -69,8 +69,6 @@ describe('Destination Cards Signature Block', () => {
     test('should apply custom background style', async () => {
       const idCell = document.createElement('div');
       idCell.textContent = '';
-      const testIdCell = document.createElement('div');
-      testIdCell.textContent = '';
       const eyebrowCell = document.createElement('div');
       eyebrowCell.textContent = '';
       const titleCell = document.createElement('div');
@@ -80,7 +78,7 @@ describe('Destination Cards Signature Block', () => {
       const bgStyleCell = document.createElement('div');
       bgStyleCell.textContent = 'default-light';
 
-      block.append(idCell, testIdCell, eyebrowCell, titleCell, descCell, bgStyleCell);
+      block.append(idCell, eyebrowCell, titleCell, descCell, bgStyleCell);
 
       await decorate(block);
 
@@ -88,35 +86,16 @@ describe('Destination Cards Signature Block', () => {
     });
   });
 
-  describe('Test ID', () => {
-    test('should set testId attribute if provided', async () => {
-      const idCell = document.createElement('div');
-      idCell.textContent = '';
-      const testIdCell = document.createElement('div');
-      testIdCell.textContent = 'my-test-id';
-      const titleCell = document.createElement('div');
-      titleCell.textContent = 'Test Title';
-
-      block.append(idCell, testIdCell, titleCell);
-
-      await decorate(block);
-
-      expect(block.getAttribute('data-testid')).toBe('my-test-id');
-    });
-  });
-
   describe('Intro Section', () => {
     test('should render eyebrow when provided', async () => {
       const idCell = document.createElement('div');
       idCell.textContent = '';
-      const testIdCell = document.createElement('div');
-      testIdCell.textContent = '';
       const eyebrowCell = document.createElement('div');
       eyebrowCell.textContent = 'CAPELLA SIGNATURE';
       const titleCell = document.createElement('div');
       titleCell.textContent = 'Test Title';
 
-      block.append(idCell, testIdCell, eyebrowCell, titleCell);
+      block.append(idCell, eyebrowCell, titleCell);
 
       await decorate(block);
 
@@ -127,8 +106,6 @@ describe('Destination Cards Signature Block', () => {
     test('should render description when provided', async () => {
       const idCell = document.createElement('div');
       idCell.textContent = '';
-      const testIdCell = document.createElement('div');
-      testIdCell.textContent = '';
       const eyebrowCell = document.createElement('div');
       eyebrowCell.textContent = '';
       const titleCell = document.createElement('div');
@@ -136,7 +113,7 @@ describe('Destination Cards Signature Block', () => {
       const descCell = document.createElement('div');
       descCell.textContent = 'Test Description';
 
-      block.append(idCell, testIdCell, eyebrowCell, titleCell, descCell);
+      block.append(idCell, eyebrowCell, titleCell, descCell);
 
       await decorate(block);
 
@@ -147,12 +124,10 @@ describe('Destination Cards Signature Block', () => {
     test('should set component anchor ID when provided', async () => {
       const idCell = document.createElement('div');
       idCell.textContent = 'my-anchor';
-      const testIdCell = document.createElement('div');
-      testIdCell.textContent = '';
       const titleCell = document.createElement('div');
       titleCell.textContent = 'Test Title';
 
-      block.append(idCell, testIdCell, titleCell);
+      block.append(idCell, titleCell);
 
       await decorate(block);
 
@@ -181,22 +156,12 @@ describe('Destination Cards Signature Block', () => {
 
       // Pad with required cells to get to modalHeadingCell
       const idCell = document.createElement('div');
-      const testIdCell = document.createElement('div');
       const eyebrowCell = document.createElement('div');
       const descCell = document.createElement('div');
       const bgStyleCell = document.createElement('div');
       const submitLabelCell = document.createElement('div');
 
-      block.append(
-        idCell,
-        testIdCell,
-        eyebrowCell,
-        titleCell,
-        descCell,
-        bgStyleCell,
-        modalHeadingCell,
-        submitLabelCell,
-      );
+      block.append(idCell, eyebrowCell, titleCell, descCell, bgStyleCell, modalHeadingCell, submitLabelCell);
 
       await decorate(block);
 

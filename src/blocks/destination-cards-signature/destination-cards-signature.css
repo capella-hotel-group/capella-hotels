@@ -393,7 +393,6 @@
         gap: var(--dimension-spacing-general-l);
         padding: 0;
         scrollbar-width: none;
-        scroll-behavior: smooth;
         /* Width: 2 cards (390px each) + 1 gap (32px) */
         width: calc(390px * 2 + var(--dimension-spacing-general-l));
         justify-content: flex-start;
@@ -453,7 +452,6 @@
         gap: var(--destination-cards-signature-carousel-gap) !important;
         padding: 0;
         scrollbar-width: none;
-        scroll-behavior: smooth;
         width: calc(349px * 2 + var(--destination-cards-signature-carousel-gap));
         justify-content: flex-start;
     }
