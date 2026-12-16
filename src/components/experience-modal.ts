@@ -246,7 +246,8 @@ export function createExperienceModal(options: ExperienceModalOptions) {
     const details = card.modalDetails;
     if (!details) return;
     await ensureStylesheet();
-    if (closeTimer !== undefined) {
+    const reopening = closeTimer !== undefined;
+    if (reopening) {
       window.clearTimeout(closeTimer);
       closeTimer = undefined;
     }
@@ -325,7 +326,7 @@ export function createExperienceModal(options: ExperienceModalOptions) {
     }
     content.append(body);
     panel.append(content);
-    if (overlay.hidden) lastFocused = document.activeElement as HTMLElement | null;
+    if (overlay.hidden || reopening) lastFocused = document.activeElement as HTMLElement | null;
     overlay.hidden = false;
     document.body.classList.add('filters-grid-modal-open');
     // Measure after the scroll lock, which can remove the page scrollbar and shift the grid.
