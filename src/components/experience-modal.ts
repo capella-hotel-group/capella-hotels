@@ -179,7 +179,10 @@ export function createExperienceModal(options: ExperienceModalOptions) {
   const position = () => {
     if (!anchor) return;
     let rect = anchor.getBoundingClientRect();
-    if (rect.top < ANCHOR_VIEWPORT_GAP || rect.top + ANCHOR_MIN_HEIGHT > window.innerHeight - ANCHOR_VIEWPORT_GAP) {
+    // Width first, so the content height measured below matches the final layout.
+    panel.style.setProperty('--filters-grid-modal-width', `${Math.round(rect.width)}px`);
+    const height = Math.max(ANCHOR_MIN_HEIGHT, panel.scrollHeight);
+    if (rect.top < ANCHOR_VIEWPORT_GAP || rect.top + height > window.innerHeight - ANCHOR_VIEWPORT_GAP) {
       window.scrollBy({ top: rect.top - ANCHOR_VIEWPORT_GAP });
       rect = anchor.getBoundingClientRect();
     }
