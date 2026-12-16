@@ -35,13 +35,15 @@ export class SelectorUI {
   private origin = 0;
   private picker: WheelPicker | null = null;
   private selectCallbacks: Array<(index: number, source: PickerInputSource) => void> = [];
-  private previewEndCallbacks: Array<() => void> = [];
+  private focusLeaveCallbacks: Array<() => void> = [];
   private introComplete = false;
   private authoring: boolean;
   private committedIndex = 0;
   // Item centered by keyboard focus but not yet chosen; null once chosen or reverted.
   private previewIndex: number | null = null;
   private movingFocus = false;
+  // True while keyboard focus rests anywhere in the list; holds auto-advance so the wheel doesn't jump.
+  private keyboardFocusWithin = false;
 
   constructor(itemListEl: HTMLUListElement, viewportEl: HTMLElement) {
     this.itemListEl = itemListEl;
@@ -68,9 +70,9 @@ export class SelectorUI {
       });
   }
 
-  /** Fires when keyboard focus leaves the list after previewing an item without choosing it. */
-  onPreviewEnd(cb: () => void): void {
-    this.previewEndCallbacks.push(cb);
+  /** Fires when keyboard focus leaves the list, so auto-advance held back meanwhile can resume. */
+  onFocusLeave(cb: () => void): void {
+    this.focusLeaveCallbacks.push(cb);
   }
 
   /** Fires once per user gesture, when the wheel settles. */
@@ -79,7 +81,7 @@ export class SelectorUI {
   }
 
   isUserInteracting(): boolean {
-    return (this.picker?.isUserInteracting() ?? false) || this.previewIndex !== null;
+    return (this.picker?.isUserInteracting() ?? false) || this.previewIndex !== null || this.keyboardFocusWithin;
   }
 
   /** Render the items, plus hidden clone cycles around them so the wheel can loop endlessly. */
@@ -257,11 +259,13 @@ export class SelectorUI {
 
   private onFocusIn = (e: FocusEvent): void => {
     const { picker } = this;
-    if (this.movingFocus || !this.introComplete || !picker) return;
-    const li = (e.target as Element | null)?.closest<HTMLElement>('.hero-video-item');
+    if (this.movingFocus) return;
+    const target = e.target as HTMLElement;
+    // Only keyboard/assistive-tech focus counts; a click leaving focus on an item must not hold auto-advance.
+    this.keyboardFocusWithin = isKeyboardFocus(target);
+    if (!this.introComplete || !picker || !this.keyboardFocusWithin) return;
+    const li = target.closest<HTMLElement>('.hero-video-item');
     if (!li || li.getAttribute('aria-hidden') === 'true' || !this.itemListEl.contains(li)) return;
-    // Pointer focus is handled by click/drag; only keyboard and assistive-tech focus previews.
-    if (!isKeyboardFocus(e.target as HTMLElement)) return;
     const index = Number(li.dataset.index);
     this.previewIndex = index === this.committedIndex ? null : index;
     picker.scrollTo(picker.nearestSlot(index), STEP_MS, null);
@@ -270,9 +274,11 @@ export class SelectorUI {
   private onFocusOut = (e: FocusEvent): void => {
     const next = e.relatedTarget as Node | null;
     if (next && this.itemListEl.contains(next)) return;
-    if (this.previewIndex === null) return;
-    this.activateItem(this.committedIndex, true);
-    this.previewEndCallbacks.forEach((cb) => cb());
+    const wasHeld = this.keyboardFocusWithin || this.previewIndex !== null;
+    this.keyboardFocusWithin = false;
+    if (!wasHeld) return;
+    if (this.previewIndex !== null) this.activateItem(this.committedIndex, true);
+    this.focusLeaveCallbacks.forEach((cb) => cb());
   };
 
   private onKeyDown = (e: KeyboardEvent): void => {
