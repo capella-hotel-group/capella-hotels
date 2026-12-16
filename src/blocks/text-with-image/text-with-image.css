@@ -34,7 +34,15 @@
         var(--dimension-layout-module-padding-block) var(--dimension-layout-module-padding-inline-s);
 }
 
-.text-with-image .text-col h3 {
+/* Figma desktop mirrors the inline paddings when the image is on the left (52px next to the
+   image, 80px outer edge). Tablet/mobile use symmetric padding, so this is desktop-only. */
+@media (width >= 1200px) {
+    .text-with-image.image-left .text-col {
+        padding-inline: var(--dimension-layout-module-padding-inline-xs) var(--dimension-layout-module-padding-inline-s);
+    }
+}
+
+.text-with-image .text-col .title {
     font-family: var(--type-font-family-heading);
     font-weight: var(--type-font-weight-heading);
     text-transform: uppercase;
@@ -413,6 +421,10 @@
     .text-with-image:not(.gift-card) .image-col {
         width: 100%;
         aspect-ratio: 4 / 5;
+    }
+
+    .text-with-image:not(.gift-card) .image-col .image-link {
+        height: 100%;
     }
 
     .text-with-image:not(.gift-card) .image-col img {

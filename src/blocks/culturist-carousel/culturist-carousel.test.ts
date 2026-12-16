@@ -1,5 +1,8 @@
 jest.mock('@/app/scripts.js', () => ({ moveInstrumentation: () => {} }));
-jest.mock('@/utils/env.js', () => ({ getPublishBaseUrl: () => 'https://publish.example' }));
+jest.mock('@/utils/env.js', () => ({
+  getPublishBaseUrl: () => 'https://publish.example',
+  isUniversalEditor: () => false,
+}));
 
 import decorate from './culturist-carousel';
 
@@ -132,8 +135,8 @@ describe('culturist-carousel overlay toggle', () => {
     expect(cta?.target).toBe('_blank');
     expect(cta?.rel).toBe('noopener noreferrer');
     expect(
-      [...block.querySelectorAll<HTMLAnchorElement>('.culturist-carousel-card-content')].map((link) =>
-        link.getAttribute('href'),
+      [...block.querySelectorAll<HTMLAnchorElement>(':not([data-clone]) > .culturist-carousel-card-content')].map(
+        (link) => link.getAttribute('href'),
       ),
     ).toEqual(['/global', 'https://external.example.com/card']);
   });
@@ -150,6 +153,7 @@ describe('culturist-carousel overlay toggle', () => {
       }),
     }) as jest.Mock;
     const block = buildBlock([['Tab', '/cf/a']]);
+    block.classList.add('noloop');
     await decorate(block);
     const cards = [...block.querySelectorAll('.culturist-carousel-carousel-card')];
     expect(cards.map((card) => card.classList.contains('is-active'))).toEqual([true, false, false]);
@@ -177,7 +181,7 @@ describe('culturist-carousel overlay toggle', () => {
     expect(block.querySelectorAll('.culturist-carousel-carousel-card')).toHaveLength(0);
   });
 
-  it('disables prev on the first card and next on the last card instead of looping', async () => {
+  it('disables prev on the first card and next on the last card when looping is turned off', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -189,6 +193,7 @@ describe('culturist-carousel overlay toggle', () => {
       }),
     }) as jest.Mock;
     const block = buildBlock([['Tab', '/cf/a']]);
+    block.classList.add('noloop');
     await decorate(block);
     const track = block.querySelector('.culturist-carousel-carousel-track')!;
     const prev = block.querySelector<HTMLButtonElement>('.culturist-carousel-carousel-prev')!;
@@ -285,6 +290,80 @@ describe('culturist-carousel overlay toggle', () => {
     });
   });
 
+  describe('defaults', () => {
+    const mockCards = (titles: string[]) => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          data: {
+            culturistTabDetailsByPath: {
+              item: { ...cfItem, cardContentReference: titles.map((title) => ({ title })) },
+            },
+          },
+        }),
+      }) as jest.Mock;
+    };
+    const activeTitle = (block: HTMLElement) =>
+      block.querySelector('.culturist-carousel-carousel-card.is-active .culturist-carousel-card-title')?.textContent;
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      window.matchMedia = jest.fn().mockReturnValue({ matches: false });
+      mockCards(['A', 'B', 'C']);
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('loops and autoplays after a 3 second rest without a play/pause button when nothing is authored', async () => {
+      const block = buildBlock([['Tab', '/cf/a']]);
+      await decorate(block);
+      expect(block.querySelector('[data-clone]')).not.toBeNull();
+      expect(block.querySelector('.culturist-carousel-carousel-autoplay')).toBeNull();
+      expect(activeTitle(block)).toBe('A');
+
+      await jest.advanceTimersByTimeAsync(2900);
+      expect(activeTitle(block)).toBe('A');
+      await jest.advanceTimersByTimeAsync(200);
+      expect(activeTitle(block)).toBe('B');
+    });
+
+    it('rests for the delay after a slide has finished before advancing again', async () => {
+      const block = buildBlock([['Tab', '/cf/a']]);
+      await decorate(block);
+
+      await jest.advanceTimersByTimeAsync(3100);
+      expect(activeTitle(block)).toBe('B');
+      // 2.6s sliding + 3s resting
+      await jest.advanceTimersByTimeAsync(5400);
+      expect(activeTitle(block)).toBe('B');
+      await jest.advanceTimersByTimeAsync(200);
+      expect(activeTitle(block)).toBe('C');
+    });
+
+    it('lets authors turn looping and autoplay off', async () => {
+      const block = buildBlock([['Tab', '/cf/a']]);
+      block.classList.add('noloop', 'autoplay-off');
+      await decorate(block);
+      expect(block.querySelector('[data-clone]')).toBeNull();
+
+      await jest.advanceTimersByTimeAsync(10000);
+      expect(activeTitle(block)).toBe('A');
+    });
+
+    it('keeps an authored autoplay interval', async () => {
+      const block = buildBlock([['Tab', '/cf/a']]);
+      block.classList.add('autoplay-8s');
+      await decorate(block);
+
+      await jest.advanceTimersByTimeAsync(4100);
+      expect(activeTitle(block)).toBe('A');
+      await jest.advanceTimersByTimeAsync(4000);
+      expect(activeTitle(block)).toBe('B');
+    });
+  });
+
   it('updates the class when switching tabs', async () => {
     jest.useFakeTimers();
     const block = buildBlock([
@@ -304,5 +383,99 @@ describe('culturist-carousel overlay toggle', () => {
     await jest.advanceTimersByTimeAsync(500);
     expect(col.classList.contains(NO_OVERLAY)).toBe(false);
     jest.useRealTimers();
+  });
+
+  describe('SEO heading', () => {
+    const DYNAMIC_HEADING = 'Meet Your Kyoto Culturist';
+    // Field rows after prefix/suffix as delivered; older blocks omit rows for fields they never stored
+    const ITEMS =
+      '<div><div>Kyoto</div><div>/cf/a</div><div>true</div></div>' +
+      '<div><div>Singapore</div><div>/cf/b</div><div>false</div></div>';
+    const buildWithFieldRows = (fieldCells: string[], legacyImage = false) => {
+      const block = document.createElement('div');
+      block.className = 'culturist-carousel';
+      block.innerHTML =
+        (legacyImage ? '<div><div><picture><img src="/a.jpg" alt=""></picture></div></div>' : '') +
+        '<div><div>Meet Your</div></div><div><div>Culturist</div></div>' +
+        fieldCells.map((cell) => `<div><div>${cell}</div></div>`).join('') +
+        ITEMS;
+      document.body.append(block);
+      return block;
+    };
+
+    it('mirrors the title and follows the selected destination', async () => {
+      jest.useFakeTimers();
+      const block = buildWithFieldRows(['culturists']);
+      await decorate(block);
+      const heading = block.querySelector('h2.culturist-carousel-seo-heading');
+      expect(block.firstElementChild).toBe(heading);
+      expect(heading?.textContent).toBe(DYNAMIC_HEADING);
+
+      block.querySelectorAll<HTMLElement>('.culturist-carousel-destination-option')[1]!.click();
+      await jest.advanceTimersByTimeAsync(500);
+      expect(heading?.textContent).toBe('Meet Your Singapore Culturist');
+      expect(block.querySelectorAll('h1, h2, h3, h4, h5, h6')).toHaveLength(1);
+      jest.useRealTimers();
+    });
+
+    it('skips an empty suffix', async () => {
+      const block = document.createElement('div');
+      block.className = 'culturist-carousel';
+      block.innerHTML =
+        '<div><div>Meet Your</div></div><div><div></div></div><div><div>Kyoto</div><div>/cf/a</div></div>';
+      document.body.append(block);
+      await decorate(block);
+      expect(block.querySelector('.culturist-carousel-seo-heading')?.textContent).toBe('Meet Your Kyoto');
+    });
+
+    // Legacy rows from the removed seoHeading field must not override the heading or become destinations
+    it.each([
+      ['no field rows', [], ''],
+      ['empty id only', [''], ''],
+      ['id only', ['culturists'], 'culturists'],
+      ['legacy h2 only (no id row)', ['<h2>Meet our Culturists</h2>'], ''],
+      ['legacy plain-text heading only (no id row)', ['Meet our Culturists'], ''],
+      ['legacy single-word heading only (no id row)', ['Culturists'], ''],
+      ['legacy type-only "h2" (no id row)', ['h2'], ''],
+      ['empty id + legacy h2', ['', '<h2>Meet our Culturists</h2>'], ''],
+      ['id + legacy h2', ['culturists', '<h2>Meet our Culturists</h2>'], 'culturists'],
+      ['id + legacy plain-text heading', ['culturists', 'Meet our Culturists'], 'culturists'],
+      ['id + legacy empty heading', ['culturists', ''], 'culturists'],
+      ['id + legacy type-only "h2"', ['culturists', 'h2'], 'culturists'],
+    ])('%s -> keeps the id, dynamic heading and destinations', async (_label, cells, id) => {
+      const block = buildWithFieldRows(cells as string[]);
+      await decorate(block);
+      expect(block.id).toBe(id);
+      const headings = block.querySelectorAll('h1, h2, h3, h4, h5, h6');
+      expect(headings).toHaveLength(1);
+      expect(headings[0]?.className).toBe('culturist-carousel-seo-heading');
+      expect(headings[0]?.textContent).toBe(DYNAMIC_HEADING);
+      expect(block.firstElementChild).toBe(headings[0]);
+      const options = [...block.querySelectorAll('.culturist-carousel-destination-option')];
+      expect(options.map((option) => option.textContent)).toEqual(['Kyoto', 'Singapore']);
+      expect(block.querySelector('.culturist-carousel-title-top')?.textContent).toBe('Meet Your');
+      expect(block.querySelector('.culturist-carousel-title-bottom')?.textContent).toBe('Culturist');
+    });
+
+    it('still skips the legacy image row before the title fields', async () => {
+      const block = buildWithFieldRows(['culturists', '<h2>Meet our Culturists</h2>'], true);
+      await decorate(block);
+      expect(block.id).toBe('culturists');
+      expect(block.querySelector('.culturist-carousel-seo-heading')?.textContent).toBe(DYNAMIC_HEADING);
+      expect(block.querySelectorAll('.culturist-carousel-destination-option')).toHaveLength(2);
+    });
+
+    it('uses Universal Editor instrumentation to tell the field rows apart', async () => {
+      const block = buildWithFieldRows([]);
+      const items = block.querySelectorAll(':scope > div')[2]!;
+      items.insertAdjacentHTML(
+        'beforebegin',
+        '<div><div data-aue-prop="seoHeading"><h2>Meet our Culturists</h2></div></div>',
+      );
+      await decorate(block);
+      expect(block.id).toBe('');
+      expect(block.querySelector('.culturist-carousel-seo-heading')?.textContent).toBe(DYNAMIC_HEADING);
+      expect(block.querySelectorAll('.culturist-carousel-destination-option')).toHaveLength(2);
+    });
   });
 });

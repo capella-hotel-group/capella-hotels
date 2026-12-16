@@ -1,4 +1,5 @@
 import { resolveDAMUrl } from '@/utils/env.js';
+import { takeSeoHeading } from '@/utils/seo-heading.js';
 
 // Rows (authored): 0=media type, 1=mediaAsset, 2=mediaAssetMobile, 3=ctaLabel, 4=content
 
@@ -142,8 +143,9 @@ function initScrollSnap(block: HTMLElement): void {
 
 // ─── Decorate ─────────────────────────────────────────────────────────────────
 // Rows: 0=media type, 1=mediaAsset, 2=logo(image)|mediaAssetMobile(video),
-//       3=mediaAssetMobile(video), 4=ctaLabel(video), 5=content
+//       3=mediaAssetMobile(video), 4=ctaLabel(video), 5=content, 6=seoHeading (taken out first)
 export default function decorate(block: HTMLElement): void {
+  const seoHeading = takeSeoHeading(block, 'hero-banner', 6);
   const rows = [...block.children];
   const isVideo = rows[0]?.firstElementChild?.textContent?.trim().toLowerCase() === 'video';
 
@@ -153,6 +155,7 @@ export default function decorate(block: HTMLElement): void {
   const mobileSrc = isVideo ? resolveDAMUrl(mobileHref || desktopHref) : '';
 
   block.innerHTML = '';
+  if (seoHeading) block.append(seoHeading);
 
   // Background media
   if (isVideo) {

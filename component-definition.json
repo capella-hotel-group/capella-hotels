@@ -756,6 +756,7 @@
                 "template": {
                   "name": "Hero Banner",
                   "model": "hero-banner",
+                  "seoHeadingType": "h1",
                   "classes": ""
                 }
               }
