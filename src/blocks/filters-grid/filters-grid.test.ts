@@ -1336,7 +1336,11 @@ describe('filters-grid authored filters', () => {
     trigger.click();
     await flushModalOpen();
     expect(modal.querySelectorAll('.filters-grid-modal-content')).toHaveLength(1);
+    jest.useFakeTimers();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(modal.classList.contains('is-open')).toBe(false);
+    jest.advanceTimersByTime(550);
+    jest.useRealTimers();
     expect(modal.hidden).toBe(true);
     expect(document.activeElement).toBe(trigger);
   });
