@@ -66,6 +66,10 @@ function swipe(target: Element, distance: number, steps = 4, gap = 16) {
 function settled() {
   jest.advanceTimersByTime(600);
 }
+// A lerp settle (0.1 per 60Hz frame) needs about 1.2s to close the last 0.5px from a few hundred px.
+function glided() {
+  jest.advanceTimersByTime(1500);
+}
 beforeEach(() => {
   jest.useFakeTimers();
   cleanups = [];
@@ -249,7 +253,7 @@ it('keeps the settle animation while the tail carries the page, then pins the bl
   carry(80);
   expect(y).toBeGreaterThan(600);
   expect(y).toBeLessThan(1280);
-  jest.advanceTimersByTime(800);
+  jest.advanceTimersByTime(1500);
   expect(y).toBe(600);
   carry(40);
   expect(y).toBe(600);
@@ -409,8 +413,50 @@ it('settles onto the alignment point with an animation instead of jumping', () =
   jest.advanceTimersByTime(150);
   expect(y).toBeGreaterThan(0);
   expect(y).toBeLessThan(100);
-  settled();
+  glided();
   expect(y).toBe(100);
+  expect(controller.index).toBe(0);
+});
+it('slows down every frame of a settle instead of stopping dead', () => {
+  window.matchMedia = jest
+    .fn()
+    .mockReturnValue({ matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() });
+  setup(300);
+  wheel(400);
+  const steps: number[] = [];
+  let last = y;
+  for (let frame = 0; frame < 90; frame += 1) {
+    jest.advanceTimersByTime(16);
+    steps.push(y - last);
+    last = y;
+  }
+  // the first frame covers a partial interval and the last one closes the final half pixel
+  const moving = steps.filter((step) => step > 0).slice(1, -1);
+  expect(Math.max(...steps)).toBeLessThan(40);
+  expect(moving.every((step, index) => index === 0 || step <= moving[index - 1]! + 0.01)).toBe(true);
+  expect(y).toBe(300);
+});
+it('catches uncancelable momentum as the block enters the snap band and glides it in without overshoot', () => {
+  window.matchMedia = jest
+    .fn()
+    .mockReturnValue({ matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() });
+  const { controller } = setup(1000);
+  const band = window.innerHeight * SNAP_DISTANCE;
+  while (1000 - y >= band) {
+    jest.advanceTimersByTime(16);
+    y += 40;
+    carry(40);
+  }
+  expect(y).toBeLessThan(1000);
+  const positions: number[] = [];
+  for (let frame = 0; frame < 150; frame += 1) {
+    jest.advanceTimersByTime(16);
+    positions.push(y);
+  }
+  expect(Math.max(...positions)).toBeLessThanOrEqual(1000);
+  expect(positions.every((position, index) => index === 0 || position >= positions[index - 1]!)).toBe(true);
+  expect(positions[0]).toBeLessThan(1000);
+  expect(y).toBe(1000);
   expect(controller.index).toBe(0);
 });
 it('captures the block on approach even with small trackpad deltas', () => {
@@ -913,7 +959,7 @@ it('snaps the next block into place from the release momentum', () => {
   controller.select(1);
   swipe(block, 700);
   expect(y).toBe(700);
-  settled();
+  glided();
   expect(y).toBe(900);
   expect(next.controller.index).toBe(0);
 });

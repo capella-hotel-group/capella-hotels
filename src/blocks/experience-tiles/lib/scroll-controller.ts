@@ -15,10 +15,11 @@ import { bindGestures } from './gesture';
  *                   scroll listener keeps ownership, and a boundary will not release the page. Must
  *                   outlast the gaps in macOS trackpad inertia or one swipe would skip slides.
  *                   lower: inertia leaks through and skips slides — raise: slower to let go.
- * SETTLE_MIN/MAX_MS bounds of the ease-out that lands the block on the viewport top; between them the
- * SETTLE_MS_PER_PX  duration is travel x SETTLE_MS_PER_PX, so the settle never starts faster than a
- *                   trackpad scroll. The x3 fallback timer covers background tabs freezing frames.
- *                   lower: abrupt snap — raise: sluggish, user can out-scroll it.
+ * SETTLE_LERP      share of the remaining distance a settle closes per 60Hz frame (Lenis `lerp`),
+ *                   frame-rate independent. The block decelerates all the way in, so a hard scroll
+ *                   still lands softly. lower: longer, floatier tail — raise: abrupt snap.
+ * SETTLE_END_PX     remaining distance at which the settle snaps to the exact top (Lenis' own rule).
+ *                   The x3 fallback timer covers background tabs freezing frames.
  * FLING_DECAY       per-16ms survival of the touch momentum the block runs itself, because the track
  *                   suppresses native panning and there is no browser fling to inherit.
  *                   lower: stops dead on release — raise: glides far past the intended slide.
@@ -34,9 +35,8 @@ import { bindGestures } from './gesture';
 const ALIGN_TOLERANCE = 3;
 const WHEEL_THRESHOLD = 40;
 const WHEEL_IDLE_MS = 200;
-const SETTLE_MIN_MS = 360;
-const SETTLE_MAX_MS = 720;
-const SETTLE_MS_PER_PX = 2;
+const SETTLE_LERP = 0.1;
+const SETTLE_END_PX = 0.5;
 const FLING_DECAY = 0.95;
 const FLING_MIN_SPEED = 0.02;
 export const SNAP_DISTANCE = 0.35;
@@ -102,6 +102,8 @@ let listeners: AbortController | undefined;
 let modalObserver: MutationObserver | undefined;
 let settleFrame: number | undefined;
 let settleTimer: ReturnType<typeof setTimeout> | undefined;
+// Distance the running settle still has to travel.
+let settleRemaining = 0;
 let flingFrame: number | undefined;
 let lastTouchEnd = -Infinity;
 let lastWheel = -Infinity;
@@ -184,10 +186,12 @@ function stopScrollAnimation(): void {
   settleFrame = undefined;
   flingFrame = undefined;
   settleTimer = undefined;
+  settleRemaining = 0;
   syncWatch();
 }
+// Within the alignment tolerance the block counts as landed: input must not wait for the lerp's tail.
 function settling(): boolean {
-  return settleFrame !== undefined;
+  return settleFrame !== undefined && settleRemaining > ALIGN_TOLERANCE;
 }
 function flinging(): boolean {
   return flingFrame !== undefined;
@@ -198,7 +202,7 @@ function outsideBlocks(record: MutationRecord): boolean {
   return ![...entries].some((entry) => entry.block.contains(record.target));
 }
 function syncWatch(): void {
-  const needed = Boolean(owner) || settling() || flinging();
+  const needed = Boolean(owner) || settleFrame !== undefined || flinging();
   if (needed && !modalObserver) {
     // Menus can open without a subsequent wheel event; release on their DOM update.
     modalObserver = new MutationObserver((records) => {
@@ -229,25 +233,35 @@ function align(entry: Entry, animate = false): void {
     jump(start + distance);
     return;
   }
-  // Scale with the travel so the settle starts no faster than the reader was scrolling.
-  const duration = Math.min(SETTLE_MAX_MS, Math.max(SETTLE_MIN_MS, Math.abs(distance) * SETTLE_MS_PER_PX));
-  const begin = performance.now();
+  const target = start + distance;
+  const rate = SETTLE_LERP * 60;
+  let position = start;
+  let last = performance.now();
+  settleRemaining = Math.abs(distance);
   const step = (now: number): void => {
-    const progress = Math.min((now - begin) / duration, 1);
-    jump(start + distance * (1 - (1 - progress) ** 3));
-    if (progress < 1) {
-      settleFrame = requestAnimationFrame(step);
-      syncWatch();
+    const elapsed = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    position += (target - position) * (1 - Math.exp(-rate * elapsed));
+    settleRemaining = Math.abs(target - position);
+    if (settleRemaining <= SETTLE_END_PX) {
+      stopScrollAnimation();
+      jump(window.scrollY + entry.block.getBoundingClientRect().top);
       return;
     }
-    stopScrollAnimation();
+    jump(position);
+    settleFrame = requestAnimationFrame(step);
+    syncWatch();
   };
   settleFrame = requestAnimationFrame(step);
   // Background tabs freeze animation frames; without this the block would stay stuck mid-settle.
-  settleTimer = setTimeout(() => {
-    stopScrollAnimation();
-    jump(window.scrollY + entry.block.getBoundingClientRect().top);
-  }, duration * 3);
+  const duration = (Math.log(Math.max(1, Math.abs(distance) / SETTLE_END_PX)) / rate) * 1000;
+  settleTimer = setTimeout(
+    () => {
+      stopScrollAnimation();
+      jump(window.scrollY + entry.block.getBoundingClientRect().top);
+    },
+    Math.max(500, duration * 3),
+  );
 }
 function claim(entry: Entry): void {
   setOwner(entry);
@@ -363,16 +377,24 @@ function carried(): boolean {
 function crossed(): Entry | undefined {
   let hit: Entry | undefined;
   // While a wheel is still carrying the page (events the block cannot cancel included) any distance counts.
-  const reach = performance.now() - lastWheel < WHEEL_CARRY_MS ? Infinity : SNAP_DISTANCE * window.innerHeight;
+  const now = performance.now();
+  const zone = SNAP_DISTANCE * window.innerHeight;
+  const reach = now - lastWheel < WHEEL_CARRY_MS ? Infinity : zone;
+  // Momentum the browser runs on its own: catch the block as it enters the snap zone and glide it in,
+  // rather than letting the page ride native speed to the top and stop dead.
+  const momentum = now - lastWheel < WHEEL_CARRY_MS || now - lastTouchEnd < TOUCH_MOMENTUM_MS;
   entries.forEach((entry) => {
     const { top } = entry.block.getBoundingClientRect();
+    const previousTop = entry.lastTop ?? top;
     entry.lastTop = top;
     // A sample can land inside the tolerance on the way through, so compare sides, not neighbours.
     const side = top > ALIGN_TOLERANCE ? 1 : top < -ALIGN_TOLERANCE ? -1 : 0;
     const previous = entry.side;
     if (side !== 0) entry.side = side;
-    if (hit || side === 0 || previous === 0 || side === previous || Math.abs(top) > reach) return;
-    hit = entry;
+    if (hit || side === 0) return;
+    const passed = previous !== 0 && side !== previous && Math.abs(top) <= reach;
+    const nearing = momentum && Math.abs(top) < Math.abs(previousTop) && Math.abs(top) <= zone;
+    if (passed || nearing) hit = entry;
   });
   return hit;
 }
@@ -396,7 +418,7 @@ function crossingIn(delta: number, excluded?: Entry): Entry | undefined {
 function land(entry: Entry, direction: Direction): void {
   pickEdge(entry, direction);
   claim(entry);
-  align(entry);
+  align(entry, true);
 }
 /**
  * Touch release. The track suppresses native panning, so there is no browser fling to inherit: the
@@ -542,7 +564,7 @@ function attach(): void {
         if (fingerDown && !suspended()) {
           holding = true;
           lockRoot();
-          align(owner);
+          if (!settling()) align(owner);
         } else if (performance.now() < holdUntil && !suspended()) {
           if (!settling()) align(owner, true);
         } else if (performance.now() - lastCarry < WHEEL_CARRY_MS && !suspended()) {
