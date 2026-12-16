@@ -155,7 +155,7 @@ it('keeps eyebrow and category visibility independently configurable', async () 
 jest.mock('@/utils/tag-title.js', () => ({ setTagTitle: jest.fn() }));
 
 describe('anchored popup', () => {
-  const anchorAt = (rect: { left: number; top: number; width: number }) => {
+  const anchorAt = (rect: { left: number; top: number; width: number; height?: number }) => {
     const anchor = document.createElement('div');
     anchor.getBoundingClientRect = () => rect as DOMRect;
     document.body.append(anchor);
@@ -249,5 +249,74 @@ describe('anchored popup', () => {
     await modal.open(card(), '');
     expect(document.querySelector('.filters-grid-modal-anchored')).toBeNull();
     expect(panel().getAttribute('style')).toBeNull();
+  });
+
+  describe('open and close animation', () => {
+    const overlay = () => document.querySelector<HTMLElement>('.filters-grid-modal')!;
+    const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => {
+      jest.runOnlyPendingTimers();
+      jest.useRealTimers();
+    });
+
+    it('adds the open state after showing the anchored popup', async () => {
+      const modal = createExperienceModal({
+        testIdPrefix: 'filters-grid',
+        anchor: anchorAt({ left: 600, top: 100, width: 760 }),
+      });
+      await modal.open(card(), '');
+      expect(overlay().hidden).toBe(false);
+      expect(overlay().classList.contains('is-open')).toBe(true);
+    });
+
+    it('animates the anchored popup out before hiding it', async () => {
+      const modal = createExperienceModal({
+        testIdPrefix: 'filters-grid',
+        anchor: anchorAt({ left: 600, top: 100, width: 760 }),
+      });
+      await modal.open(card(), '');
+      escape();
+      expect(overlay().classList.contains('is-open')).toBe(false);
+      expect(overlay().hidden).toBe(false);
+      expect(document.body.classList.contains('filters-grid-modal-open')).toBe(true);
+      jest.advanceTimersByTime(550);
+      expect(overlay().hidden).toBe(true);
+      expect(document.body.classList.contains('filters-grid-modal-open')).toBe(false);
+    });
+
+    it('keeps the popup open when reopened during the close animation', async () => {
+      const modal = createExperienceModal({
+        testIdPrefix: 'filters-grid',
+        anchor: anchorAt({ left: 600, top: 100, width: 760 }),
+      });
+      await modal.open(card(), '');
+      escape();
+      jest.advanceTimersByTime(200);
+      await modal.open(card(), '');
+      jest.advanceTimersByTime(550);
+      expect(overlay().hidden).toBe(false);
+      expect(overlay().classList.contains('is-open')).toBe(true);
+      expect(panel().querySelector('.filters-grid-modal-content')).not.toBeNull();
+    });
+
+    it('covers the anchor while open', async () => {
+      const anchor = anchorAt({ left: 600, top: 100, width: 760 });
+      const modal = createExperienceModal({ testIdPrefix: 'filters-grid', anchor });
+      await modal.open(card(), '');
+      expect(anchor.classList.contains('filters-grid-modal-anchor-covered')).toBe(true);
+      escape();
+      expect(anchor.classList.contains('filters-grid-modal-anchor-covered')).toBe(false);
+    });
+
+    it('exposes the anchor height', async () => {
+      const modal = createExperienceModal({
+        testIdPrefix: 'filters-grid',
+        anchor: anchorAt({ left: 600, top: 100, width: 760, height: 568 }),
+      });
+      await modal.open(card(), '');
+      expect(panel().style.getPropertyValue('--filters-grid-modal-anchor-height')).toBe('568px');
+    });
   });
 });
