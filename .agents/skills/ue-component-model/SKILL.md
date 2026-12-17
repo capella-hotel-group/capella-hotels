@@ -61,7 +61,9 @@ Based on the JS analysis:
 
 Map the block's content expectations to component model fields. Read [references/field-types.md](references/field-types.md) for the full field type reference.
 
-**Required first fields (project rule):** unless the task says otherwise, every block model starts with `id` (text, label "Block ID") followed by `dataTestId` (text, label "Data Test ID"), before any content field. They are consumed by `applyBlockIdentity()` from `src/utils/block-identity.ts`, which reads rows 0 and 1. Keep these exact names and this exact order — see [docs/coding-guidelines.md](../../../docs/coding-guidelines.md) ("Block Identity Fields").
+**Required first field (project rule):** unless the task says otherwise, every block model starts with `id` (text, label "Block ID"), before any content field. It is consumed by `applyBlockIdentity()` from `src/utils/block-identity.ts`.
+
+**Never add a `dataTestId` / "Data Test ID" field** (or any other QA/automation field) to a block or item model. Test IDs are internal dev tooling, not authoring content: assign `data-testid` in the block's TypeScript instead — see [docs/coding-guidelines.md](../../../docs/coding-guidelines.md) ("Test Automation"). `applyBlockIdentity()` still tolerates the legacy `dataTestId` row in models that have not dropped it yet.
 
 **Common field mappings:**
 
