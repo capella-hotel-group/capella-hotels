@@ -40,6 +40,21 @@ function isEditorOrFramed(): boolean {
   return document.documentElement.classList.contains('adobe-ue-edit') || window.self !== window.top;
 }
 
+function downloaded(video: HTMLVideoElement): Promise<void> {
+  return new Promise((resolve) => {
+    const check = (): void => {
+      const { buffered, duration } = video;
+      if (!buffered.length || !(buffered.end(buffered.length - 1) >= duration - 0.5)) return;
+      video.removeEventListener('progress', check);
+      video.removeEventListener('suspend', check);
+      resolve();
+    };
+    video.addEventListener('progress', check);
+    video.addEventListener('suspend', check);
+    check();
+  });
+}
+
 export default function decorateSlider(block: HTMLElement): void {
   // Strips legacy rows from the removed seoHeading field so the positional row parsing never sees them
   takeSeoHeading(block, 'hero-destination');
@@ -129,6 +144,17 @@ export default function decorateSlider(block: HTMLElement): void {
     });
   };
 
+  // Warms up the next video so it is ready when its slide is reached. Behind a video it waits until that
+  // file is fully downloaded: on a slow connection two parallel downloads would stall the one playing.
+  const preloadNext = (index: number): void => {
+    if (slides.length < 2) return;
+    const next = playbacks[(index + 1) % slides.length];
+    if (!next) return;
+    const current = playbacks[index];
+    const settled = current ? Promise.race([downloaded(current.element), current.failed]) : Promise.resolve();
+    settled.then(() => next.start());
+  };
+
   const intervalMs = intervalSeconds * 1000;
   const holdFor = (index: number): Promise<void> | null => {
     const playback = playbacks[index];
@@ -140,8 +166,13 @@ export default function decorateSlider(block: HTMLElement): void {
         return;
       }
       video.addEventListener('ended', () => resolve(), { once: true });
-      // A dead or autoplay-blocked video behaves like an image slide, unless it started by then.
-      playback.failed.then(() => wait(intervalMs)).then(() => resolve());
+      // A dead or autoplay-blocked video behaves like an image slide, unless it started by then
+      // (a timed-out load can still recover).
+      playback.failed
+        .then(() => wait(intervalMs))
+        .then(() => {
+          if (video.paused) resolve();
+        });
       playback.blocked
         .then(() => wait(intervalMs))
         .then(() => {
@@ -174,6 +205,7 @@ export default function decorateSlider(block: HTMLElement): void {
       syncSeoHeading(index);
       syncVideos();
       headingSequencer.activate(index);
+      if (!introRunning) preloadNext(index);
     },
     onAutoplayEnd: () => {
       // With a video still playing, the toggle keeps controlling that motion instead.
@@ -207,6 +239,7 @@ export default function decorateSlider(block: HTMLElement): void {
         introRunning = false;
         introDone.resolve();
         syncVideos();
+        preloadNext(activeIndex);
         carousel.resume('intro');
       });
   }
