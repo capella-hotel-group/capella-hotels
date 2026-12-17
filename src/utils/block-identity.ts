@@ -8,11 +8,12 @@ interface BlockIdentityOptions {
 const IDENTITY_ROW_COUNT = 2;
 
 /**
- * Applies the two identity fields every block model starts with: `id` (row 0) and
- * `dataTestId` (row 1). The split is measured from the tail, so content authored before
- * a model gained one of these fields — and therefore emits fewer leading rows — still
- * lines up. Both rows are hidden instead of removed so the Universal Editor keeps them
- * selectable in the content tree.
+ * Applies the identity rows a block model starts with: `id` (row 0) and, in legacy models
+ * only, `dataTestId` (row 1). New models must not add `dataTestId`; test IDs are assigned
+ * in code. The split is measured from the tail, so models with one or two identity rows,
+ * and content authored before a field was added or removed, still line up. Identity rows
+ * are hidden instead of removed so the Universal Editor keeps them selectable in the
+ * content tree.
  * @returns the remaining rows, i.e. the block's actual content rows
  */
 export function applyBlockIdentity(
