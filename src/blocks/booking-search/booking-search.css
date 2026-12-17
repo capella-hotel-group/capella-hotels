@@ -292,7 +292,7 @@
 
 /* flyout panels: overlay below the field, start-aligned; full field width on mobile */
 
-/* Figma binds every flyout frame to the desktop mode at every width: 22/18 type, 52px padding (location has its own). */
+/* Figma binds every flyout frame to the desktop mode at every width: 22/18 type and 40px block padding. */
 .booking-search .booking-search-panel {
     --typography-fontsize-body-m: 18px;
     --typography-fontsize-body-l: 22px;
@@ -307,7 +307,8 @@
     flex-direction: column;
     align-items: flex-end;
     gap: var(--dimension-spacing-general-l);
-    padding: 52px;
+    padding-block: var(--dimension-layout-module-padding-block-s);
+    padding-inline: var(--dimension-spacing-general-2xl);
     border-radius: var(--corner-radius-2xs);
     background-color: var(--color-surface-page);
     color: var(--color-text-main-body);
@@ -326,8 +327,7 @@
 .booking-search .booking-search-panel-location {
     flex-direction: row;
     align-items: stretch;
-    padding-block: 40px;
-    padding-inline: 32px 24px;
+    padding-inline-end: 24px;
 }
 
 @media (width >= 768px) {
@@ -341,11 +341,11 @@
 
     /* 7 columns of 50px plus the padding. */
     .booking-search .booking-search-panel-dates {
-        width: 454px;
+        width: 414px;
     }
 
     .booking-search .booking-search-panel-guests {
-        width: 296px;
+        width: 256px;
     }
 }
 
@@ -371,7 +371,7 @@
 
 .booking-search .booking-search-done {
     height: var(--component-button-height);
-    padding: 0;
+    padding: 0 0 6px;
     border: 0;
     border-radius: var(--component-button-corner-standard);
     background: none;
@@ -384,7 +384,7 @@
     text-decoration-skip-ink: auto;
     text-decoration-thickness: 4%;
     text-transform: uppercase;
-    text-underline-offset: 20.5%;
+    text-underline-offset: 15%;
     text-underline-position: from-font;
     cursor: pointer;
 }
@@ -595,8 +595,8 @@ html[dir='rtl'] .booking-search .booking-search-calendar-next::before {
 }
 
 .booking-search .booking-search-counter-label {
-    flex: none;
-    width: 80px;
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-family: var(--type-font-family-body);
     font-size: var(--typography-fontsize-body-m);
     font-weight: var(--type-font-weight-body-light);
@@ -656,7 +656,6 @@ html[dir='rtl'] .booking-search .booking-search-calendar-next::before {
 }
 
 .booking-search .booking-search-counter-button:disabled {
-    opacity: 0.35;
     cursor: default;
 }
 
