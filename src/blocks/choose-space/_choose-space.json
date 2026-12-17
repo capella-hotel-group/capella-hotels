@@ -25,7 +25,8 @@
             "resourceType": "core/franklin/components/block/v1/block/item",
             "template": {
               "name": "Space Option",
-              "model": "space-option"
+              "model": "space-option",
+              "filter": "space-option"
             }
           }
         }
@@ -227,7 +228,13 @@
   "filters": [
     {
       "id": "choose-space",
+      "...": "../../models/_rte-toolbar.json",
       "components": ["space-option"]
+    },
+    {
+      "id": "space-option",
+      "...": "../../models/_rte-toolbar.json",
+      "components": []
     }
   ]
 }

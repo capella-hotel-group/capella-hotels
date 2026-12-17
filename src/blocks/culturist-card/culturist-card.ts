@@ -1,7 +1,9 @@
 import { moveInstrumentation } from '@/app/scripts.js';
 import { getPublishBaseUrl } from '@/utils/env.js';
+import { resolvePageLinkHref } from '@/utils/page-link.js';
+import { linesFromCell } from '@/utils/richtext.js';
 
-type ReferenceValue = string | { _path?: string } | null | undefined;
+type ReferenceValue = string | { _path?: string; _publishUrl?: string } | null | undefined;
 
 type RichTextValue = {
   html?: string;
@@ -83,8 +85,8 @@ function resolveAssetUrl(path?: string | null): string | null {
 }
 
 function resolveLinkHref(internalRef: ReferenceValue, externalLink?: string | null): string | null {
-  const internalPath = getReferencePath(internalRef);
-  if (internalPath) return resolveAssetUrl(internalPath);
+  const internalHref = resolvePageLinkHref(internalRef);
+  if (internalHref) return internalHref;
   return externalLink || null;
 }
 
@@ -208,7 +210,7 @@ function buildEnquireLink(
 
   const enquire = document.createElement('a');
   enquire.className = 'culturist-card-cta-link culturist-card-cta-link--enquire';
-  enquire.href = href;
+  enquire.href = resolvePageLinkHref(href);
   enquire.textContent = label;
 
   if (textFromField(openInNewTabField).toLowerCase() === 'true') {
@@ -328,19 +330,12 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     experience.append(eyebrow);
   }
 
-  const titleText = textFromField(titleField);
-  if (titleText) {
+  const titleLines = linesFromCell(titleField);
+  if (titleLines.length) {
     const title = document.createElement('h3');
     title.className = 'culturist-card-title';
-    if (titleField) {
-      moveInstrumentation(titleField, title);
-      const paragraphs = [...titleField.children].filter((child) => child.tagName === 'P');
-      const sources = paragraphs.length ? paragraphs : [titleField];
-      sources.forEach((source, index) => {
-        if (index > 0) title.append(document.createElement('br'));
-        while (source.firstChild) title.append(source.firstChild);
-      });
-    }
+    if (titleField) moveInstrumentation(titleField, title);
+    title.textContent = titleLines.join('\n');
     experience.append(title);
   }
 

@@ -531,6 +531,10 @@ function buildSignupForm(row: Element, legacyInfoTextCell?: Element): SignupForm
 
   const status = el('p', `${BLOCK}-status`);
   status.setAttribute('role', 'status');
+  const setStatus = (text: string, kind?: 'error'): void => {
+    status.textContent = text;
+    status.classList.toggle('is-error', kind === 'error');
+  };
 
   form.append(fields);
   if (enableHCaptcha) form.append(captcha);
@@ -566,7 +570,7 @@ function buildSignupForm(row: Element, legacyInfoTextCell?: Element): SignupForm
     void loadHCaptcha().catch((error: unknown) => {
       captchaPreloaded = false;
       console.error('Text with CTA CAPTCHA error:', error);
-      status.textContent = 'CAPTCHA is unavailable. Please try again later.';
+      setStatus('CAPTCHA is unavailable. Please try again later.', 'error');
     });
   });
 
@@ -576,17 +580,17 @@ function buildSignupForm(row: Element, legacyInfoTextCell?: Element): SignupForm
     validationAttempted = true;
     if (!validateForm()) return;
     if (enableHCaptcha && captchaUnavailable) {
-      status.textContent = 'CAPTCHA is unavailable. Please try again later.';
+      setStatus('CAPTCHA is unavailable. Please try again later.', 'error');
       return;
     }
     if (enableHCaptcha && !captchaToken) {
-      status.textContent = 'Please complete the CAPTCHA verification.';
+      setStatus('Please complete the CAPTCHA verification.', 'error');
       return;
     }
 
     submit.disabled = true;
     submit.setAttribute('aria-busy', 'true');
-    status.textContent = '';
+    setStatus('');
     const property = await resolveNewsletterProperty(propertyPath);
     const result = await submitNewsletterForm(form, {
       property,
@@ -611,11 +615,11 @@ function buildSignupForm(row: Element, legacyInfoTextCell?: Element): SignupForm
       setError(country, message('countryError'));
       country.control.focus();
     } else if (result === 'country-validation-unavailable') {
-      status.textContent = 'Country validation is unavailable. Please try again later.';
+      setStatus('Country validation is unavailable. Please try again later.', 'error');
     } else if (result === 'captcha-required') {
-      status.textContent = 'Please complete the CAPTCHA verification.';
+      setStatus('Please complete the CAPTCHA verification.', 'error');
     } else {
-      status.textContent = errorMessage;
+      setStatus(errorMessage, 'error');
       if (enableHCaptcha) {
         captchaToken = '';
         if (window.hcaptcha && captchaWidgetId !== undefined) window.hcaptcha.reset(captchaWidgetId);
@@ -637,7 +641,7 @@ function buildSignupForm(row: Element, legacyInfoTextCell?: Element): SignupForm
 
     if (!siteKey) {
       captchaUnavailable = true;
-      status.textContent = 'CAPTCHA is unavailable. Please try again later.';
+      setStatus('CAPTCHA is unavailable. Please try again later.', 'error');
       return;
     }
 
@@ -648,17 +652,17 @@ function buildSignupForm(row: Element, legacyInfoTextCell?: Element): SignupForm
           callback: (token) => {
             captchaToken = token;
             submit.disabled = submit.getAttribute('aria-busy') === 'true';
-            status.textContent = '';
+            setStatus('');
           },
           'expired-callback': () => {
             captchaToken = '';
             submit.disabled = true;
-            status.textContent = 'Please complete the CAPTCHA verification.';
+            setStatus('Please complete the CAPTCHA verification.', 'error');
           },
           'error-callback': () => {
             captchaToken = '';
             submit.disabled = true;
-            status.textContent = 'CAPTCHA verification failed. Please try again.';
+            setStatus('CAPTCHA verification failed. Please try again.', 'error');
           },
         });
       })
@@ -667,7 +671,7 @@ function buildSignupForm(row: Element, legacyInfoTextCell?: Element): SignupForm
         captchaToken = '';
         captchaUnavailable = true;
         submit.disabled = true;
-        status.textContent = 'CAPTCHA is unavailable. Please try again later.';
+        setStatus('CAPTCHA is unavailable. Please try again later.', 'error');
       });
   };
 

@@ -46,7 +46,7 @@ export function moveInstrumentation(from: Element, to: Element | null): void {
 const RTL_LANGS = ['ar', 'he', 'fa', 'ur'];
 
 // Known site segments — update when a new site is added.
-export const SUPPORTED_SITES = ['global', 'bangkok', 'sanya', 'test-pages'];
+export const SUPPORTED_SITES = ['global', 'bangkok', 'sanya', 'singapore', 'test-pages'];
 
 // Site segment used by header/footer fragment path resolution when the URL has no
 // recognized site segment (e.g. `/en/page`, or any path while multi-site/multi-language
