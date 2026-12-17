@@ -186,6 +186,7 @@
   "filters": [
     {
       "id": "destination-introduction",
+      "...": "../../models/_rte-toolbar.json",
       "components": ["destination-introduction-image"],
       "minItems": 1,
       "maxItems": 3,
