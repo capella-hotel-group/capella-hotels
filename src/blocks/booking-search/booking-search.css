@@ -150,7 +150,7 @@
     flex: none;
     width: 100%;
     height: var(--stroke-weight-s);
-    background-color: var(--color-stroke-main-primary);
+    background-color: var(--color-stroke-main-secondary);
 }
 
 /* Figma's mobile dividers are hairlines that take no layout space. */
