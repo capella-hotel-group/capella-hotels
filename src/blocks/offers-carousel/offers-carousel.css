@@ -65,6 +65,11 @@
     color: inherit;
 }
 
+/* each title line is a span inside the heading, so it is given its own line */
+.offers-carousel .offers-carousel-title > * {
+    display: block;
+}
+
 /* the design staggers the heading, so every even line is indented; the block splits
    soft breaks into paragraphs first, so a single-line title is never indented */
 .offers-carousel .offers-carousel-title > :nth-child(even) {
@@ -299,6 +304,11 @@
     margin: 0;
     font: inherit;
     color: inherit;
+}
+
+/* a multi-line card title arrives as spans inside the heading, one per line */
+.offers-carousel .offers-carousel-card-title > span {
+    display: block;
 }
 
 .offers-carousel .offers-carousel-card-ctas {
