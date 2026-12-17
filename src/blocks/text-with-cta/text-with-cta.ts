@@ -19,7 +19,7 @@ const FORM_FIELDS = [
   'consentLabel',
   'submitLabel',
 ] as const;
-const CONFIG_FIELDS = ['enableHCaptcha', 'errorMessage', 'propertyOptions'] as const;
+const CONFIG_FIELDS = ['enableHCaptcha', 'errorMessage', 'propertyOptions', 'formName'] as const;
 /** Read from the end of the row: the optional `infoText` before them drops its cell when blank. */
 const TRAILING_FIELDS = [
   'salutationError',
@@ -56,6 +56,7 @@ const DEFAULTS = {
   successButtonLabel: 'Done',
 } satisfies Partial<Record<FieldName, string>>;
 
+const DEFAULT_FORM_NAME = 'General';
 const DEFAULT_SUCCESS_HEADING = ['Thank you', 'for subscribing'];
 const DEFAULT_SUCCESS_MESSAGE =
   'You have successfully joined our mailing list. Look out for the latest news and exclusive offers from Capella.';
@@ -596,6 +597,7 @@ function buildSignupForm(row: Element, legacyInfoTextCell?: Element): SignupForm
       property,
       captchaEnabled: enableHCaptcha,
       captchaToken,
+      formName: label('formName', DEFAULT_FORM_NAME),
     });
     submit.removeAttribute('aria-busy');
 
