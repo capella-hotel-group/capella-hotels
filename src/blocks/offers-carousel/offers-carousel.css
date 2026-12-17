@@ -65,6 +65,11 @@
     color: inherit;
 }
 
+/* each title line is a span inside the heading, so it is given its own line */
+.offers-carousel .offers-carousel-title > * {
+    display: block;
+}
+
 /* the design staggers the heading, so every even line is indented; the block splits
    soft breaks into paragraphs first, so a single-line title is never indented */
 .offers-carousel .offers-carousel-title > :nth-child(even) {
@@ -299,6 +304,11 @@
     margin: 0;
     font: inherit;
     color: inherit;
+}
+
+/* a multi-line card title arrives as spans inside the heading, one per line */
+.offers-carousel .offers-carousel-card-title > span {
+    display: block;
 }
 
 .offers-carousel .offers-carousel-card-ctas {
@@ -592,6 +602,62 @@
 
     .offers-carousel .offers-carousel-card-ctas {
         justify-content: flex-end;
+    }
+}
+
+/* the cards turn from portrait to landscape; the stage gets the wider column they need */
+@media (width >= 1024px) {
+    .offers-carousel .offers-carousel-layout {
+        /* the copy column grows with the viewport to land on desktop's 576px at 1200, so the
+           cards do not jump in size when the desktop rules take over */
+        grid-template-columns: clamp(334px, calc(100vw - 624px), 576px) minmax(0, 1fr);
+        padding: 0;
+    }
+
+    .offers-carousel .offers-carousel-copy {
+        padding-inline: var(--dimension-layout-module-padding-inline-s);
+    }
+
+    /* the stack is flush against the copy column, same gutter as desktop */
+    .offers-carousel .offers-carousel-stage {
+        padding-block: var(--dimension-layout-module-padding-top);
+        padding-inline: 0 80px;
+    }
+
+    .offers-carousel .offers-carousel-cards {
+        --card-step: 60px;
+        --card-height: 328px;
+    }
+
+    /* all three cards are the same size here; only the offset changes */
+    .offers-carousel .offers-carousel-card.is-active,
+    .offers-carousel .offers-carousel-card.is-next-1,
+    .offers-carousel .offers-carousel-card.is-next-2 {
+        top: 0;
+        right: auto;
+        left: 0;
+        width: min(680px, calc(100% - 104px));
+        height: 328px;
+    }
+
+    /* offsets live on transform so switching state animates instead of jumping */
+    .offers-carousel .offers-carousel-card.is-active {
+        --card-y: calc((var(--card-count) - 1) * var(--card-step));
+    }
+
+    .offers-carousel .offers-carousel-card.is-next-1 {
+        --card-x: 52px;
+        --card-y: calc((var(--card-count) - 2) * var(--card-step));
+    }
+
+    .offers-carousel .offers-carousel-card.is-next-2 {
+        --card-x: 104px;
+    }
+
+    .offers-carousel .offers-carousel-card-body {
+        justify-content: flex-start;
+        max-width: 400px;
+        text-align: left;
     }
 }
 
