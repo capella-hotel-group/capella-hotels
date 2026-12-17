@@ -64,49 +64,6 @@ function room(index: number, category: 'rooms' | 'suites', extra: Record<string,
   };
 }
 
-function createBlock(
-  itemsPerPage = '3',
-  moreLabel = '',
-  fragmentCell = FOLDER_CELL,
-  compareLabels: string[] = [],
-): HTMLElement {
-  const block = document.createElement('div');
-  block.className = 'room-listing';
-  block.innerHTML = `
-    <div><div></div></div>
-    <div><div></div></div>
-    <div><div>Rooms and suites</div></div>
-    <div><div><p>Unhurried<br>Private living</p></div></div>
-    <div><div>true</div></div>
-    <div><div>${ROOT}</div></div>
-    <div><div>${fragmentCell}</div></div>
-    <div><div>${itemsPerPage}</div></div>
-    <div><div>${moreLabel}</div></div>
-    ${compareLabels.map((label) => `<div><div>${label}</div></div>`).join('')}`;
-  document.body.append(block);
-  return block;
-}
-
-async function render(
-  items: unknown[],
-  itemsPerPage?: string,
-  moreLabel?: string,
-  fragmentCell?: string,
-  compareLabels?: string[],
-): Promise<HTMLElement> {
-  global.fetch = jest.fn(async () => ({
-    ok: true,
-    json: async () => ({ data: { listContentList: { items } } }),
-  })) as unknown as typeof fetch;
-  const block = createBlock(itemsPerPage, moreLabel, fragmentCell, compareLabels);
-  decorate(block);
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  return block;
-}
-
-const visibleCards = (block: HTMLElement) =>
-  [...block.querySelectorAll<HTMLElement>('.room-listing-card')].filter((card) => !card.hidden);
-
 const LABEL_ORDER = [
   'compareLabel',
   'allFilter',
@@ -137,6 +94,48 @@ const LABEL_ORDER = [
   'headerLivingSpace',
   'headerHighlights',
 ];
+
+function createBlock(
+  itemsPerPage = '3',
+  moreLabel = '',
+  fragmentCell = FOLDER_CELL,
+  compareLabels: string[] = [],
+): HTMLElement {
+  const block = document.createElement('div');
+  block.className = 'room-listing';
+  block.innerHTML = `
+    <div><div></div></div>
+    <div><div>Rooms and suites</div></div>
+    <div><div><p>Unhurried<br>Private living</p></div></div>
+    <div><div>true</div></div>
+    <div><div>${ROOT}</div></div>
+    <div><div>${fragmentCell}</div></div>
+    <div><div>${itemsPerPage}</div></div>
+    <div><div>${moreLabel}</div></div>
+    ${LABEL_ORDER.map((_, index) => `<div><div>${compareLabels[index] ?? ''}</div></div>`).join('')}`;
+  document.body.append(block);
+  return block;
+}
+
+async function render(
+  items: unknown[],
+  itemsPerPage?: string,
+  moreLabel?: string,
+  fragmentCell?: string,
+  compareLabels?: string[],
+): Promise<HTMLElement> {
+  global.fetch = jest.fn(async () => ({
+    ok: true,
+    json: async () => ({ data: { listContentList: { items } } }),
+  })) as unknown as typeof fetch;
+  const block = createBlock(itemsPerPage, moreLabel, fragmentCell, compareLabels);
+  decorate(block);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return block;
+}
+
+const visibleCards = (block: HTMLElement) =>
+  [...block.querySelectorAll<HTMLElement>('.room-listing-card')].filter((card) => !card.hidden);
 
 // authored label rows in model order; unnamed labels stay empty so defaults apply
 const labelRows = (values: Record<string, string>): string[] => LABEL_ORDER.map((name) => values[name] || '');
@@ -384,6 +383,30 @@ describe('room-listing', () => {
     expect(booking.getAttribute('href')).toBe('https://booking.example/');
     expect(booking.target).toBe('');
     expect(block.querySelector('.room-listing-card-eyebrow')?.textContent).toBe('Rooms');
+  });
+
+  it('places the compare toggle after the CTAs, outside the specs', async () => {
+    const block = await render([room(1, 'rooms')]);
+    const toggle = block.querySelector('.room-listing-compare-toggle')!;
+
+    expect(toggle.parentElement?.classList.contains('room-listing-actions')).toBe(true);
+    expect(toggle.previousElementSibling?.getAttribute('data-testid')).toBe('room-listing-discover');
+    expect(block.querySelector('.room-listing-specs .room-listing-compare-toggle')).toBeNull();
+  });
+
+  it('still reads content rendered before the Data Test ID field was removed', async () => {
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      json: async () => ({ data: { listContentList: { items: [room(1, 'rooms')] } } }),
+    })) as unknown as typeof fetch;
+    const block = createBlock('3', 'More rooms');
+    block.firstElementChild!.insertAdjacentHTML('afterend', '<div><div>legacy-qa</div></div>');
+    decorate(block);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(block.querySelector('.room-listing-eyebrow')?.textContent).toBe('Rooms and suites');
+    expect(block.querySelector('.room-listing-more')?.textContent).toBe('More rooms');
+    expect(visibleCards(block)).toHaveLength(1);
   });
 
   it('drops unsafe urls from the payload', async () => {
