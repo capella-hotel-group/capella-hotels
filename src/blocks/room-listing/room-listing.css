@@ -1,7 +1,6 @@
-/* Figma (Batch 2 Sign Off): Accommodation-D 12666:63444, Accommodation-T 12666:66566,
-   Accommodation-M 12666:66706. Earlier listing frames: 10407:27214 (desktop),
-   10751:26359 (tablet), 10751:26515 (mobile);
-   compare tray 10414:30483; comparison overlay 10414:30533.
+/* Figma (page "2026 12 01 - Batch 2 Sign Off"): listing Accommodation-D 12666:63444,
+   Accommodation-T 12666:66566, Accommodation-M 12666:66706; room comparison 12646:53916
+   (compare tray 12646:53923, comparison overlay 12646:53973).
    Every value bound to a Figma variable uses its token. Values the Figma file itself
    leaves raw (no variable bound) use the token with the same value on the same scale
    where one exists; the rest stay as numbers and are marked "Figma raw". */
@@ -11,7 +10,7 @@
     /* Figma raw: media-button / remove chip fill */
     --room-listing-chip: rgb(255 255 255 / 92%);
     --room-listing-overlay: rgb(0 0 0 / 32%);
-    /* Figma raw: compare-tray (sticky) 10414:30483 drop shadow */
+    /* Figma raw: compare-tray (sticky) 12646:53923 drop shadow */
     --room-listing-shadow:
         -24px 181px 51px 0 rgb(0 0 0 / 0%), -15px 116px 47px 0 rgb(0 0 0 / 1%), -9px 65px 39px 0 rgb(0 0 0 / 5%),
         -4px 29px 29px 0 rgb(0 0 0 / 9%), -1px 7px 16px 0 rgb(0 0 0 / 10%);
@@ -1048,7 +1047,7 @@ html.room-listing-locked {
     bottom: 14px;
 }
 
-/* Figma raw: remove chip 10414:30548, padding 6/10, gap 6, inset 12, icon 16 */
+/* Figma raw: remove chip 12646:53988, padding 6/10, gap 6, inset 12, icon 16 */
 .room-listing .room-listing-compare-remove {
     position: absolute;
     top: 12px;
@@ -1090,7 +1089,7 @@ html.room-listing-locked {
     place-items: center;
     aspect-ratio: 4 / 3;
     padding: 16px;
-    /* Figma raw: empty column frame 10414:30678 */
+    /* Figma raw: empty column frame 12646:54118 */
     border: 1px dashed #b8b8b7;
     background: #f9f6f6;
     color: #6e6e6c;
@@ -1099,7 +1098,7 @@ html.room-listing-locked {
     text-align: center;
 }
 
-/* custom room picker: Figma 10414:30797 (field) and 10414:30853 (room list), all raw values */
+/* custom room picker: Figma 12646:54237 (field) and 12646:54293 (room list), all raw values */
 .room-listing .room-listing-compare-picker {
     position: relative;
 }
