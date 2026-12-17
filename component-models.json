@@ -4929,15 +4929,8 @@
       },
       {
         "component": "boolean",
-        "name": "visibleInPublish",
-        "label": "Visible in Publish",
-        "valueType": "boolean",
-        "value": false
-      },
-      {
-        "component": "boolean",
         "name": "visibleSeparator",
-        "label": "Visible Separator",
+        "label": "Visible in Editor",
         "valueType": "boolean",
         "value": false
       }
