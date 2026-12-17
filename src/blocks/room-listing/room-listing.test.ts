@@ -54,7 +54,6 @@ function createBlock(itemsPerPage = '3', moreLabel = '', fragmentCell = FOLDER_C
   block.className = 'room-listing';
   block.innerHTML = `
     <div><div></div></div>
-    <div><div></div></div>
     <div><div>Rooms and suites</div></div>
     <div><div><p>Unhurried<br>Private living</p></div></div>
     <div><div>true</div></div>

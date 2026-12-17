@@ -17,6 +17,8 @@
     --room-listing-gutter: var(--dimension-layout-module-padding-inline-s);
     /* Figma raw: room-grid row gap 48 / 56 / 64 */
     --room-listing-row-gap: 48px;
+    /* heading-to-menu and menu-to-grid; desktop overrides it with a raw Figma value */
+    --room-listing-heading-gap: var(--dimension-spacing-heading-to-content);
 
     width: 100%;
     max-width: calc(1280px + 2 * var(--room-listing-gutter));
@@ -182,7 +184,7 @@
 /* ---------- filters ---------- */
 
 .room-listing .room-listing-filters-container {
-    margin-block-start: var(--dimension-spacing-heading-to-content);
+    margin-block-start: var(--room-listing-heading-gap);
 }
 
 .room-listing .room-listing-filters-container:empty {
@@ -228,7 +230,7 @@
 /* ---------- grid ---------- */
 
 .room-listing .room-listing-status {
-    margin: var(--dimension-spacing-heading-to-content) 0 0;
+    margin: var(--room-listing-heading-gap) 0 0;
     font-size: var(--typography-fontsize-body-m);
     line-height: var(--typography-line-height-body-md);
 }
@@ -241,7 +243,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--room-listing-row-gap) var(--dimension-layout-module-gutter-l);
-    margin-top: var(--dimension-spacing-heading-to-content);
+    margin-top: var(--room-listing-heading-gap);
 }
 
 .room-listing .room-listing-card {
@@ -1326,6 +1328,8 @@ html.room-listing-locked {
 @media (width >= 1200px) {
     .room-listing {
         --room-listing-row-gap: 64px;
+        /* Figma raw: desktop Heading / featured-room gap 48 (not bound to heading-to-content) */
+        --room-listing-heading-gap: 48px;
     }
 
     .room-listing .room-listing-grid {
