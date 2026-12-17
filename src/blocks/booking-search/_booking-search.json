@@ -56,11 +56,11 @@
         {
           "component": "text",
           "name": "datesLabel",
-          "label": "Arrival/Depart Label",
+          "label": "Arrival/Departure Label",
           "description": "Shown on the selector until both dates are picked.",
           "valueType": "string",
           "required": true,
-          "value": "ARRIVAL/DEPART"
+          "value": "ARRIVAL/DEPARTURE"
         },
         {
           "component": "text",

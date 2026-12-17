@@ -45,10 +45,17 @@ describe('parseConfig', () => {
     expect(parseConfig(block).hotelId).toBe('');
   });
 
+  it('falls back to the Figma dates label when the field is empty', () => {
+    const block = document.createElement('div');
+    block.innerHTML = Array.from({ length: 15 }, () => row('')).join('');
+
+    expect(parseConfig(block).labels.dates).toBe('ARRIVAL/DEPARTURE');
+  });
+
   // Field rows as delivered on stage, after the `id` row.
   const fields = [
     'LOCATION',
-    'ARRIVAL/DEPART',
+    'ARRIVAL/DEPARTURE',
     'GUEST',
     'GUESTS',
     'Adult',
@@ -76,7 +83,7 @@ describe('parseConfig', () => {
     expect(block.id).toBe('anchor');
     expect(config.labels).toMatchObject({
       location: 'LOCATION',
-      dates: 'ARRIVAL/DEPART',
+      dates: 'ARRIVAL/DEPARTURE',
       checkRates: 'Check rates',
     });
     expect(config.bookingUrl).toBe('https://be.synxis.com/');
