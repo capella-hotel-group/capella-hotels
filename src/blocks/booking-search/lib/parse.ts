@@ -86,7 +86,7 @@ export function parseConfig(block: HTMLElement): BookingConfig {
   return {
     labels: {
       location: text(ROW.locationLabel, 'LOCATION'),
-      dates: text(ROW.datesLabel, 'ARRIVAL/DEPART'),
+      dates: text(ROW.datesLabel, 'ARRIVAL/DEPARTURE'),
       guestSingular: text(ROW.guestSingularLabel, 'GUEST'),
       guestPlural: text(ROW.guestPluralLabel, 'GUESTS'),
       adults: text(ROW.adultsLabel, 'Adult'),
