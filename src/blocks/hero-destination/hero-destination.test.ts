@@ -517,6 +517,29 @@ describe('hero-destination merged intro and media', () => {
     expect(active(el)).toBe(1);
   });
 
+  it('starts loading the next video while the current slide is showing', async () => {
+    const el = block([], [imageItem(0), videoItem(1)]);
+    decorate(el);
+    const source = el.querySelector('video source')!;
+    expect(source.getAttribute('src')).toBeNull();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(active(el)).toBe(0);
+    expect(source.getAttribute('src')).toBe('/v-1.mp4');
+  });
+
+  it('keeps holding a video slide whose slow load recovered after the timeout', async () => {
+    const el = block([], [videoItem(0), imageItem(1)]);
+    decorate(el);
+    const video = el.querySelector('video')!;
+    await jest.advanceTimersByTimeAsync(6000);
+    Object.defineProperty(video, 'paused', { configurable: true, value: false });
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(active(el)).toBe(0);
+    video.dispatchEvent(new Event('ended'));
+    await jest.advanceTimersByTimeAsync(1);
+    expect(active(el)).toBe(1);
+  });
+
   it('loops the video of a single-item block', () => {
     const el = block([], [videoItem(0)]);
     decorate(el);
