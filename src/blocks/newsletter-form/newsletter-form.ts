@@ -28,7 +28,8 @@ const ROW = {
   TRIGGER_LABEL: 11,
   LAYOUT: 12,
   ENABLE_HCAPTCHA: 13,
-  INFO_TEXT: 14,
+  FORM_NAME: 14,
+  INFO_TEXT: 15,
 };
 
 // Inline-only authored cells, appended after INFO_TEXT in this exact order (tab fields emit no cell).
@@ -47,10 +48,12 @@ const MESSAGE_KEYS = [
   'countryValidationUnavailableError',
 ] as const;
 const SUCCESS_KEYS = ['successEyebrow', 'successHeading', 'successMessage', 'successButtonLabel'] as const;
+const DEFAULT_FORM_NAME = 'General';
 const TRAILING_KEYS = [...MESSAGE_KEYS, ...SUCCESS_KEYS] as const;
 
 type MessageKey = (typeof MESSAGE_KEYS)[number];
 type SuccessKey = (typeof SUCCESS_KEYS)[number];
+type TrailingKey = MessageKey | SuccessKey;
 
 const MESSAGE_DEFAULTS: Record<MessageKey, string> = {
   salutationError: 'Please select a title.',
@@ -67,8 +70,9 @@ const MESSAGE_DEFAULTS: Record<MessageKey, string> = {
   countryValidationUnavailableError: 'Country validation is unavailable. Please try again later.',
 };
 
-// With all trailing cells present the row count is INFO_TEXT + 16 (blank infoText dropped) or one more (filled).
+// A blank optional infoText drops its row, so the row count tells whether it is present.
 const ROWS_WITHOUT_INFO_TEXT = ROW.INFO_TEXT + TRAILING_KEYS.length;
+const hasInfoTextRow = (rows: Element[]): boolean => rows.length !== ROWS_WITHOUT_INFO_TEXT;
 
 const DEFAULT_SUCCESS_EYEBROW = 'Newsletter';
 const DEFAULT_SUCCESS_HEADING = ['Thank you', 'for subscribing'];
@@ -112,12 +116,9 @@ function rowLink(rows: Element[], index: number): string {
   return (link?.getAttribute('href') || cell.textContent || '').trim();
 }
 
-/**
- * Reads the trailing cells from the end of the row list: a blank optional `infoText`
- * drops its cell, so fixed offsets from the start would shift. Legacy content has none.
- */
-function readTrailingFields(rows: Element[]): Partial<Record<MessageKey | SuccessKey, Element>> {
-  const fields: Partial<Record<MessageKey | SuccessKey, Element>> = {};
+/** Reads the trailing cells from the end of the row list, since a blank optional `infoText` drops its cell. */
+function readTrailingFields(rows: Element[]): Partial<Record<TrailingKey, Element>> {
+  const fields: Partial<Record<TrailingKey, Element>> = {};
   if (rows.length < ROWS_WITHOUT_INFO_TEXT) return fields;
   const trailing = rows.slice(-TRAILING_KEYS.length);
   TRAILING_KEYS.forEach((key, index) => {
@@ -126,6 +127,13 @@ function readTrailingFields(rows: Element[]): Partial<Record<MessageKey | Succes
     if (cell) fields[key] = cell;
   });
   return fields;
+}
+
+/** `formName` is a fixed row, just before the optional infoText. */
+function readFormName(rows: Element[]): string {
+  const row = rows[ROW.FORM_NAME];
+  const cell = row?.querySelector(':scope > div') ?? row;
+  return cell?.textContent?.trim() || DEFAULT_FORM_NAME;
 }
 
 function rowList(rows: Element[], index: number, fallback: string[] = []): string[] {
@@ -600,6 +608,7 @@ interface SubmitConfig {
   property: string;
   captcha: CaptchaController | null;
   captchaEnabled: boolean;
+  formName: string;
   inline?: InlineSubmitHandlers;
 }
 
@@ -616,6 +625,7 @@ async function submitForm(
     property: config.property,
     captchaEnabled: config.captchaEnabled,
     captchaToken: config.captcha?.getToken() ?? '',
+    formName: config.formName,
   });
   submitBtn.removeAttribute('aria-busy');
 
@@ -682,7 +692,8 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     triggerLabel: rowText(rows, ROW.TRIGGER_LABEL) || 'Subscribe',
     layout: rowText(rows, ROW.LAYOUT) === 'Inline' ? 'Inline' : 'Modal',
     enableHCaptcha: rowText(rows, ROW.ENABLE_HCAPTCHA).toLowerCase() === 'true',
-    infoText: rows.length === ROWS_WITHOUT_INFO_TEXT ? '' : rowText(rows, ROW.INFO_TEXT),
+    infoText: hasInfoTextRow(rows) ? rowText(rows, ROW.INFO_TEXT) : '',
+    formName: readFormName(rows),
     messages: Object.fromEntries(
       MESSAGE_KEYS.map((key) => [key, trailing[key]?.textContent?.trim() || MESSAGE_DEFAULTS[key]]),
     ) as Record<MessageKey, string>,
@@ -957,7 +968,7 @@ export default async function decorate(block: HTMLElement): Promise<void> {
       }
       submitForm(
         form,
-        { property, captcha, captchaEnabled: cfg.enableHCaptcha, inline: inlineHandlers },
+        { property, captcha, captchaEnabled: cfg.enableHCaptcha, formName: cfg.formName, inline: inlineHandlers },
         message,
         submitBtn,
       );
@@ -980,7 +991,12 @@ export default async function decorate(block: HTMLElement): Promise<void> {
       flagInvalidFields(form, message);
       return;
     }
-    submitForm(form, { property, captcha, captchaEnabled: cfg.enableHCaptcha }, message, submitBtn);
+    submitForm(
+      form,
+      { property, captcha, captchaEnabled: cfg.enableHCaptcha, formName: cfg.formName },
+      message,
+      submitBtn,
+    );
   });
 
   form.addEventListener('input', (event) => {
