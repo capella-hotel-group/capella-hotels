@@ -1,3 +1,4 @@
+import { moveInstrumentation } from '@/app/scripts.js';
 import { applyBlockIdentity } from '@/utils/block-identity.js';
 import { getBasePathBasedOnEnv, isUniversalEditor, resolveDAMUrl } from '@/utils/env.js';
 import { fetchTagChildren, normalizeTag } from '@/utils/tags.js';
@@ -274,6 +275,25 @@ function splitOnLineBreaks(container: Element): void {
   });
 }
 
+/**
+ * Moves the title field into an `<h2>`. A heading only accepts phrasing content, so each
+ * line becomes a `<span>`; the stylesheet shows them as blocks so the stagger still applies.
+ */
+function buildHeading(field: HTMLElement, takeInstrumentation: boolean): HTMLElement {
+  const heading = el('h2', 'room-listing-title');
+  if (takeInstrumentation) moveInstrumentation(field, heading);
+  [...field.childNodes].forEach((node) => {
+    if (node.nodeName === 'P' || node.nodeName === 'DIV') {
+      const line = document.createElement('span');
+      line.append(...node.childNodes);
+      heading.append(line);
+    } else if (node.nodeType !== Node.TEXT_NODE || node.textContent?.trim()) {
+      heading.append(node);
+    }
+  });
+  return heading;
+}
+
 function prepareTitleLines(title: HTMLElement): void {
   [...title.children].forEach((line, index) => {
     const inner = el('span', 'room-listing-title-line-inner');
@@ -303,11 +323,11 @@ function buildHeader(eyebrowRow?: HTMLElement, titleRow?: HTMLElement): HTMLElem
     header.append(eyebrowRow);
   }
   if (titleRow && textOf(titleRow)) {
-    const title = resolveField(titleRow);
-    title.classList.add('room-listing-title');
-    title.setAttribute('role', 'heading');
-    title.setAttribute('aria-level', '2');
-    splitOnLineBreaks(title);
+    const field = resolveField(titleRow);
+    splitOnLineBreaks(field);
+    const title = buildHeading(field, field !== titleRow);
+    if (field === titleRow) titleRow.replaceChildren(title);
+    else field.replaceWith(title);
     header.append(titleRow);
     if (!prefersReducedMotion() && !isUniversalEditor() && 'IntersectionObserver' in window) {
       prepareTitleLines(title);
