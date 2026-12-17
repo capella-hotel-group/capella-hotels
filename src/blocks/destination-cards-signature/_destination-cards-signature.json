@@ -25,7 +25,8 @@
             "resourceType": "core/franklin/components/block/v1/block/item",
             "template": {
               "name": "Destination Cards Item",
-              "model": "destination-cards-signature-item"
+              "model": "destination-cards-signature-item",
+              "filter": "destination-cards-signature-item"
             }
           }
         }
@@ -43,14 +44,6 @@
           "valueType": "string",
           "value": "",
           "placeholder": "e.g., capella-signature"
-        },
-        {
-          "component": "text",
-          "name": "testId",
-          "label": "Test ID",
-          "valueType": "string",
-          "value": "",
-          "placeholder": "e.g., destination-cards-signature"
         },
         {
           "component": "text",
@@ -219,7 +212,13 @@
   "filters": [
     {
       "id": "destination-cards-signature",
+      "...": "../../models/_rte-toolbar.json",
       "components": ["destination-cards-signature-item"]
+    },
+    {
+      "id": "destination-cards-signature-item",
+      "...": "../../models/_rte-toolbar.json",
+      "components": []
     }
   ]
 }

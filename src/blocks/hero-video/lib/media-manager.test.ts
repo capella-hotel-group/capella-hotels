@@ -1,4 +1,4 @@
-import { MediaManager } from './media-manager';
+import { MediaManager, PORTRAIT_QUERY } from './media-manager';
 import type { HeroVideoItem } from './types';
 
 function createItem(videoUrl: string): HeroVideoItem {
@@ -6,6 +6,8 @@ function createItem(videoUrl: string): HeroVideoItem {
     label: 'Ubud',
     videoUrl,
     posterUrl: '',
+    posterAlt: '',
+    videoAlt: '',
     link: '',
     openInNewTab: false,
     focalDesktop: 'center',
@@ -83,5 +85,34 @@ describe('hero-video MediaManager', () => {
 
     expect(outcome).toBe('blank');
     expect(media.isSwitching).toBe(false);
+  });
+
+  it('re-applies the portrait focal point to video and poster on portrait screens', () => {
+    const videoA = document.createElement('video');
+    const videoB = document.createElement('video');
+    const poster = document.createElement('div');
+    const media = new MediaManager(videoA, videoB, poster);
+    const item = { ...createItem('https://example.com/a.mp4'), focalDesktop: 'left top', focalMobile: 'right' };
+
+    const matchMedia = jest.fn().mockReturnValue({ matches: true });
+    window.matchMedia = matchMedia as unknown as typeof window.matchMedia;
+    media.applyFocalPosition(item);
+
+    expect(matchMedia).toHaveBeenCalledWith(PORTRAIT_QUERY);
+    expect(PORTRAIT_QUERY).toBe('(orientation: portrait)');
+    expect(videoA.style.objectPosition).toBe('right');
+    expect(videoB.style.objectPosition).toBe('right');
+    expect(poster.style.backgroundPosition).toBe('right');
+  });
+
+  it('uses the landscape focal point on landscape screens', () => {
+    const videoA = document.createElement('video');
+    const media = new MediaManager(videoA, document.createElement('video'), document.createElement('div'));
+    const item = { ...createItem('https://example.com/a.mp4'), focalDesktop: 'left top', focalMobile: 'right' };
+
+    window.matchMedia = jest.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
+    media.applyFocalPosition(item);
+
+    expect(videoA.style.objectPosition).toBe('left top');
   });
 });

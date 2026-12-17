@@ -53,14 +53,18 @@
     }
 }
 
-.text-with-cta .text-with-cta-title,
-.text-with-cta .text-with-cta-title p {
+.text-with-cta .text-with-cta-title {
     margin: 0;
     color: var(--color-text-main-heading);
     font-family: var(--type-font-family-heading);
     font-size: var(--typography-fontsize-heading-h4);
     font-weight: var(--type-font-weight-heading);
     line-height: var(--typography-line-height-heading-h4);
+}
+
+/* each authored paragraph becomes a span inside the heading and keeps its own line */
+.text-with-cta .text-with-cta-title > span {
+    display: block;
 }
 
 .text-with-cta .text-with-cta-description,
@@ -135,8 +139,9 @@
     line-height: var(--typography-line-height-body-md);
     text-transform: uppercase;
     text-decoration-line: underline;
-    text-decoration-thickness: 7%;
-    text-underline-position: from-font;
+    /* Figma raw: decoration 4%, offset 20.5% */
+    text-decoration-thickness: 4%;
+    text-underline-offset: 20.5%;
     cursor: pointer;
 }
 
@@ -427,6 +432,10 @@
     font-family: var(--type-font-family-body);
     font-size: var(--typography-fontsize-body-s);
     line-height: var(--typography-line-height-body-sm);
+}
+
+.text-with-cta .text-with-cta-status.is-error {
+    color: var(--color-text-main-error);
 }
 
 .text-with-cta .text-with-cta-status:empty {
