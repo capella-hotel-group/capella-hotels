@@ -2,8 +2,7 @@ import decorate from './choose-space';
 
 jest.mock('@/app/scripts.js', () => ({ moveInstrumentation: jest.fn() }), { virtual: true });
 
-const BLOCK_ROWS =
-  '<div><div>spaces</div></div><div><div>spaces-qa</div></div><div><div><p>Choose</p></div></div><div><div></div></div>';
+const BLOCK_ROWS = '<div><div>spaces</div></div><div><div><p>Choose</p></div></div><div><div></div></div>';
 
 function picture(src: string): string {
   return `<picture><img src="${src}" alt=""></picture>`;
