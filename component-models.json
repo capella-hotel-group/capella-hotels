@@ -3752,6 +3752,15 @@
       },
       {
         "component": "text",
+        "name": "formName",
+        "label": "Form Name",
+        "description": "Value sent as 'form' in the submission payload.",
+        "valueType": "string",
+        "required": true,
+        "value": "General"
+      },
+      {
+        "component": "text",
         "name": "infoText",
         "label": "Info Text",
         "description": "Optional information shown directly below the form title. Leave blank to omit it.",
@@ -4541,6 +4550,15 @@
         "description": "Maps the current page to the Newsletter API property code.",
         "valueType": "string",
         "required": true
+      },
+      {
+        "component": "text",
+        "name": "formName",
+        "label": "Form Name",
+        "description": "Value sent as 'form' in the submission payload.",
+        "valueType": "string",
+        "required": true,
+        "value": "General"
       },
       {
         "component": "text",
