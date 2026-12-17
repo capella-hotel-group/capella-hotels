@@ -933,9 +933,10 @@ function createCard(room: Room, compare: CompareApi): HTMLElement {
   input.dataset.testid = 'room-listing-compare-checkbox';
   input.setAttribute('aria-label', `Compare ${room.title}`);
   label.append(input, el('span', '', 'Compare'));
-  specs.append(label);
   compare.register(input, label, room.id);
-  body.append(specs, createActions(room, 'room-listing'));
+  const actions = createActions(room, 'room-listing');
+  actions.append(label);
+  body.append(specs, actions);
 
   card.append(body);
   return card;

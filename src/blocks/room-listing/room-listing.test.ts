@@ -179,6 +179,15 @@ describe('room-listing', () => {
     expect(block.querySelector('.room-listing-card-eyebrow')?.textContent).toBe('Rooms');
   });
 
+  it('places the compare toggle after the CTAs, outside the specs', async () => {
+    const block = await render([room(1, 'rooms')]);
+    const toggle = block.querySelector('.room-listing-compare-toggle')!;
+
+    expect(toggle.parentElement?.classList.contains('room-listing-actions')).toBe(true);
+    expect(toggle.previousElementSibling?.getAttribute('data-testid')).toBe('room-listing-discover');
+    expect(block.querySelector('.room-listing-specs .room-listing-compare-toggle')).toBeNull();
+  });
+
   it('drops unsafe urls from the payload', async () => {
     const block = await render([
       room(1, 'rooms', {
