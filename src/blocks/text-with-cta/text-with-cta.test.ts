@@ -324,6 +324,7 @@ describe('text-with-cta hCaptcha', () => {
         property: 'CHR',
         captchaEnabled: true,
         captchaToken: 'verified-token',
+        formName: 'General',
       }),
     );
     expect(api.reset).toHaveBeenCalledWith('captcha-widget');
@@ -456,6 +457,9 @@ const TRAILING_CELLS = [
 function toCurrentLayout(block: HTMLElement, dropInfoText = false): void {
   const row = block.querySelector<HTMLElement>('[data-aue-model]')!;
   row.children[9].remove();
+  const formName = document.createElement('div');
+  formName.textContent = 'General';
+  row.children[12]?.before(formName);
   if (dropInfoText) row.lastElementChild!.remove();
   row.removeAttribute('data-aue-model');
   TRAILING_CELLS.forEach((html) => {
