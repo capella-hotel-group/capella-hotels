@@ -1,5 +1,20 @@
 import decorate from './room-listing';
 
+jest.mock(
+  '@/app/scripts.js',
+  () => ({
+    moveInstrumentation: (source: HTMLElement, target: HTMLElement | null) => {
+      [...source.attributes]
+        .filter(({ name }) => name.startsWith('data-aue-'))
+        .forEach(({ name, value }) => {
+          target?.setAttribute(name, value);
+          source.removeAttribute(name);
+        });
+    },
+  }),
+  { virtual: true },
+);
+
 jest.mock('@/utils/env.js', () => ({
   getBasePathBasedOnEnv: () => 'https://publish.example',
   isUniversalEditor: () => true,
@@ -49,7 +64,12 @@ function room(index: number, category: 'rooms' | 'suites', extra: Record<string,
   };
 }
 
-function createBlock(itemsPerPage = '3', moreLabel = '', fragmentCell = FOLDER_CELL): HTMLElement {
+function createBlock(
+  itemsPerPage = '3',
+  moreLabel = '',
+  fragmentCell = FOLDER_CELL,
+  compareLabels: string[] = [],
+): HTMLElement {
   const block = document.createElement('div');
   block.className = 'room-listing';
   block.innerHTML = `
@@ -61,7 +81,8 @@ function createBlock(itemsPerPage = '3', moreLabel = '', fragmentCell = FOLDER_C
     <div><div>${ROOT}</div></div>
     <div><div>${fragmentCell}</div></div>
     <div><div>${itemsPerPage}</div></div>
-    <div><div>${moreLabel}</div></div>`;
+    <div><div>${moreLabel}</div></div>
+    ${compareLabels.map((label) => `<div><div>${label}</div></div>`).join('')}`;
   document.body.append(block);
   return block;
 }
@@ -71,12 +92,13 @@ async function render(
   itemsPerPage?: string,
   moreLabel?: string,
   fragmentCell?: string,
+  compareLabels?: string[],
 ): Promise<HTMLElement> {
   global.fetch = jest.fn(async () => ({
     ok: true,
     json: async () => ({ data: { listContentList: { items } } }),
   })) as unknown as typeof fetch;
-  const block = createBlock(itemsPerPage, moreLabel, fragmentCell);
+  const block = createBlock(itemsPerPage, moreLabel, fragmentCell, compareLabels);
   decorate(block);
   await new Promise((resolve) => setTimeout(resolve, 0));
   return block;
@@ -84,6 +106,40 @@ async function render(
 
 const visibleCards = (block: HTMLElement) =>
   [...block.querySelectorAll<HTMLElement>('.room-listing-card')].filter((card) => !card.hidden);
+
+const LABEL_ORDER = [
+  'compareLabel',
+  'allFilter',
+  'floorPlan',
+  'view360',
+  'gallery',
+  'loading',
+  'noRooms',
+  'unavailable',
+  'trayHeading',
+  'selectionCount',
+  'clearAll',
+  'compareButton',
+  'trayHint',
+  'maxTooltip',
+  'overlayEyebrow',
+  'overlayHeading',
+  'overlayClose',
+  'overlayCount',
+  'overlayEmptySlot',
+  'overlaySelect',
+  'overlayRemove',
+  'headerRoomType',
+  'headerSize',
+  'headerGuests',
+  'headerBed',
+  'headerView',
+  'headerLivingSpace',
+  'headerHighlights',
+];
+
+// authored label rows in model order; unnamed labels stay empty so defaults apply
+const labelRows = (values: Record<string, string>): string[] => LABEL_ORDER.map((name) => values[name] || '');
 
 describe('room-listing', () => {
   beforeAll(() => {
@@ -98,9 +154,13 @@ describe('room-listing', () => {
     document.body.replaceChildren();
   });
 
-  it('splits soft breaks in the title into separate lines', async () => {
+  it('renders the title as an h2 and splits soft breaks into one span per line', async () => {
     const block = await render([room(1, 'rooms')]);
-    const lines = block.querySelectorAll('.room-listing-title > p');
+    const title = block.querySelector('.room-listing-title')!;
+    expect(title.tagName).toBe('H2');
+    expect(title.hasAttribute('role')).toBe(false);
+    expect(title.querySelector('p')).toBeNull();
+    const lines = block.querySelectorAll('.room-listing-title > span');
     expect([...lines].map((line) => line.textContent)).toEqual(['Unhurried', 'Private living']);
   });
 
@@ -149,6 +209,153 @@ describe('room-listing', () => {
     expect(open.disabled).toBe(false);
     expect(block.querySelectorAll('.room-listing-tray-slot')).toHaveLength(3);
     expect(boxes.slice(3).every((box) => box.disabled)).toBe(true);
+  });
+
+  it('highlights compare rows only when values differ ignoring case, whitespace and punctuation', async () => {
+    const block = await render(
+      [
+        room(1, 'rooms', { specifications: { size: '1,200 m²', guests: '2 adults', view: 'Sea' } }),
+        room(2, 'rooms', { specifications: { size: '1200M²', guests: '2  Adults.', view: 'Garden' } }),
+      ],
+      '5',
+    );
+    block
+      .querySelectorAll<HTMLInputElement>('[data-testid="room-listing-compare-checkbox"]')
+      .forEach((box) => box.click());
+    const dialog = block.querySelector<HTMLDialogElement>('dialog')!;
+    dialog.showModal = jest.fn();
+    block.querySelector<HTMLButtonElement>('[data-testid="room-listing-compare-open"]')!.click();
+
+    const rows = [...block.querySelectorAll('.room-listing-compare-data')];
+    const isDifferent = (label: string) =>
+      rows.find((r) => r.firstElementChild?.textContent === label)!.classList.contains('is-different');
+    expect(isDifferent('Size')).toBe(false);
+    expect(isDifferent('Guests')).toBe(false);
+    expect(isDifferent('View')).toBe(true);
+  });
+
+  it('uses authored comparison labels and formats the selected count', async () => {
+    const block = await render(
+      [room(1, 'rooms')],
+      '3',
+      '',
+      FOLDER_CELL,
+      labelRows({
+        compareLabel: 'Add to compare',
+        trayHeading: 'Compare accommodations',
+        selectionCount: '{selected} / {max} rooms chosen',
+        clearAll: 'Remove all',
+        compareButton: 'Review selection',
+      }),
+    );
+    const checkbox = block.querySelector<HTMLInputElement>('[data-testid="room-listing-compare-checkbox"]')!;
+
+    expect(checkbox.closest('label')?.textContent).toBe('Add to compare');
+    checkbox.click();
+
+    expect(block.querySelector('.room-listing-tray-eyebrow')?.textContent).toBe('Compare accommodations');
+    expect(block.querySelector('.room-listing-tray-count')?.textContent).toBe('1 / 3 rooms chosen');
+    expect(block.querySelector('[data-testid="room-listing-clear-all"]')?.textContent).toBe('Remove all');
+    expect(block.querySelector('[data-testid="room-listing-compare-open"]')?.textContent).toBe('Review selection (1)');
+  });
+
+  it('uses authored overlay labels and row headers', async () => {
+    const block = await render(
+      [room(1, 'rooms'), room(2, 'rooms')],
+      '3',
+      '',
+      FOLDER_CELL,
+      labelRows({
+        overlayEyebrow: 'Overview',
+        overlayHeading: 'Compare accommodations',
+        overlayClose: 'Dismiss',
+        overlayCount: '{selected} chosen',
+        overlayEmptySlot: 'Pick another',
+        overlaySelect: 'Choose',
+        overlayRemove: 'Delete',
+        headerRoomType: 'Category',
+        headerBed: 'Beds',
+      }),
+    );
+    block
+      .querySelectorAll<HTMLInputElement>('[data-testid="room-listing-compare-checkbox"]')
+      .forEach((box) => box.click());
+    const dialog = block.querySelector<HTMLDialogElement>('dialog')!;
+    dialog.showModal = jest.fn();
+    block.querySelector<HTMLButtonElement>('[data-testid="room-listing-compare-open"]')!.click();
+
+    expect(block.querySelector('.room-listing-compare-eyebrow')?.textContent).toBe('Overview');
+    expect(block.querySelector('.room-listing-compare-title')?.textContent).toBe('Compare accommodations');
+    expect(block.querySelector('[data-testid="room-listing-compare-close"]')?.textContent).toBe('Dismiss');
+    expect(block.querySelector('.room-listing-compare-placeholder')?.textContent).toBe('Pick another');
+    expect(block.querySelector('.room-listing-compare-picker-label')?.textContent).toBe('Choose');
+    expect(block.querySelector('.room-listing-compare-remove-label')?.textContent).toBe('Delete');
+    const headers = [...block.querySelectorAll('.room-listing-compare-data > .room-listing-compare-label')];
+    expect(headers.map((header) => header.textContent)).toEqual([
+      'Category',
+      'Size',
+      'Guests',
+      'Beds',
+      'View',
+      'Living space',
+      'Highlights',
+    ]);
+  });
+
+  it('groups the room picker by room type, each heading once', async () => {
+    const block = await render([
+      room(1, 'rooms'),
+      room(2, 'suites'),
+      room(3, 'rooms'),
+      room(4, 'suites'),
+      room(5, 'rooms'),
+    ]);
+    block
+      .querySelectorAll<HTMLInputElement>('[data-testid="room-listing-compare-checkbox"]')
+      .forEach((box, index) => index < 2 && box.click());
+    const dialog = block.querySelector<HTMLDialogElement>('dialog')!;
+    dialog.showModal = jest.fn();
+    block.querySelector<HTMLButtonElement>('[data-testid="room-listing-compare-open"]')!.click();
+
+    const list = block.querySelector('.room-listing-compare-picker-list')!;
+    const sequence = [...list.children].map((item) =>
+      item.classList.contains('room-listing-compare-picker-group')
+        ? 'heading'
+        : (item as HTMLElement).dataset.roomId!.split('/').pop(),
+    );
+    expect(sequence).toEqual(['heading', 'room-3', 'room-5', 'heading', 'room-4']);
+  });
+
+  it('uses authored filter, hint and status labels', async () => {
+    const extras = labelRows({
+      allFilter: 'Everything',
+      trayHint: 'Pick one more',
+      floorPlan: 'Plan',
+      noRooms: 'Nothing here',
+    });
+    const block = await render([room(1, 'rooms')], '3', '', FOLDER_CELL, extras);
+    block.querySelector<HTMLInputElement>('[data-testid="room-listing-compare-checkbox"]')!.click();
+
+    expect(block.querySelector('[data-testid="room-listing-filter"]')?.textContent).toBe('Everything');
+    expect(block.querySelector('.room-listing-tray-hint')?.textContent).toBe('Pick one more');
+
+    const empty = await render([room(1, 'rooms')], '3', '', '', extras);
+    expect(empty.querySelector('.room-listing-status')?.textContent).toBe('Nothing here');
+  });
+
+  it('uses an authored tooltip once the maximum is selected', async () => {
+    const extras = labelRows({ maxTooltip: 'Max {max} only' });
+    const block = await render(
+      Array.from({ length: 4 }, (_, index) => room(index + 1, 'rooms')),
+      '4',
+      '',
+      FOLDER_CELL,
+      extras,
+    );
+    const boxes = [...block.querySelectorAll<HTMLInputElement>('[data-testid="room-listing-compare-checkbox"]')];
+    boxes.slice(0, 3).forEach((box) => box.click());
+
+    expect(boxes[3]!.closest('label')?.title).toBe('Max 3 only');
   });
 
   it('queries the PageListing persisted query for the authored folder', async () => {

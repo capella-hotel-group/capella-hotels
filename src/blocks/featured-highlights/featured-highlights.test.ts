@@ -114,6 +114,22 @@ describe('featured-highlights', () => {
     expect(block.querySelector('.featured-highlights-card-title')?.getAttribute('aria-level')).toBe('3');
   });
 
+  it('turns a paragraph title into an h2 with one block line per paragraph', () => {
+    const block = createBlock(4);
+    const field = block.children[3].firstElementChild as HTMLElement;
+    field.innerHTML = '<p>WHAT EVERY</p><p>STAY INCLUDES</p>';
+    decorate(block);
+
+    const heading = block.querySelector('.featured-highlights-title h2.featured-highlights-title-text');
+    expect(heading).not.toBeNull();
+    expect(heading?.querySelector('p')).toBeNull();
+    expect([...(heading?.children ?? [])].map((line) => [line.tagName, line.className, line.textContent])).toEqual([
+      ['SPAN', 'featured-highlights-title-line', 'WHAT EVERY'],
+      ['SPAN', 'featured-highlights-title-line', 'STAY INCLUDES'],
+    ]);
+    expect(block.querySelector('.featured-highlights-title [role="heading"]')).toBeNull();
+  });
+
   it.each([
     { viewport: 'mobile', desktop: false, tablet: false, cards: 4, dots: 4 },
     { viewport: 'tablet', desktop: false, tablet: true, cards: 4, dots: 4 },
@@ -277,6 +293,23 @@ describe('featured-highlights', () => {
       settle();
       expect(activeDot(block)).toBe(1);
       expect(translateX(block)).toBe(-300);
+    });
+
+    it('scales the slide duration with the distance, so a small settle does not crawl', () => {
+      const scale = (block: HTMLElement): number =>
+        Number(
+          block
+            .querySelector<HTMLElement>('.featured-highlights-track')!
+            .style.getPropertyValue('--featured-highlights-slide-scale'),
+        );
+
+      const block = mobileCarousel();
+      wheel(block, { deltaX: 120 });
+      expect(scale(block)).toBe(1);
+
+      wheel(block, { deltaX: 20 });
+      settle();
+      expect(scale(block)).toBeCloseTo(0.4);
     });
 
     it('leaves vertical scrolling to the page', () => {

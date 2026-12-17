@@ -229,25 +229,6 @@
             "value": "highlight"
           }
         ]
-      },
-      {
-        "component": "select",
-        "name": "mode",
-        "label": "Mode",
-        "options": [
-          {
-            "name": "All (always visible)",
-            "value": ""
-          },
-          {
-            "name": "Experiences",
-            "value": "experiences"
-          },
-          {
-            "name": "Destinations",
-            "value": "destinations"
-          }
-        ]
       }
     ]
   },
@@ -706,14 +687,6 @@
         "name": "id",
         "label": "Block ID",
         "description": "Sets the id attribute on the block, usable as an anchor target.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
         "valueType": "string",
         "value": ""
       },
@@ -1287,9 +1260,9 @@
       {
         "component": "boolean",
         "valueType": "boolean",
-        "name": "classes_loop",
-        "label": "Loop slides",
-        "description": "After the last card, next returns to the first card (and prev from the first goes to the last).",
+        "name": "classes_noloop",
+        "label": "Disable loop",
+        "description": "Cards loop by default (after the last card, next returns to the first). Turn on to stop at the first and last card instead.",
         "value": false
       },
       {
@@ -1297,24 +1270,28 @@
         "valueType": "string",
         "name": "classes_autoplay",
         "label": "Autoplay",
-        "description": "Automatically advances the cards. Pauses on hover, focus, swipe and when off-screen; a pause button is shown.",
-        "value": "",
+        "description": "Automatically advances the cards after the card has rested for the chosen delay (3 seconds by default). Pauses on hover, keyboard focus, swipe and when off-screen.",
+        "value": "autoplay-3s",
         "options": [
           {
-            "name": "Off",
-            "value": ""
+            "name": "3 seconds between slides",
+            "value": "autoplay-3s"
           },
           {
-            "name": "Every 4 seconds",
+            "name": "4 seconds between slides",
             "value": "autoplay-4s"
           },
           {
-            "name": "Every 6 seconds",
+            "name": "6 seconds between slides",
             "value": "autoplay-6s"
           },
           {
-            "name": "Every 8 seconds",
+            "name": "8 seconds between slides",
             "value": "autoplay-8s"
+          },
+          {
+            "name": "Off",
+            "value": "autoplay-off"
           }
         ]
       }
@@ -1358,14 +1335,6 @@
         "valueType": "string",
         "value": "",
         "placeholder": "e.g., capella-signature"
-      },
-      {
-        "component": "text",
-        "name": "testId",
-        "label": "Test ID",
-        "valueType": "string",
-        "value": "",
-        "placeholder": "e.g., destination-cards-signature"
       },
       {
         "component": "text",
@@ -1662,14 +1631,6 @@
       },
       {
         "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
         "name": "eyebrow",
         "label": "Eyebrow",
         "valueType": "string",
@@ -1919,15 +1880,6 @@
         "description": "Sets the id attribute on the block, usable as an anchor target.",
         "value": "",
         "placeholder": "e.g., experience-tiles"
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "valueType": "string",
-        "label": "Automation Key",
-        "description": "Adds a data-automation-key attribute so QA can target this instance. Leave empty to omit it.",
-        "value": "",
-        "placeholder": "e.g., homepage-experiences"
       }
     ]
   },
@@ -2629,6 +2581,22 @@
         "name": "content",
         "label": "Content",
         "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "seoHeading",
+        "label": "SEO Heading (H1)",
+        "description": "Rendered as the page H1 for search engines and screen readers; not visible on screen. Used only when the page has no other H1.",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "seoHeadingType",
+        "label": "SEO Heading Type",
+        "valueType": "string",
+        "value": "h1",
+        "hidden": true,
+        "readOnly": true
       }
     ]
   },
@@ -2904,6 +2872,24 @@
         "name": "showOverlay",
         "label": "Show Media Overlay",
         "value": true
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "activeMode",
+        "label": "Active Toggle Mode",
+        "description": "Which side of the Destinations / Experiences toggle is shown as active on this page.",
+        "required": true,
+        "options": [
+          {
+            "name": "Destinations",
+            "value": "destinations"
+          },
+          {
+            "name": "Experiences",
+            "value": "experiences"
+          }
+        ]
       }
     ]
   },
@@ -2931,6 +2917,12 @@
         "multi": false
       },
       {
+        "component": "text",
+        "valueType": "string",
+        "name": "posterAlt",
+        "label": "Poster Image Alt Text"
+      },
+      {
         "component": "aem-content",
         "valueType": "string",
         "name": "link",
@@ -2944,18 +2936,119 @@
         "value": false
       },
       {
-        "component": "text",
+        "component": "select",
         "valueType": "string",
         "name": "focalDesktop",
-        "label": "Focal Point (Desktop)",
-        "value": "center"
+        "label": "Focal Point (Landscape screens)",
+        "description": "Part of the video and poster kept in view on desktop, laptop and landscape tablets/phones, where wide windows mostly crop the top and bottom.",
+        "value": "center",
+        "options": [
+          {
+            "name": "Center",
+            "value": "center"
+          },
+          {
+            "name": "Left",
+            "value": "left"
+          },
+          {
+            "name": "Center Left",
+            "value": "25% center"
+          },
+          {
+            "name": "Center Right",
+            "value": "75% center"
+          },
+          {
+            "name": "Right",
+            "value": "right"
+          },
+          {
+            "name": "Top",
+            "value": "top"
+          },
+          {
+            "name": "Bottom",
+            "value": "bottom"
+          },
+          {
+            "name": "Top Left",
+            "value": "left top"
+          },
+          {
+            "name": "Top Right",
+            "value": "right top"
+          },
+          {
+            "name": "Bottom Left",
+            "value": "left bottom"
+          },
+          {
+            "name": "Bottom Right",
+            "value": "right bottom"
+          }
+        ]
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "focalMobile",
+        "label": "Focal Point (Portrait screens)",
+        "description": "Part of the video and poster kept in view on phones and tablets held upright, where only a narrow vertical slice of the video is visible.",
+        "value": "center",
+        "options": [
+          {
+            "name": "Center",
+            "value": "center"
+          },
+          {
+            "name": "Left",
+            "value": "left"
+          },
+          {
+            "name": "Center Left",
+            "value": "25% center"
+          },
+          {
+            "name": "Center Right",
+            "value": "75% center"
+          },
+          {
+            "name": "Right",
+            "value": "right"
+          },
+          {
+            "name": "Top",
+            "value": "top"
+          },
+          {
+            "name": "Bottom",
+            "value": "bottom"
+          },
+          {
+            "name": "Top Left",
+            "value": "left top"
+          },
+          {
+            "name": "Top Right",
+            "value": "right top"
+          },
+          {
+            "name": "Bottom Left",
+            "value": "left bottom"
+          },
+          {
+            "name": "Bottom Right",
+            "value": "right bottom"
+          }
+        ]
       },
       {
         "component": "text",
         "valueType": "string",
-        "name": "focalMobile",
-        "label": "Focal Point (Mobile)",
-        "value": "center"
+        "name": "videoAlt",
+        "label": "Video Alt Text",
+        "description": "Describes the video for screen readers. Falls back to the poster alt text when empty."
       }
     ]
   },
@@ -2986,6 +3079,134 @@
     ]
   },
   {
+    "id": "highlight-slider",
+    "fields": [
+      {
+        "component": "text",
+        "name": "id",
+        "valueType": "string",
+        "label": "Block ID",
+        "description": "Sets the id attribute on the block, usable as an anchor target.",
+        "value": "",
+        "placeholder": "e.g., highlights"
+      },
+      {
+        "component": "text",
+        "name": "dataTestId",
+        "valueType": "string",
+        "label": "Data Test ID",
+        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
+        "value": "",
+        "placeholder": "highlight-slider"
+      },
+      {
+        "component": "text",
+        "name": "eyebrow",
+        "valueType": "string",
+        "label": "Eyebrow Heading",
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "title",
+        "valueType": "string",
+        "label": "Main Heading",
+        "description": "Use a line break to control where the heading wraps.",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "highlights",
+        "valueType": "string",
+        "label": "Body Text",
+        "description": "Key accommodation features; use a bulleted list or plain paragraphs.",
+        "value": ""
+      },
+      {
+        "component": "aem-content",
+        "name": "primaryLink",
+        "valueType": "string",
+        "label": "Primary Utility Link URL",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "primaryLinkText",
+        "valueType": "string",
+        "label": "Primary Utility Link Label",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "boolean",
+        "name": "primaryLinkOpenInNewTab",
+        "valueType": "boolean",
+        "label": "Primary Link Open in new tab",
+        "value": false
+      },
+      {
+        "component": "aem-content",
+        "name": "secondaryLink",
+        "valueType": "string",
+        "label": "Secondary Utility Link URL",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "secondaryLinkText",
+        "valueType": "string",
+        "label": "Secondary Utility Link Label",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "boolean",
+        "name": "secondaryLinkOpenInNewTab",
+        "valueType": "boolean",
+        "label": "Secondary Link Open in new tab",
+        "value": false
+      }
+    ]
+  },
+  {
+    "id": "highlight-slider-item",
+    "fields": [
+      {
+        "component": "reference",
+        "name": "image",
+        "valueType": "string",
+        "label": "Card Image",
+        "description": "Recommended size: 900 x 1100 px (9:11); keep the key subject clear of the top-left text area.",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "imageAlt",
+        "valueType": "string",
+        "label": "Image Alt Text",
+        "description": "Describes the image for screen readers.",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "cardTitle",
+        "valueType": "string",
+        "label": "Card Heading",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "cardDescription",
+        "valueType": "string",
+        "label": "Card Description",
+        "value": ""
+      }
+    ]
+  },
+  {
     "id": "hotel-architect",
     "fields": [
       {
@@ -2993,14 +3214,6 @@
         "name": "id",
         "label": "Component Anchor ID",
         "description": "Sets the id attribute on the block, usable as an anchor target.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
         "valueType": "string",
         "value": ""
       }
@@ -3206,6 +3419,189 @@
         "label": "Open in new tab",
         "valueType": "boolean",
         "value": false
+      }
+    ]
+  },
+  {
+    "id": "image-gallery",
+    "fields": [
+      {
+        "component": "text",
+        "name": "id",
+        "valueType": "string",
+        "label": "Block ID",
+        "value": "",
+        "placeholder": "e.g., gallery-main"
+      },
+      {
+        "component": "text",
+        "name": "dataTestId",
+        "valueType": "string",
+        "label": "Data Test ID",
+        "value": "",
+        "placeholder": "image-gallery"
+      },
+      {
+        "component": "text",
+        "name": "eyebrow",
+        "valueType": "string",
+        "label": "Eyebrow Heading",
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "title",
+        "valueType": "string",
+        "label": "Main Heading",
+        "required": true,
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "gallery-item",
+    "fields": [
+      {
+        "component": "select",
+        "name": "media",
+        "valueType": "string",
+        "label": "Media Type",
+        "value": "image",
+        "required": true,
+        "options": [
+          {
+            "name": "Image",
+            "value": "image"
+          },
+          {
+            "name": "Video",
+            "value": "video"
+          }
+        ]
+      },
+      {
+        "component": "reference",
+        "name": "image",
+        "valueType": "string",
+        "label": "Gallery Image / Video",
+        "description": "Image, or an MP4 video when Media Type is Video.",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "imageAlt",
+        "valueType": "string",
+        "label": "Image / Video Alt Text",
+        "description": "Accessibility description for the gallery image or video.",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "caption",
+        "valueType": "string",
+        "label": "Image Caption",
+        "description": "Text displayed below the active center card and inside the enlarged overlay.",
+        "required": true,
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "image-stepper",
+    "fields": [
+      {
+        "component": "text",
+        "name": "id",
+        "valueType": "string",
+        "label": "Block ID",
+        "description": "Sets the id attribute on the block, usable as an anchor target.",
+        "value": "",
+        "placeholder": "e.g., image-stepper"
+      },
+      {
+        "component": "text",
+        "name": "dataTestId",
+        "valueType": "string",
+        "label": "Data Test ID",
+        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
+        "value": "",
+        "placeholder": "image-stepper"
+      },
+      {
+        "component": "text",
+        "name": "eyebrow",
+        "valueType": "string",
+        "label": "Eyebrow",
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "heading",
+        "valueType": "string",
+        "label": "Heading",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "introDescription",
+        "valueType": "string",
+        "label": "Intro Description",
+        "description": "Note: add exactly 3 Image Stepper Items to this block. Any additional items are not displayed.",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "ctaLabel",
+        "valueType": "string",
+        "label": "CTA Label",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "aem-content",
+        "name": "ctaUrl",
+        "valueType": "string",
+        "label": "CTA URL",
+        "description": "Internal pages and external URLs are both supported.",
+        "required": true
+      },
+      {
+        "component": "boolean",
+        "name": "ctaOpenInNewTab",
+        "valueType": "boolean",
+        "label": "Open in New Tab",
+        "value": false
+      }
+    ]
+  },
+  {
+    "id": "image-stepper-item",
+    "fields": [
+      {
+        "component": "text",
+        "name": "stepHeading",
+        "valueType": "string",
+        "label": "Step Heading",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "reference",
+        "name": "stepVideo",
+        "valueType": "string",
+        "label": "Step Video",
+        "required": true
+      },
+      {
+        "component": "richtext",
+        "name": "stepDescription",
+        "valueType": "string",
+        "label": "Step Description",
+        "required": true,
+        "value": ""
       }
     ]
   },
@@ -3819,15 +4215,6 @@
       },
       {
         "component": "text",
-        "name": "dataTestId",
-        "valueType": "string",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
-        "value": "",
-        "placeholder": "offers-carousel"
-      },
-      {
-        "component": "text",
         "name": "eyebrow",
         "label": "Primary Eyebrow Text",
         "valueType": "string",
@@ -4072,6 +4459,11 @@
     "id": "room-listing",
     "fields": [
       {
+        "component": "tab",
+        "name": "listDetailsTab",
+        "label": "List Details"
+      },
+      {
         "component": "text",
         "name": "id",
         "valueType": "string",
@@ -4116,8 +4508,7 @@
         "label": "Room Type Root Tag",
         "description": "Direct child tags define the room type selection bar.",
         "valueType": "string",
-        "multi": false,
-        "value": "/content/cq:tags/capella-hotels/accomodation"
+        "multi": false
       },
       {
         "component": "aem-content",
@@ -4145,6 +4536,240 @@
         "description": "Defaults to \"Show more\" when empty.",
         "valueType": "string",
         "value": ""
+      },
+      {
+        "component": "text",
+        "name": "compareLabel",
+        "label": "Compare Checkbox Label",
+        "description": "Text displayed beside each room's compare checkbox. Defaults to \"Compare\" when empty.",
+        "valueType": "string",
+        "value": "Compare"
+      },
+      {
+        "component": "text",
+        "name": "allFilterLabel",
+        "label": "All Filter Label",
+        "description": "First option in the category filter bar. Defaults to \"All\" when empty.",
+        "valueType": "string",
+        "value": "All"
+      },
+      {
+        "component": "text",
+        "name": "floorPlanLabel",
+        "label": "Floor Plan Link Label",
+        "description": "Label of the floor plan icon link on the card image. Defaults to \"Floor plan\" when empty.",
+        "valueType": "string",
+        "value": "Floor plan"
+      },
+      {
+        "component": "text",
+        "name": "view360Label",
+        "label": "360 View Link Label",
+        "description": "Label of the 360 icon link on the card image. Defaults to \"360 view\" when empty.",
+        "valueType": "string",
+        "value": "360 view"
+      },
+      {
+        "component": "text",
+        "name": "galleryLabel",
+        "label": "Gallery Link Label",
+        "description": "Label of the gallery icon link on the card image. Defaults to \"Gallery\" when empty.",
+        "valueType": "string",
+        "value": "Gallery"
+      },
+      {
+        "component": "text",
+        "name": "loadingMessage",
+        "label": "Loading Message",
+        "description": "Shown while rooms load. Defaults to \"Loading rooms…\" when empty.",
+        "valueType": "string",
+        "value": "Loading rooms…"
+      },
+      {
+        "component": "text",
+        "name": "noRoomsMessage",
+        "label": "No Rooms Message",
+        "description": "Shown when no rooms are available, including when a category filter matches nothing. Defaults to \"No rooms are available.\" when empty.",
+        "valueType": "string",
+        "value": "No rooms are available."
+      },
+      {
+        "component": "text",
+        "name": "unavailableMessage",
+        "label": "Rooms Unavailable Message",
+        "description": "Shown when the rooms request fails. Defaults to \"Rooms are not available right now.\" when empty.",
+        "valueType": "string",
+        "value": "Rooms are not available right now."
+      },
+      {
+        "component": "tab",
+        "name": "comparisonTrayTab",
+        "label": "Comparison Tray"
+      },
+      {
+        "component": "text",
+        "name": "comparisonTrayHeading",
+        "label": "Comparison Tray Heading",
+        "description": "Heading displayed in the comparison tray. Defaults to \"Compare rooms\" when empty.",
+        "valueType": "string",
+        "value": "Compare rooms"
+      },
+      {
+        "component": "text",
+        "name": "selectionCountText",
+        "label": "Selection Count Text",
+        "description": "Use {selected} for the current number of rooms and {max} for the maximum. Defaults to \"{selected} of {max} selected\" when empty.",
+        "valueType": "string",
+        "value": "{selected} of {max} selected"
+      },
+      {
+        "component": "text",
+        "name": "clearAllLabel",
+        "label": "Clear All Label",
+        "description": "Text displayed on the tray's Clear All button. Defaults to \"Clear all\" when empty.",
+        "valueType": "string",
+        "value": "Clear all"
+      },
+      {
+        "component": "text",
+        "name": "compareButtonLabel",
+        "label": "Compare Button Label",
+        "description": "Text displayed on the tray's Compare button; the selected count is appended. Defaults to \"Compare\" when empty.",
+        "valueType": "string",
+        "value": "Compare"
+      },
+      {
+        "component": "text",
+        "name": "trayHint",
+        "label": "Comparison Tray Hint",
+        "description": "Shown in the tray when only one room is selected. Defaults to \"Select one more room to compare.\" when empty.",
+        "valueType": "string",
+        "value": "Select one more room to compare."
+      },
+      {
+        "component": "text",
+        "name": "maxSelectedTooltip",
+        "label": "Maximum Selected Tooltip",
+        "description": "Tooltip on disabled compare checkboxes once the maximum is selected. Use {max} for the limit. Defaults to \"You can compare up to {max} rooms\" when empty.",
+        "valueType": "string",
+        "value": "You can compare up to {max} rooms"
+      },
+      {
+        "component": "tab",
+        "name": "comparisonOverlayTab",
+        "label": "Comparison Overlay"
+      },
+      {
+        "component": "text",
+        "name": "overlayEyebrow",
+        "label": "Overlay Eyebrow",
+        "description": "Eyebrow above the overlay heading. Defaults to the block eyebrow when empty.",
+        "valueType": "string",
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "overlayHeading",
+        "label": "Overlay Heading",
+        "description": "Defaults to \"Compare rooms\" when empty.",
+        "valueType": "string",
+        "value": "Compare rooms"
+      },
+      {
+        "component": "text",
+        "name": "overlayCloseLabel",
+        "label": "Close Button Label",
+        "description": "Defaults to \"Close\" when empty.",
+        "valueType": "string",
+        "value": "Close"
+      },
+      {
+        "component": "text",
+        "name": "overlaySelectionCountText",
+        "label": "Overlay Selection Count Text",
+        "description": "Use {selected} for the current number of rooms and {max} for the maximum. Defaults to \"{selected} of {max} selected\" when empty.",
+        "valueType": "string",
+        "value": "{selected} of {max} selected"
+      },
+      {
+        "component": "text",
+        "name": "overlayEmptySlotLabel",
+        "label": "Empty Slot Label",
+        "description": "Defaults to \"Add a room to compare\" when empty.",
+        "valueType": "string",
+        "value": "Add a room to compare"
+      },
+      {
+        "component": "text",
+        "name": "overlaySelectLabel",
+        "label": "Room Selector Label",
+        "description": "Defaults to \"Select a room\" when empty.",
+        "valueType": "string",
+        "value": "Select a room"
+      },
+      {
+        "component": "text",
+        "name": "overlayRemoveLabel",
+        "label": "Remove Button Label",
+        "description": "Defaults to \"Remove\" when empty.",
+        "valueType": "string",
+        "value": "Remove"
+      },
+      {
+        "component": "text",
+        "name": "rowHeaderRoomType",
+        "label": "Row Header: Room Type",
+        "description": "Defaults to \"Room type\" when empty.",
+        "valueType": "string",
+        "value": "Room type"
+      },
+      {
+        "component": "text",
+        "name": "rowHeaderSize",
+        "label": "Row Header: Size",
+        "description": "Defaults to \"Size\" when empty.",
+        "valueType": "string",
+        "value": "Size"
+      },
+      {
+        "component": "text",
+        "name": "rowHeaderGuests",
+        "label": "Row Header: Guests",
+        "description": "Defaults to \"Guests\" when empty.",
+        "valueType": "string",
+        "value": "Guests"
+      },
+      {
+        "component": "text",
+        "name": "rowHeaderBed",
+        "label": "Row Header: Bed",
+        "description": "Defaults to \"Bed\" when empty.",
+        "valueType": "string",
+        "value": "Bed"
+      },
+      {
+        "component": "text",
+        "name": "rowHeaderView",
+        "label": "Row Header: View",
+        "description": "Defaults to \"View\" when empty.",
+        "valueType": "string",
+        "value": "View"
+      },
+      {
+        "component": "text",
+        "name": "rowHeaderLivingSpace",
+        "label": "Row Header: Living Space",
+        "description": "Defaults to \"Living space\" when empty.",
+        "valueType": "string",
+        "value": "Living space"
+      },
+      {
+        "component": "text",
+        "name": "rowHeaderHighlights",
+        "label": "Row Header: Highlights",
+        "description": "Defaults to \"Highlights\" when empty.",
+        "valueType": "string",
+        "value": "Highlights"
       }
     ]
   },
@@ -4315,14 +4940,6 @@
         "name": "id",
         "label": "Block ID",
         "description": "Sets the id attribute on the block, usable as an anchor target.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
         "valueType": "string",
         "value": ""
       },
@@ -4622,6 +5239,14 @@
         "component": "boolean",
         "name": "cta_openInNewTab",
         "label": "CTA Open in new tab",
+        "valueType": "boolean",
+        "value": false
+      },
+      {
+        "component": "boolean",
+        "name": "classes_noimagelink",
+        "label": "Disable image link",
+        "description": "When on, the image is not linked to the CTA link. The text CTA is unaffected.",
         "valueType": "boolean",
         "value": false
       },

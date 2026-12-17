@@ -145,6 +145,11 @@
     color: inherit;
 }
 
+/* each title line is a span inside the heading, so it is given its own line */
+.room-listing .room-listing-title > * {
+    display: block;
+}
+
 /* same stagger as offers-carousel (tablet and up): soft breaks are split into lines,
    every even line is indented */
 .room-listing .room-listing-title > :nth-child(even) {
@@ -208,6 +213,8 @@
 .room-listing .room-listing-filter {
     flex: 0 0 auto;
     color: var(--color-text-action-inactive);
+    font-size: var(--typography-fontsize-body-m);
+    line-height: var(--typography-fontsize-body-m);
     /* Figma keeps "All" in title case; tag titles arrive uppercase from AEM */
     text-transform: none;
     white-space: nowrap;
@@ -425,12 +432,12 @@
 
 .room-listing .room-listing-card-body {
     display: grid;
-    gap: var(--dimension-spacing-title-to-content);
+    gap: var(--dimension-spacing-general-xl);
 }
 
 .room-listing .room-listing-card-intro {
     display: grid;
-    gap: var(--dimension-spacing-eyebrow-to-title);
+    gap: var(--dimension-spacing-general-xl);
 }
 
 .room-listing .room-listing-card-intro > p {
@@ -479,7 +486,9 @@
     height: 24px;
     /* Figma raw: selection-field gap */
     gap: 12px;
-    color: var(--color-text-main-body);
+    color: var(--color-text-main-information);
+    font-size: var(--typography-fontsize-body-m);
+    line-height: var(--typography-fontsize-body-m);
     text-transform: uppercase;
     cursor: pointer;
     transition: opacity 0.3s var(--room-listing-ease);
@@ -535,10 +544,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--dimension-spacing-general-xl) var(--dimension-spacing-general-3xl);
-    margin-top: calc(
-        var(--dimension-spacing-general-xl) + var(--dimension-spacing-general-s) -
-            var(--dimension-spacing-title-to-content)
-    );
+    margin-top: var(--dimension-spacing-general-s);
 }
 
 /* Figma raw: button height 40 (padding-block is bound but never shows at that height);
@@ -952,8 +958,11 @@ html.room-listing-locked {
     justify-content: space-between;
     gap: var(--dimension-spacing-general-xl);
     margin-bottom: -20px;
+    /* span the gutters so the table's focus-outline bleed can't peek past the stuck header */
+    margin-inline: calc(-1 * var(--room-listing-gutter));
     padding-top: var(--compare-pad-top);
     padding-bottom: 20px;
+    padding-inline: var(--room-listing-gutter);
     background: var(--color-surface-page);
 }
 
@@ -1229,9 +1238,9 @@ html.room-listing-locked {
     line-height: var(--typography-line-height-body-sm);
 }
 
-/* Figma raw: data rows pad 18 around cap-trimmed text, with a top rule */
+/* data rows pad 20 around cap-trimmed text, with a top rule */
 .room-listing .room-listing-compare-data > .room-listing-compare-cell {
-    padding-block: 18px;
+    padding-block: var(--dimension-spacing-general-l);
     border-top: var(--stroke-weight-s) solid var(--color-stroke-main-secondary);
     text-box-trim: trim-both;
     text-box-edge: cap alphabetic;
@@ -1242,6 +1251,8 @@ html.room-listing-locked {
     /* Figma raw */
     padding-inline-start: 16px;
     color: var(--color-text-main-information);
+    font-size: 14px;
+    line-height: 16px;
 }
 
 .room-listing .room-listing-compare-data.is-different > .room-listing-compare-cell {
@@ -1333,6 +1344,13 @@ html.room-listing-locked {
         column-gap: var(--dimension-layout-module-gutter-l);
     }
 
+    /* eyebrow, title, description and specs sit 24px apart; the actions sit 48px below the specs.
+       Desktop keeps button and link side by side, with compare at the row end. */
+    .room-listing .room-listing-actions {
+        justify-content: flex-start;
+        margin-top: var(--dimension-spacing-general-xl);
+    }
+
     /* desktop: the specs share one row and wrap when the card is narrow */
     .room-listing .room-listing-spec-row {
         gap: var(--dimension-spacing-general-m) var(--dimension-spacing-general-3xl);
@@ -1340,11 +1358,6 @@ html.room-listing-locked {
 
     .room-listing .room-listing-spec {
         white-space: nowrap;
-    }
-
-    /* desktop: button and link side by side, compare at the row end */
-    .room-listing .room-listing-actions {
-        justify-content: flex-start;
     }
 
     .room-listing .room-listing-compare-toggle {

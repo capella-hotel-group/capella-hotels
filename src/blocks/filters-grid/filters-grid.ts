@@ -600,7 +600,7 @@ function createImage(reference: Reference | null | undefined, alt: string): HTML
 
 function createCard(
   card: FilterGridCard,
-  openModal: (card: FilterGridCard, selectedFilterLabel: string) => void,
+  openModal: (card: FilterGridCard, selectedFilterLabel: string, trigger: HTMLElement) => void,
   selectedFilterLabel: string,
 ): HTMLElement {
   const isPopup = normalizeChoice(card.cardClickActionBehavior) === 'popup' && card.modalDetails;
@@ -631,7 +631,7 @@ function createCard(
     };
     action.addEventListener('pointerenter', warmImages, { once: true });
     action.addEventListener('focus', warmImages, { once: true });
-    action.addEventListener('click', () => openModal(card, selectedFilterLabel));
+    action.addEventListener('click', () => openModal(card, selectedFilterLabel, action));
   } else {
     action.href = href || '#';
     if (!href) action.setAttribute('aria-disabled', 'true');
@@ -764,10 +764,11 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
     testIdPrefix: 'filters-grid',
     showModalEyebrow: config.showModalEyebrow,
     showModalCategoryTag: config.showModalCategoryTag,
+    anchor: list,
   });
-  const openModal = (card: FilterGridCard, selectedFilterLabel: string) => {
+  const openModal = (card: FilterGridCard, selectedFilterLabel: string, trigger: HTMLElement) => {
     void modal
-      .open(card, selectedFilterLabel, labelFromTag(card.cardLocationTag?.[0]), config.showModalCategoryTag)
+      .open(card, selectedFilterLabel, labelFromTag(card.cardLocationTag?.[0]), config.showModalCategoryTag, trigger)
       .catch((error: unknown) => console.error('Filters Grid: popup could not be opened.', error));
   };
   const itemFilterButtons = new Map<HTMLButtonElement, { modeKey: string; tag: string }>();
