@@ -10,10 +10,12 @@
     display: none;
 }
 
-/* The 1920 artboard only bumps body-md line-height, which the bar keeps at its 1440 value. */
+/* The bar keeps its 1440 values on the 1920 artboard; tokens.css would bump these there. */
 @media (width >= 1920px) {
     .booking-search {
         --typography-line-height-body-md: 18px;
+        --dimension-layout-module-padding-block: 64px;
+        --dimension-layout-carousel-item-gap-xl: 40px;
     }
 }
 
@@ -74,28 +76,36 @@
         gap: var(--dimension-layout-carousel-item-gap-l);
     }
 
+    /* Figma's divider takes no layout space, so each selector sits exactly one gap from the line. */
+    .booking-search .booking-search-form-no-location .booking-search-divider {
+        margin-inline-end: calc(-1 * var(--stroke-weight-s));
+    }
+
     /* Figma starts the guests flyout at the divider, not at the selector. */
     .booking-search .booking-search-form-no-location .booking-search-panel-guests {
         inset-inline: -31.5px auto;
     }
 }
 
+/* Figma 9816:51955: a 900px form inset by 64px. CHECK RATES sits 80px after the selectors' flexible box, not after
+   the last selector, so it keeps its place whatever the labels say. */
 @media (width >= 1200px) {
     .booking-search .booking-search-form.booking-search-form-no-location {
         flex-direction: row;
         gap: var(--dimension-spacing-general-5xl);
-        max-width: 960px;
+        width: 900px;
+        padding-inline: var(--dimension-layout-module-padding-block);
     }
 
     .booking-search .booking-search-form-no-location .booking-search-fields {
         flex: 1 1 0;
         justify-content: flex-start;
-        gap: var(--dimension-spacing-general-3xl);
+        gap: var(--dimension-layout-carousel-item-gap-xl);
         min-width: 0;
     }
 
     .booking-search .booking-search-form-no-location .booking-search-panel-guests {
-        inset-inline-start: calc(-1 * var(--dimension-spacing-general-3xl));
+        inset-inline-start: calc(-1 * var(--dimension-layout-carousel-item-gap-xl));
     }
 }
 
@@ -180,10 +190,24 @@
     cursor: pointer;
 }
 
-/* Figma's tablet selected state shows the year and lets the label run up to 4px from the chevron. */
+/* Figma's tablet selectors are the compact kind (10927:113872); the destination bar keeps a full-size dates selector. */
 @media (768px <= width < 1200px) {
-    .booking-search .booking-search-trigger {
-        gap: var(--dimension-spacing-general-2xs);
+    .booking-search .booking-search-form:not(.booking-search-form-no-location) .booking-search-trigger,
+    .booking-search .booking-search-form-no-location .booking-search-field-guests .booking-search-trigger {
+        justify-content: center;
+        gap: var(--dimension-layout-carousel-item-gap-m);
+        padding-inline: var(--dimension-spacing-general-m);
+    }
+
+    /* On the field, not the trigger, so a long date truncates instead of pushing the bar past its edge. */
+    .booking-search .booking-search-form:not(.booking-search-form-no-location) .booking-search-field,
+    .booking-search .booking-search-form-no-location .booking-search-field-guests {
+        min-width: 201px;
+    }
+
+    /* Figma's tablet row is 738px (834 less 48px padding); keep it as the viewport widens, like the 960px desktop bar. */
+    .booking-search .booking-search-form:not(.booking-search-form-no-location) .booking-search-fields {
+        max-width: 738px;
     }
 }
 
@@ -223,7 +247,7 @@
         text-box: trim-both cap alphabetic;
         transform: none;
 
-        /* The trimmed box would clip descenders such as the slash in ARRIVAL/DEPART. */
+        /* The trimmed box would clip descenders such as the slash in ARRIVAL/DEPARTURE. */
         padding-block: 0.2em;
         margin-block: -0.2em;
     }
