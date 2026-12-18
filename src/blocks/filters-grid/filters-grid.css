@@ -12,6 +12,9 @@ main .filters-grid {
     --filters-grid-ease-settle: cubic-bezier(0.16, 0.84, 0.3, 1);
     --filters-grid-ease-leave: cubic-bezier(0.55, 0, 0.7, 0.35);
 
+    /* Title to tabs/cards, as placed in each Figma breakpoint (mobile matches the token). */
+    --filters-grid-heading-gap: var(--dimension-spacing-heading-to-content);
+
     position: relative;
     overflow: hidden;
     background-color: var(--filters-grid-background);
@@ -117,7 +120,8 @@ main .filters-grid .filters-grid-shell {
     max-width: 1440px;
     min-height: 100vh;
     margin: 0 auto;
-    padding: 160px 24px 40px;
+    /* Standard module container: Figma's 96/112/120 top and 24/48/80/120 side margins. */
+    padding: var(--dimension-layout-module-padding-top) var(--dimension-layout-module-padding-inline-s) 40px;
 }
 
 /* The editor frame is sized to its content, so a viewport-based min-height grows the frame
@@ -152,7 +156,7 @@ main .filters-grid .filters-grid-card-location {
 }
 
 main .filters-grid .filters-grid-title {
-    margin-block: var(--dimension-spacing-eyebrow-to-title) var(--dimension-spacing-heading-to-content);
+    margin-block: var(--dimension-spacing-eyebrow-to-title) var(--filters-grid-heading-gap);
     font-family: var(--type-font-family-heading);
     font-size: var(--typography-fontsize-heading-h1);
     font-weight: var(--type-font-weight-heading);
@@ -219,6 +223,9 @@ main .filters-grid .filters-grid-tabs {
     min-height: 40px;
     width: max-content;
     max-width: 100%;
+    /* Mobile keeps 40px tap targets; the negative margins still place the labels 32px under
+       the title and 50px above the filter row, as in Figma. */
+    margin-block: -12px -14px;
     gap: 0;
     isolation: isolate;
 }
@@ -567,17 +574,29 @@ main .filters-grid .filters-grid-empty.is-leaving {
     transition: opacity 500ms var(--filters-grid-ease-soft);
 }
 
+/* Figma Button/text-standard (Text link, Label): Calibre Light 16/18px, a 7% underline at a
+   20.5% offset, in a 40px-tall frame. */
 main .filters-grid .filters-grid-reveal {
-    padding: 8px 0;
+    display: inline-flex;
+    align-items: center;
+    height: var(--component-button-height);
+    padding: 0;
     color: var(--filters-grid-heading);
     font-family: var(--type-font-family-cta);
     font-size: var(--typography-fontsize-body-text-link);
-    line-height: var(--typography-line-height-body-md);
-    text-decoration: underline;
+    font-weight: var(--type-font-weight-text-link);
+    line-height: 1;
+    text-decoration-line: underline;
+    text-decoration-thickness: 7%;
+    text-underline-offset: 20.5%;
     text-transform: uppercase;
     transition:
         color var(--filters-grid-duration) var(--filters-grid-ease-soft),
         opacity 600ms var(--filters-grid-ease-out);
+}
+
+main .filters-grid .filters-grid-reveal[hidden] {
+    display: none;
 }
 
 main .filters-grid .filters-grid-reveal.is-concealed,
@@ -604,10 +623,6 @@ main .filters-grid .filters-grid-error {
         display: contents;
     }
 
-    main .filters-grid .filters-grid-shell {
-        padding: 112px 48px 40px;
-    }
-
     main .filters-grid .filters-grid-heading {
         align-items: flex-start;
         text-align: left;
@@ -626,14 +641,21 @@ main .filters-grid .filters-grid-error {
         row-gap: 40px;
     }
 
+    main .filters-grid {
+        --filters-grid-heading-gap: 36px;
+    }
+
+    /* Tablet Figma: the filter list and the cards both start 51px below the tab labels. */
     main .filters-grid .filters-grid-layout.has-mode-heading {
-        grid-template-rows: minmax(56px, auto) auto;
+        grid-template-rows: auto auto;
+        row-gap: 37px;
     }
 
     /* Spans both columns until the date picker claims row 1 / column 2. */
     main .filters-grid .filters-grid-tabs {
         grid-row: 1;
         grid-column: 1 / -1;
+        margin-block: 0;
         align-self: start;
         justify-content: flex-start;
         min-height: 0;
@@ -663,6 +685,13 @@ main .filters-grid .filters-grid-error {
         padding-bottom: 0;
     }
 
+    /* A list taller than its 600px window scrolls inside it and fades out towards the
+       bottom; the extra end padding lets the last filters scroll clear of the fade. */
+    main .filters-grid .filters-grid-filters.is-overflowing {
+        padding-bottom: 120px;
+        mask-image: linear-gradient(#000 8%, rgb(0 0 0 / 0%) 100%);
+    }
+
     main .filters-grid .filters-grid-results {
         grid-row: 1;
         grid-column: 2;
@@ -672,9 +701,8 @@ main .filters-grid .filters-grid-error {
         grid-row: 2;
     }
 
-    /* Cards start on the tabs row (Figma) and run alongside the filter list. */
     main .filters-grid .filters-grid-layout.has-mode-heading .filters-grid-results {
-        grid-row: 1 / span 2;
+        grid-row: 2;
     }
 
     main .filters-grid .filters-grid-layout:not(.has-filter-modes) .filters-grid-results {
@@ -695,8 +723,22 @@ main .filters-grid .filters-grid-error {
 }
 
 @media (min-width: 1200px) {
+    main .filters-grid {
+        --filters-grid-heading-gap: 48px;
+    }
+
     main .filters-grid .filters-grid-shell {
-        padding: 120px 80px 80px;
+        padding-bottom: 80px;
+    }
+
+    main .filters-grid .filters-grid-layout.has-mode-heading {
+        grid-template-rows: minmax(56px, auto) auto;
+        row-gap: 40px;
+    }
+
+    /* 1440 Figma: the cards start on the tabs row and run alongside the filter list. */
+    main .filters-grid .filters-grid-layout.has-mode-heading .filters-grid-results {
+        grid-row: 1 / span 2;
     }
 
     main .filters-grid .filters-grid-layout {
@@ -728,9 +770,17 @@ main .filters-grid .filters-grid-error {
         --typography-line-height-body-md: 20px;
     }
 
+    main .filters-grid {
+        --filters-grid-heading-gap: 44px;
+    }
+
     main .filters-grid .filters-grid-shell {
         max-width: 1920px;
-        padding: 120px 120px 80px;
+    }
+
+    /* 1920 Figma: the cards line up with the filter list, below the tabs. */
+    main .filters-grid .filters-grid-layout.has-mode-heading .filters-grid-results {
+        grid-row: 2;
     }
 
     main .filters-grid .filters-grid-layout {

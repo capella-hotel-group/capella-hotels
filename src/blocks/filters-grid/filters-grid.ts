@@ -408,7 +408,7 @@ function parseConfig(block: HTMLElement): BlockConfig {
       titleHtml: rowHtml(title, 'title'),
       cfRootPath: rowHref(root, 'cfRootPath'),
       showModeLabels: rowBoolean(showLabels, 'showModeLabels', true),
-      revealMoreLabel: rowValue(reveal, 'revealMoreLabel') || 'Reveal More',
+      revealMoreLabel: rowValue(reveal, 'revealMoreLabel') || 'Show More',
       backgroundTheme: 'white',
       defaultMode: '',
       categorySettings: [],
@@ -485,7 +485,7 @@ function parseConfig(block: HTMLElement): BlockConfig {
       eyebrow: rowValue(eyebrow, 'eyebrow'),
       titleHtml: rowHtml(title, 'title'),
       cfRootPath: rowHref(cfRootPath, 'cfRootPath'),
-      revealMoreLabel: rowValue(revealRow, 'revealMoreLabel') || 'Reveal More',
+      revealMoreLabel: rowValue(revealRow, 'revealMoreLabel') || 'Show More',
       defaultMode: '',
       modeSettings: parseModeSettings(modeRow),
       categorySettings: parseCategorySettings(categoryRow),
@@ -527,7 +527,7 @@ function parseConfig(block: HTMLElement): BlockConfig {
     ].join(''),
     cfRootPath: rowHref(cfRootPath, 'cfRootPath'),
     defaultMode: hasLegacyDefault ? rowValue(contentRows[4], 'defaultFilterMode') : '',
-    revealMoreLabel: rowValue(contentRows[legacy ? 9 : modeRowIndex + 1], 'revealMoreLabel') || 'Reveal More',
+    revealMoreLabel: rowValue(contentRows[legacy ? 9 : modeRowIndex + 1], 'revealMoreLabel') || 'Show More',
     modeSettings,
     categorySettings: [],
     showModeLabels: true,
@@ -824,6 +824,14 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
     return button;
   };
 
+  // Long filter lists scroll inside their column and fade towards the bottom (see CSS).
+  const checkOverflow = (list: Element) =>
+    list.classList.toggle('is-overflowing', list.scrollHeight > list.clientHeight + 1);
+  const overflowObserver =
+    typeof ResizeObserver === 'function'
+      ? new ResizeObserver((entries) => entries.forEach(({ target }) => checkOverflow(target)))
+      : undefined;
+
   if (config.itemLayout) {
     modes.forEach((mode) => {
       const row = mode.source;
@@ -842,6 +850,7 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
       }
       row.append(filterList);
       filters.append(row);
+      overflowObserver?.observe(filterList);
     });
   }
 
@@ -851,6 +860,7 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
     const mode = modes.find(({ key }) => key === activeMode);
     const buttons = (mode?.filters || []).map((filter) => createFilterButton(activeMode, filter));
     filters.replaceChildren(...buttons);
+    checkOverflow(filters);
     return buttons;
   }
 
@@ -925,7 +935,9 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
     const buttonsOf = (modeKey: string) =>
       [...filterButtons].filter(([, { modeKey: key }]) => key === modeKey).map(([button]) => button);
     const outs = buttonsOf(previousMode);
+    // Outgoing filters keep the colour they had until they are gone; the new theme only reaches the incoming list.
     outs.forEach((button, index) => {
+      button.style.color = getComputedStyle(button).color;
       button.style.setProperty('--filters-grid-swap-duration', `${motion.reduced ? 200 : 420 + index * 85}ms`);
       window.setTimeout(() => button.classList.add('is-swap-out'), motion.reduced ? 0 : index * 35);
     });
@@ -939,7 +951,10 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
     prepare(ins);
     window.setTimeout(() => {
       if (config.itemLayout) {
-        outs.forEach((button) => button.classList.remove('is-swap-out'));
+        outs.forEach((button) => {
+          button.classList.remove('is-swap-out');
+          button.style.removeProperty('color');
+        });
       } else {
         ins = renderLegacyFilters();
         prepare(ins);
@@ -993,8 +1008,8 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
     const inTime = motion.in + motion.inStep * (incomingCount - 1);
     block.style.setProperty('--filters-grid-duration', `${outTime + inTime}ms`);
 
-    updateSelection(!modeChanged);
     if (modeChanged) swapFilters(previousMode, motion);
+    updateSelection(!modeChanged);
     updateTheme();
     warmImages(nextCards.slice(0, visibleCount));
     if (!reveal.hidden && nextCards.length <= visibleCount) reveal.classList.add('is-concealed');
@@ -1139,7 +1154,10 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
 
   reveal.addEventListener('click', loadMore);
   activeTag = defaultTagFor(activeMode);
-  if (!config.itemLayout) renderLegacyFilters();
+  if (!config.itemLayout) {
+    renderLegacyFilters();
+    overflowObserver?.observe(filters);
+  }
   updateSelection();
   renderCards();
   results.append(list, reveal);

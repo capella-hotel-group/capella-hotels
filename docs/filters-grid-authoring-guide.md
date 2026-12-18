@@ -66,7 +66,9 @@ Filters match the Content Fragment's location tags or associated filter tags by 
 
 An empty selection displays **No matching results.** If there are no cards at all, it displays **No results are available.** These messages are the same in every mode.
 
-Cards fill each row from the left in the order the query returns them, so a shorter last row stays left-aligned and card 1 is always top-left. The first six matching cards show; the **Reveal More** button adds six more each time and disappears once every match is shown.
+Cards fill each row from the left in the order the query returns them, so a shorter last row stays left-aligned and card 1 is always top-left. The first six matching cards show; the load-more button adds six more each time and disappears once every match is shown. Its label is the authored **Reveal More CTA Text** (the design uses **Show More**); an empty field falls back to **Show More**.
+
+On tablet and desktop, a category list taller than its column scrolls inside the column and fades out towards the bottom.
 
 ## Existing Pages
 
