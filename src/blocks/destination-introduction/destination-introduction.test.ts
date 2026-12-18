@@ -18,7 +18,6 @@ jest.mock('@/utils/env', () => ({ resolveDAMUrl: (url: string) => url }));
 
 const COPY_ROWS = [
   '<div><div>destination-intro</div></div>',
-  '<div><div>destination-intro-qa</div></div>',
   '<div><div>THE DESTINATION</div></div>',
   '<div><div><p>TITLE</p></div></div>',
   '<div><div><p>Body copy</p></div></div>',
@@ -229,7 +228,7 @@ describe('destination-introduction', () => {
     decorate(block);
 
     expect(block.id).toBe('destination-intro');
-    expect(block.dataset.testId).toBe('destination-intro-qa');
+    expect(block.dataset.testId).toBeUndefined();
     expect(block.querySelector('.destination-introduction-body')?.textContent).toBe('Body copy');
     expect(block.querySelector('.destination-introduction-ctas')).toBeNull();
   });

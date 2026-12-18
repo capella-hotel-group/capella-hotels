@@ -3,6 +3,8 @@
    mobile 393. The hero is full-bleed, so its copy stays pinned to the module padding
    from the viewport edge. The selector below it is the opposite: a band centred in
    the viewport (848 at 1440, 1164 at 1920), so its columns keep their drawn size.
+   Motion (CAP-218, "Manor Switcher" reference): autoplay with a progress bar on the
+   active thumbnail, 900ms crossfade, slow zoom on image heroes, staggered copy.
    Everything nests under the block class, so no rule can leak to another block. */
 .choose-space {
     display: flex;
@@ -70,13 +72,51 @@
         .choose-space-stage.is-ready .choose-space-panel {
             /* the delay keeps the outgoing panel painted until its fade has finished */
             transition:
-                opacity 320ms ease,
-                visibility 0s linear 320ms;
+                opacity 900ms ease,
+                visibility 0s linear 900ms;
 
             &.is-active {
                 transition:
-                    opacity 320ms ease,
+                    opacity 900ms ease,
                     visibility 0s;
+            }
+
+            /* image heroes settle from a slight zoom; the outgoing one snaps back only
+               once it has faded out */
+            picture.choose-space-media img {
+                transform: scale(1.04);
+                transition: transform 0s linear 900ms;
+            }
+
+            &.is-active picture.choose-space-media img {
+                transform: none;
+                transition: transform 7s cubic-bezier(0.2, 0.6, 0.3, 1);
+            }
+
+            /* the copy rises in line by line after the media */
+            .choose-space-panel-body > * {
+                opacity: 0;
+                transform: translateY(14px);
+                transition:
+                    opacity 600ms ease,
+                    transform 600ms ease;
+            }
+
+            &.is-active .choose-space-panel-body > * {
+                opacity: 1;
+                transform: none;
+
+                &:nth-child(2) {
+                    transition-delay: 120ms;
+                }
+
+                &:nth-child(3) {
+                    transition-delay: 240ms;
+                }
+
+                &:nth-child(4) {
+                    transition-delay: 360ms;
+                }
             }
         }
     }
@@ -381,6 +421,7 @@
     }
 
     .choose-space-tab {
+        position: relative;
         flex: 0 0 auto;
         /* Figma "space thumbnail": label, 16px gap, then the image - the label sits
            above the picture, not over it */
@@ -415,15 +456,23 @@
         aspect-ratio: 4 / 3;
         overflow: hidden;
         background-color: var(--color-text-main-heading);
-        /* unselected tabs read as a muted set behind the active one */
-        opacity: 0.55;
-        transition: opacity 200ms ease;
 
         img {
             display: block;
             width: 100%;
             height: 100%;
             object-fit: cover;
+            transition: transform 500ms ease;
+        }
+
+        /* unselected spaces sit under a dark veil that lifts on the active one */
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-color: rgb(0 0 0 / 40%);
+            transition: opacity 400ms ease;
+            pointer-events: none;
         }
 
         &.has-dark-overlay::after {
@@ -434,9 +483,41 @@
         }
     }
 
-    .choose-space-tab.is-active .choose-space-tab-media,
-    .choose-space-tab:hover .choose-space-tab-media,
-    .choose-space-tab:focus-visible .choose-space-tab-media {
+    .choose-space-tab.is-active .choose-space-tab-media::before {
+        opacity: 0;
+    }
+
+    .choose-space-tab:not(.is-active):is(:hover, :focus-visible) .choose-space-tab-media::before {
+        opacity: 0.6;
+    }
+
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        .choose-space-tab:hover .choose-space-tab-media img {
+            transform: scale(1.05);
+        }
+    }
+
+    /* autoplay progress: a 4px overlay along the bottom of the active thumbnail */
+    .choose-space-tab-progress {
+        position: absolute;
+        inset-inline: 0;
+        bottom: 0;
+        height: 4px;
+        background-color: var(--color-surface-general-default);
+        opacity: 0;
+        transition: opacity 300ms ease;
+        pointer-events: none;
+
+        > span {
+            display: block;
+            height: 100%;
+            background-color: #b3a9a7;
+            transform: scaleX(0);
+            transform-origin: left;
+        }
+    }
+
+    &.is-autoplay .choose-space-tab.is-active .choose-space-tab-progress {
         opacity: 1;
     }
 
@@ -446,9 +527,16 @@
     }
 
     .choose-space-tab-label {
+        color: var(--color-text-main-disabled);
+        transition: color 300ms ease;
         font-family: var(--type-font-family-body);
         font-size: var(--typography-fontsize-body-m);
         font-weight: var(--type-font-weight-body-reg);
         line-height: var(--typography-line-height-body-md);
+    }
+
+    .choose-space-tab.is-active .choose-space-tab-label,
+    .choose-space-tab:hover .choose-space-tab-label {
+        color: var(--color-text-main-body);
     }
 }

@@ -625,14 +625,6 @@
         "value": ""
       },
       {
-        "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
         "component": "richtext",
         "name": "title",
         "label": "Section Title",
@@ -1568,14 +1560,6 @@
         "name": "id",
         "label": "Component Anchor ID",
         "description": "Sets the id attribute on the block, usable as an anchor target.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
         "valueType": "string",
         "value": ""
       },
@@ -3036,14 +3020,6 @@
         "name": "id",
         "label": "Component Anchor ID",
         "description": "Sets the id attribute on the block, usable as an anchor target.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
         "valueType": "string",
         "value": ""
       }
