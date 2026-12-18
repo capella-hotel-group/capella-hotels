@@ -11,13 +11,30 @@ export { normalizeChoice, resolveCardHref };
 
 const PERSISTED_QUERY = '/graphql/execute.json/capella-hotels/Filter-grid-card';
 const PAGE_SIZE = 6;
-const CARD_STAGGER = 80;
-const CARD_SHRINK_MS = 400;
-const CARD_GROW_MS = 600;
 
-const canAnimate = () =>
-  typeof Element.prototype.animate === 'function' &&
-  !(typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* Card timeline (ms): every card shrinks out, then the next set grows in, each staggered by
+   card. The section background and text colours run for exactly the same span. */
+interface Motion {
+  out: number;
+  outStep: number;
+  in: number;
+  inStep: number;
+  reduced: boolean;
+}
+const FULL_MOTION: Motion = { out: 850, outStep: 60, in: 1300, inStep: 100, reduced: false };
+const REDUCED_MOTION: Motion = { out: 300, outStep: 0, in: 400, inStep: 0, reduced: true };
+const REVEAL_VIEWPORT_GAP = 40;
+
+// Without matchMedia (non-browser environments) every change is applied at once.
+const getMotion = (): Motion | null => {
+  if (typeof window.matchMedia !== 'function') return null;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? REDUCED_MOTION : FULL_MOTION;
+};
+
+interface ViewState {
+  mode: string;
+  tag: string;
+}
 const CATEGORY_COLORS = new Set(['dark-brown', 'light-brown', 'green', 'pink', 'blue', 'white']);
 const ITEM_MODEL = 'filters-grid-tab';
 
@@ -391,7 +408,7 @@ function parseConfig(block: HTMLElement): BlockConfig {
       titleHtml: rowHtml(title, 'title'),
       cfRootPath: rowHref(root, 'cfRootPath'),
       showModeLabels: rowBoolean(showLabels, 'showModeLabels', true),
-      revealMoreLabel: rowValue(reveal, 'revealMoreLabel') || 'Reveal More',
+      revealMoreLabel: rowValue(reveal, 'revealMoreLabel') || 'Show More',
       backgroundTheme: 'white',
       defaultMode: '',
       categorySettings: [],
@@ -468,7 +485,7 @@ function parseConfig(block: HTMLElement): BlockConfig {
       eyebrow: rowValue(eyebrow, 'eyebrow'),
       titleHtml: rowHtml(title, 'title'),
       cfRootPath: rowHref(cfRootPath, 'cfRootPath'),
-      revealMoreLabel: rowValue(revealRow, 'revealMoreLabel') || 'Reveal More',
+      revealMoreLabel: rowValue(revealRow, 'revealMoreLabel') || 'Show More',
       defaultMode: '',
       modeSettings: parseModeSettings(modeRow),
       categorySettings: parseCategorySettings(categoryRow),
@@ -510,7 +527,7 @@ function parseConfig(block: HTMLElement): BlockConfig {
     ].join(''),
     cfRootPath: rowHref(cfRootPath, 'cfRootPath'),
     defaultMode: hasLegacyDefault ? rowValue(contentRows[4], 'defaultFilterMode') : '',
-    revealMoreLabel: rowValue(contentRows[legacy ? 9 : modeRowIndex + 1], 'revealMoreLabel') || 'Reveal More',
+    revealMoreLabel: rowValue(contentRows[legacy ? 9 : modeRowIndex + 1], 'revealMoreLabel') || 'Show More',
     modeSettings,
     categorySettings: [],
     showModeLabels: true,
@@ -771,7 +788,49 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
       .open(card, selectedFilterLabel, labelFromTag(card.cardLocationTag?.[0]), config.showModalCategoryTag, trigger)
       .catch((error: unknown) => console.error('Filters Grid: popup could not be opened.', error));
   };
-  const itemFilterButtons = new Map<HTMLButtonElement, { modeKey: string; tag: string }>();
+  const filterButtons = new Map<HTMLButtonElement, { modeKey: string; tag: string }>();
+  let busy = false;
+  // True while the outgoing cards shrink away; the list is about to be replaced, so no more are added.
+  let leaving = false;
+  let queued: ViewState | undefined;
+  const pending = (): ViewState => queued || { mode: activeMode, tag: activeTag };
+
+  const defaultTagFor = (modeKey: string): string => {
+    const mode = modes.find(({ key }) => key === modeKey);
+    const modeDefaultCategory = mode?.filters.find(({ isDefault }) => isDefault);
+    const configuredDefaultCategory =
+      defaultCategory &&
+      mode &&
+      (mode.filters.some(({ tag }) => normalizeTagId(tag) === normalizeTagId(defaultCategory)) ||
+        normalizeTagId(defaultCategory) === normalizeTagId(mode.rootTag) ||
+        tagIsWithinRoot(defaultCategory, mode.rootTag))
+        ? mode.filters.find(({ tag }) => normalizeTagId(tag) === normalizeTagId(defaultCategory))
+        : undefined;
+    return modeDefaultCategory?.tag || configuredDefaultCategory?.tag || mode?.filters[0]?.tag || '';
+  };
+
+  const createFilterButton = (modeKey: string, filter: AuthoredFilter): HTMLButtonElement => {
+    const { tag, label } = filter;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'filters-grid-filter';
+    button.dataset.testid = 'filters-grid-filter';
+    button.textContent = label || labelFromTag(tag);
+    setTagTitle(button, tag, (title) => {
+      filter.label = title;
+    });
+    button.addEventListener('click', () => apply({ mode: modeKey, tag }));
+    filterButtons.set(button, { modeKey, tag });
+    return button;
+  };
+
+  // Long filter lists scroll inside their column and fade towards the bottom (see CSS).
+  const checkOverflow = (list: Element) =>
+    list.classList.toggle('is-overflowing', list.scrollHeight > list.clientHeight + 1);
+  const overflowObserver =
+    typeof ResizeObserver === 'function'
+      ? new ResizeObserver((entries) => entries.forEach(({ target }) => checkOverflow(target)))
+      : undefined;
 
   if (config.itemLayout) {
     modes.forEach((mode) => {
@@ -782,26 +841,7 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
       mode.labelElement?.classList.add('filters-grid-item-label');
       const filterList = document.createElement('div');
       filterList.className = 'filters-grid-filters';
-      mode.filters.forEach((filter) => {
-        const { tag, label } = filter;
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'filters-grid-filter';
-        button.dataset.testid = 'filters-grid-filter';
-        button.textContent = label;
-        setTagTitle(button, tag, (title) => {
-          filter.label = title;
-        });
-        button.addEventListener('click', () => {
-          activateMode(mode.key);
-          activeTag = tag;
-          updateItemSelection();
-          updateTheme();
-          changeCards();
-        });
-        itemFilterButtons.set(button, { modeKey: mode.key, tag });
-        filterList.append(button);
-      });
+      mode.filters.forEach((filter) => filterList.append(createFilterButton(mode.key, filter)));
       if (!mode.filters.length) {
         const placeholder = document.createElement('p');
         placeholder.className = 'filters-grid-item-placeholder';
@@ -810,137 +850,232 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
       }
       row.append(filterList);
       filters.append(row);
+      overflowObserver?.observe(filterList);
     });
   }
 
-  function updateItemSelection() {
-    modes.forEach(({ key, source }) => source?.classList.toggle('is-inactive', key !== activeMode));
-    itemFilterButtons.forEach(({ modeKey, tag }, button) => {
+  // Authored-filter layouts keep one list per mode; the legacy layout rebuilds the active mode's list.
+  function renderLegacyFilters(): HTMLButtonElement[] {
+    filterButtons.clear();
+    const mode = modes.find(({ key }) => key === activeMode);
+    const buttons = (mode?.filters || []).map((filter) => createFilterButton(activeMode, filter));
+    filters.replaceChildren(...buttons);
+    checkOverflow(filters);
+    return buttons;
+  }
+
+  function updateSelection(toggleModeItems = true) {
+    [...tabs.querySelectorAll<HTMLButtonElement>('[data-mode-key]')].forEach((tab) => {
+      const selected = tab.dataset.modeKey === activeMode;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    });
+    if (toggleModeItems) {
+      modes.forEach(({ key, source }) => source?.classList.toggle('is-inactive', key !== activeMode));
+    }
+    filterButtons.forEach(({ modeKey, tag }, button) => {
       const selected = modeKey === activeMode && normalizeTagId(tag) === normalizeTagId(activeTag);
       button.classList.toggle('is-active', selected);
       button.setAttribute('aria-pressed', String(selected));
     });
   }
 
-  function updateCards() {
-    const filtered =
-      modes.length === 0
-        ? cards
-        : activeTag
-          ? cards.filter((card) => cardMatchesFilter(card, activeMode, activeTag))
-          : [];
-    const selectedFilterLabel =
-      modes.find(({ key }) => key === activeMode)?.filters.find(({ tag }) => tag === activeTag)?.label || '';
-    const items = filtered.slice(0, visibleCount).map((card) => createCard(card, openModal, selectedFilterLabel));
+  const filteredCards = (): FilterGridCard[] =>
+    modes.length === 0
+      ? cards
+      : activeTag
+        ? cards.filter((card) => cardMatchesFilter(card, activeMode, activeTag))
+        : [];
+  const selectedFilterLabel = (): string =>
+    modes.find(({ key }) => key === activeMode)?.filters.find(({ tag }) => tag === activeTag)?.label || '';
+  // Neither the model nor the query carries an empty-state message; the copy follows the approved reference.
+  const emptyMessage = (): string => {
+    const label = selectedFilterLabel();
+    if (!label) return 'Experiences are coming soon.';
+    return /(^|[:/])destination\//.test(normalizeTagId(activeTag))
+      ? `Experiences in ${label} are coming soon.`
+      : `${label} experiences are coming soon.`;
+  };
+
+  // Images of the next set start loading while the current cards are still leaving.
+  const warmImages = (subset: FilterGridCard[]) =>
+    subset.forEach((card) => {
+      const src = referenceUrl(card.cardBackgroundPhoto);
+      if (!src) return;
+      const image = new Image();
+      image.decoding = 'async';
+      image.src = src;
+    });
+
+  function renderCards(animate = false): HTMLElement[] {
+    const filtered = filteredCards();
+    const label = selectedFilterLabel();
+    const items = filtered.slice(0, visibleCount).map((card) => createCard(card, openModal, label));
     if (!items.length) {
       const empty = document.createElement('li');
       empty.className = 'filters-grid-empty';
-      empty.textContent = cards.length ? 'No matching results.' : 'No results are available.';
+      empty.textContent = emptyMessage();
       items.push(empty);
     }
+    if (animate) items.forEach((item) => item.classList.add('is-pre'));
     list.replaceChildren(...items);
     reveal.hidden = filtered.length <= visibleCount;
+    reveal.classList.remove('is-concealed');
     results.dataset.resultCount = String(filtered.length);
+    return items;
   }
 
-  let cardTransition = 0;
-  function changeCards() {
-    const id = ++cardTransition;
-    const cardItems = () => [...list.querySelectorAll<HTMLElement>('.filters-grid-card-item')];
-    const grow = () => {
-      if (!canAnimate()) return;
-      cardItems().forEach((item, index) =>
-        item.animate(
-          [
-            { transform: 'scale(0)', opacity: 0 },
-            { transform: 'scale(1)', opacity: 1 },
-          ],
-          {
-            duration: CARD_GROW_MS,
-            delay: index * CARD_STAGGER,
-            easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)',
-            fill: 'backwards',
-          },
-        ),
-      );
-    };
-    const current = cardItems();
-    if (!canAnimate() || !current.length) {
-      updateCards();
-      grow();
-      return;
-    }
-    const shrinking = current.map((item, index) =>
-      item.animate(
-        [
-          { transform: 'scale(1)', opacity: 1 },
-          { transform: 'scale(0)', opacity: 0 },
-        ],
-        {
-          duration: CARD_SHRINK_MS,
-          delay: index * CARD_STAGGER,
-          easing: 'ease-in-out',
-          fill: 'forwards',
-        },
-      ),
-    );
-    void Promise.all(shrinking.map(({ finished }) => finished)).then(
-      () => {
-        if (id !== cardTransition) return;
-        updateCards();
-        grow();
-      },
-      () => {},
-    );
-  }
-
-  const updateFilters = () => {
-    const mode = modes.find(({ key }) => key === activeMode);
-    if (!config.itemLayout) filters.replaceChildren();
-    const modeDefaultCategory = mode?.filters.find(({ isDefault }) => isDefault);
-    const configuredDefaultCategory =
-      defaultCategory &&
-      mode &&
-      (mode.filters.some(({ tag }) => normalizeTagId(tag) === normalizeTagId(defaultCategory)) ||
-        normalizeTagId(defaultCategory) === normalizeTagId(mode.rootTag) ||
-        tagIsWithinRoot(defaultCategory, mode.rootTag))
-        ? mode.filters.find(({ tag }) => normalizeTagId(tag) === normalizeTagId(defaultCategory))
-        : undefined;
-    activeTag = modeDefaultCategory?.tag || configuredDefaultCategory?.tag || mode?.filters[0]?.tag || '';
-    if (config.itemLayout) {
-      updateItemSelection();
-      updateTheme();
-      return;
-    }
-    const filterButtons: HTMLButtonElement[] = [];
-    (mode?.filters || []).forEach((filter) => {
-      const { label, tag } = filter;
-      const button = document.createElement('button');
-      button.type = 'button';
-      const selected = normalizeTagId(tag) === normalizeTagId(activeTag);
-      button.className = `filters-grid-filter${selected ? ' is-active' : ''}`;
-      button.dataset.testid = 'filters-grid-filter';
-      button.textContent = label || labelFromTag(tag);
-      setTagTitle(button, tag, (title) => {
-        filter.label = title;
-      });
-      button.setAttribute('aria-pressed', String(selected));
-      button.addEventListener('click', () => {
-        activeTag = tag;
-        visibleCount = PAGE_SIZE;
-        filterButtons.forEach((item) => {
-          const selected = item === button;
-          item.classList.toggle('is-active', selected);
-          item.setAttribute('aria-pressed', String(selected));
-        });
-        updateTheme();
-        changeCards();
-      });
-      filterButtons.push(button);
-      filters.append(button);
+  // New items arrive with `is-pre` (scaled to nothing) and grow in one after another.
+  function enter(items: HTMLElement[], motion: Motion) {
+    void list.offsetWidth;
+    items.forEach((item, index) => {
+      const delay = motion.inStep * index;
+      window.setTimeout(() => {
+        item.classList.add('is-entering');
+        item.classList.remove('is-pre');
+      }, delay);
+      window.setTimeout(() => item.classList.remove('is-entering'), delay + motion.in + 100);
     });
+  }
+
+  // Outgoing filters slide down and fade, incoming ones slide up; every item has its own speed.
+  function swapFilters(previousMode: string, motion: Motion) {
+    const buttonsOf = (modeKey: string) =>
+      [...filterButtons].filter(([, { modeKey: key }]) => key === modeKey).map(([button]) => button);
+    const outs = buttonsOf(previousMode);
+    // Outgoing filters keep the colour they had until they are gone; the new theme only reaches the incoming list.
+    outs.forEach((button, index) => {
+      button.style.color = getComputedStyle(button).color;
+      button.style.setProperty('--filters-grid-swap-duration', `${motion.reduced ? 200 : 420 + index * 85}ms`);
+      window.setTimeout(() => button.classList.add('is-swap-out'), motion.reduced ? 0 : index * 35);
+    });
+    const outEnd = motion.reduced ? 200 : 420 + Math.max(0, outs.length - 1) * 120;
+    const prepare = (buttons: HTMLButtonElement[]) =>
+      buttons.forEach((button) => {
+        button.classList.remove('is-swap-in', 'is-swap-out');
+        button.classList.add('is-swap-pre');
+      });
+    let ins = config.itemLayout ? buttonsOf(activeMode) : [];
+    prepare(ins);
+    window.setTimeout(() => {
+      if (config.itemLayout) {
+        outs.forEach((button) => {
+          button.classList.remove('is-swap-out');
+          button.style.removeProperty('color');
+        });
+      } else {
+        ins = renderLegacyFilters();
+        prepare(ins);
+      }
+      updateSelection();
+      const incomingList = ins[0]?.parentElement;
+      if (incomingList) incomingList.scrollTo?.({ top: 0, left: 0 });
+      void filters.offsetWidth;
+      ins.forEach((button, index) => {
+        const duration = motion.reduced ? 250 : 640 + index * 90;
+        const delay = motion.reduced ? 0 : index * 45;
+        button.style.setProperty('--filters-grid-swap-duration', `${duration}ms`);
+        window.setTimeout(() => {
+          button.classList.add('is-swap-in');
+          button.classList.remove('is-swap-pre');
+        }, delay);
+        window.setTimeout(() => button.classList.remove('is-swap-in'), duration + delay + 50);
+      });
+    }, outEnd * 0.7);
+  }
+
+  // A new selection made while a change is still playing waits for it; the latest one wins.
+  function apply(next: ViewState) {
+    if (busy) {
+      queued = next;
+      return;
+    }
+    if (next.mode === activeMode && normalizeTagId(next.tag) === normalizeTagId(activeTag)) return;
+    const previousMode = activeMode;
+    const modeChanged = previousMode !== next.mode;
+    activeMode = next.mode;
+    activeTag = next.tag;
+    visibleCount = PAGE_SIZE;
+
+    const motion = getMotion();
+    if (!motion) {
+      if (modeChanged && !config.itemLayout) renderLegacyFilters();
+      updateSelection();
+      updateTheme();
+      renderCards();
+      return;
+    }
+
+    busy = true;
+    leaving = true;
+    reveal.setAttribute('aria-disabled', 'true');
+    const outgoing = [...list.children] as HTMLElement[];
+    const nextCards = filteredCards();
+    const incomingCount = Math.max(1, Math.min(nextCards.length, visibleCount));
+    const outTime = motion.out + motion.outStep * Math.max(0, outgoing.length - 1);
+    const inTime = motion.in + motion.inStep * (incomingCount - 1);
+    block.style.setProperty('--filters-grid-duration', `${outTime + inTime}ms`);
+
+    if (modeChanged) swapFilters(previousMode, motion);
+    updateSelection(!modeChanged);
     updateTheme();
+    warmImages(nextCards.slice(0, visibleCount));
+    if (!reveal.hidden && nextCards.length <= visibleCount) reveal.classList.add('is-concealed');
+
+    outgoing.forEach((item, index) =>
+      window.setTimeout(() => item.classList.add('is-leaving'), motion.outStep * index),
+    );
+    window.setTimeout(() => {
+      // Layout changes happen while no card is on screen.
+      leaving = false;
+      reveal.removeAttribute('aria-disabled');
+      const wasHidden = reveal.hidden;
+      enter(renderCards(true), motion);
+      if (wasHidden && !reveal.hidden) {
+        reveal.classList.add('is-concealed');
+        void reveal.offsetWidth;
+        reveal.classList.remove('is-concealed');
+      }
+      window.setTimeout(() => {
+        busy = false;
+        const queuedState = queued;
+        queued = undefined;
+        if (queuedState) apply(queuedState);
+      }, inTime);
+    }, outTime);
+  }
+
+  const selectMode = (key: string) => {
+    if (pending().mode === key || !modes.some((mode) => mode.key === key)) return;
+    apply({ mode: key, tag: defaultTagFor(key) });
   };
+
+  function loadMore() {
+    if (leaving) return;
+    const filtered = filteredCards();
+    const start = visibleCount;
+    visibleCount += PAGE_SIZE;
+    const label = selectedFilterLabel();
+    const items = filtered.slice(start, visibleCount).map((card) => createCard(card, openModal, label));
+    const motion = getMotion();
+    if (motion) items.forEach((item) => item.classList.add('is-pre'));
+    const hadFocus = document.activeElement === reveal;
+    list.append(...items);
+    reveal.hidden = filtered.length <= visibleCount;
+    if (hadFocus && reveal.hidden) {
+      items[0]?.querySelector<HTMLElement>('.filters-grid-card-action')?.focus({ preventScroll: true });
+    }
+    if (!motion || !items.length) return;
+    enter(items, motion);
+    // Bring the first new row into view, as the grid grows below the fold otherwise.
+    const { bottom } = items[0]!.getBoundingClientRect();
+    const overflow = bottom + REVEAL_VIEWPORT_GAP - window.innerHeight;
+    if (overflow > 0) window.scrollBy({ top: overflow, behavior: motion.reduced ? 'auto' : 'smooth' });
+  }
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'filters-grid-backdrop';
+  backdrop.setAttribute('aria-hidden', 'true');
 
   function updateTheme() {
     const activeModeFilter = modes
@@ -968,24 +1103,21 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
       'pink',
       'blue',
     ];
-    block.classList.remove(...themeNames.map((name) => `filters-grid-theme-${name}`));
-    block.classList.add(`filters-grid-theme-${normalizeColor(theme) || 'white'}`);
-  }
+    const name = normalizeColor(theme) || 'white';
+    block.classList.remove(...themeNames.map((themeName) => `filters-grid-theme-${themeName}`));
+    block.classList.add(`filters-grid-theme-${name}`);
 
-  function activateMode(key: string, focus = false) {
-    const mode = modes.find(({ key: modeKey }) => modeKey === key);
-    if (!mode) return;
-
-    activeMode = mode.key;
-    visibleCount = PAGE_SIZE;
-    [...tabs.querySelectorAll<HTMLButtonElement>('[data-mode-key]')].forEach((tab) => {
-      const selected = tab.dataset.modeKey === mode.key;
-      tab.setAttribute('aria-selected', String(selected));
-      tab.tabIndex = selected ? 0 : -1;
-      if (focus && selected) tab.focus();
-    });
-    updateFilters();
-    changeCards();
+    // One background layer per theme; the layers cross-fade because gradients cannot transition.
+    const layers = [...backdrop.children] as HTMLElement[];
+    let layer = layers.find((candidate) => candidate.dataset.theme === name);
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.className = `filters-grid-backdrop-layer filters-grid-theme-${name}`;
+      layer.dataset.theme = name;
+      backdrop.append(layer);
+      void layer.offsetWidth;
+    }
+    [...backdrop.children].forEach((candidate) => candidate.classList.toggle('is-active', candidate === layer));
   }
 
   if (config.itemLayout) {
@@ -993,7 +1125,7 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
       const target = event.target;
       if (!(target instanceof Element)) return;
       const mode = modes.find(({ source }) => source?.contains(target));
-      if (mode) activateMode(mode.key);
+      if (mode) selectMode(mode.key);
     });
   }
 
@@ -1001,7 +1133,7 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
     const buttons = [...tabs.querySelectorAll<HTMLButtonElement>('[data-mode-key]')];
-    const currentIndex = buttons.findIndex((button) => button.getAttribute('aria-selected') === 'true');
+    const currentIndex = buttons.findIndex((button) => button.dataset.modeKey === pending().mode);
     const nextIndex =
       event.key === 'Home'
         ? 0
@@ -1009,7 +1141,9 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
           ? buttons.length - 1
           : (currentIndex + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
     const nextButton = buttons[nextIndex];
-    if (nextButton?.dataset.modeKey) activateMode(nextButton.dataset.modeKey, true);
+    if (!nextButton?.dataset.modeKey) return;
+    nextButton.focus();
+    selectMode(nextButton.dataset.modeKey);
   });
 
   if (config.showModeLabels && modes.length > 1) {
@@ -1021,19 +1155,19 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
       button.dataset.modeKey = mode.key;
       button.textContent = mode.label;
       button.setAttribute('role', 'tab');
-      button.setAttribute('aria-selected', String(mode.key === activeMode));
-      button.tabIndex = mode.key === activeMode ? 0 : -1;
-      button.addEventListener('click', () => activateMode(mode.key));
+      button.addEventListener('click', () => selectMode(mode.key));
       tabs.append(button);
     });
   }
 
-  reveal.addEventListener('click', () => {
-    visibleCount += PAGE_SIZE;
-    updateCards();
-  });
-  updateFilters();
-  updateCards();
+  reveal.addEventListener('click', loadMore);
+  activeTag = defaultTagFor(activeMode);
+  if (!config.itemLayout) {
+    renderLegacyFilters();
+    overflowObserver?.observe(filters);
+  }
+  updateSelection();
+  renderCards();
   results.append(list, reveal);
   if (modes.length) {
     if (config.showModeLabels) {
@@ -1050,9 +1184,11 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
   shell.append(layout);
 
   updateTheme();
+  block.classList.add('filters-grid-has-backdrop');
   block.dataset.testid ||= 'filters-grid';
+  if (config.itemLayout) block.prepend(backdrop);
   if (config.itemLayout) block.append(shell);
-  else block.replaceChildren(shell);
+  else block.replaceChildren(backdrop, shell);
 }
 
 export default async function decorate(block: HTMLElement): Promise<void> {
