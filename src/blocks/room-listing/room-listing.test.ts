@@ -409,6 +409,32 @@ describe('room-listing', () => {
     expect(visibleCards(block)).toHaveLength(1);
   });
 
+  it('still reads pages rendered before the label fields existed', async () => {
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      json: async () => ({ data: { listContentList: { items: [room(1, 'rooms')] } } }),
+    })) as unknown as typeof fetch;
+    const block = document.createElement('div');
+    block.className = 'room-listing';
+    block.innerHTML = `
+      <div><div></div></div>
+      <div><div></div></div>
+      <div><div>Rooms and suites</div></div>
+      <div><div><p>Unhurried<br>Private living</p></div></div>
+      <div><div>true</div></div>
+      <div><div>${ROOT}</div></div>
+      <div><div>${FOLDER_CELL}</div></div>
+      <div><div>6</div></div>
+      <div><div></div></div>`;
+    document.body.append(block);
+    decorate(block);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toContain(`PageListing;path=${FOLDER}`);
+    expect(block.querySelector('.room-listing-eyebrow')?.textContent).toBe('Rooms and suites');
+    expect(visibleCards(block)).toHaveLength(1);
+  });
+
   it('drops unsafe urls from the payload', async () => {
     const block = await render([
       room(1, 'rooms', {

@@ -89,9 +89,13 @@ interface ListingLabels {
 }
 
 const DEFAULT_ROW_HEADERS = ['Room type', 'Size', 'Guests', 'Bed', 'View', 'Living space', 'Highlights'] as const;
-// every model field after the identity rows: eyebrow through the overlay remove label (28),
-// then the comparison row headers; identity rows are measured from the tail against this
+// content rows after the identity rows. Pages rendered before the label fields existed carry only
+// the 7 listing fields (eyebrow through the load-more label); current pages carry all 28 fields
+// plus the comparison row headers. Identity rows are measured from the tail against this count.
+const LEGACY_CONTENT_ROW_COUNT = 7;
 const CONTENT_ROW_COUNT = 28 + DEFAULT_ROW_HEADERS.length;
+const contentRowCount = (rowCount: number): number =>
+  rowCount > LEGACY_CONTENT_ROW_COUNT + 2 ? CONTENT_ROW_COUNT : LEGACY_CONTENT_ROW_COUNT;
 
 const COMPARE_ROW_READERS: Array<(room: Room) => string> = [
   (room) => room.categoryLabel,
@@ -1220,7 +1224,10 @@ export default function decorate(block: HTMLElement): void {
     overlaySelectRow,
     overlayRemoveRow,
     ...afterOverlayRows
-  ] = applyBlockIdentity(block, rows, { contentRows: CONTENT_ROW_COUNT, hiddenClass: 'room-listing-config' });
+  ] = applyBlockIdentity(block, rows, {
+    contentRows: contentRowCount(rows.length),
+    hiddenClass: 'room-listing-config',
+  });
   const rowHeaderRows = afterOverlayRows.slice(0, DEFAULT_ROW_HEADERS.length);
   [
     filterRow,
