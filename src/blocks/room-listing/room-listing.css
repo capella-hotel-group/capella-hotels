@@ -1305,6 +1305,27 @@ html.room-listing-locked {
         visibility 0s linear 0.3s;
 }
 
+/* mobile: a column is too narrow for the options (thumbnail, name, size and view), so the
+   list spans the whole rooms row. With the picker unpositioned and top left auto, the list
+   still drops from right under its field while left/right anchor to the row */
+@media (width < 768px) {
+    .room-listing .room-listing-compare-rooms {
+        position: relative;
+    }
+
+    .room-listing .room-listing-compare-picker {
+        position: static;
+    }
+
+    .room-listing .room-listing-compare-picker-list {
+        top: auto;
+        right: 12px;
+        left: 12px;
+        margin-top: 6px;
+        overflow: hidden auto;
+    }
+}
+
 .room-listing .room-listing-compare-picker.is-open .room-listing-compare-picker-list {
     opacity: 1;
     visibility: visible;
