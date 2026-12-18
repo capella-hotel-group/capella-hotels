@@ -40,6 +40,7 @@ function buildBlock({
     'Subscribe',
     layout,
     enableHCaptcha ?? '',
+    'General',
     infoText,
   ];
 
@@ -278,6 +279,7 @@ describe('newsletter-form hCaptcha toggle', () => {
     const request = fetchMock.mock.calls[0]?.[1] as RequestInit;
     const payload = new URLSearchParams(String(request.body));
     expect(payload.get('captchaEnabled')).toBe(enableHCaptcha);
+    expect(payload.get('form')).toBe('General');
     expect(payload.get('captchaValue')).toBe(enableHCaptcha === 'true' ? 'verified-token' : null);
     const captcha = form.querySelector<HTMLElement>('.newsletter-captcha')!;
     expect(captcha.hidden).toBe(true);

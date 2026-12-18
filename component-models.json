@@ -229,25 +229,6 @@
             "value": "highlight"
           }
         ]
-      },
-      {
-        "component": "select",
-        "name": "mode",
-        "label": "Mode",
-        "options": [
-          {
-            "name": "All (always visible)",
-            "value": ""
-          },
-          {
-            "name": "Experiences",
-            "value": "experiences"
-          },
-          {
-            "name": "Destinations",
-            "value": "destinations"
-          }
-        ]
       }
     ]
   },
@@ -503,14 +484,6 @@
       },
       {
         "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
         "name": "locationLabel",
         "label": "Location Label",
         "description": "Shown on the selector until a location is picked.",
@@ -521,11 +494,11 @@
       {
         "component": "text",
         "name": "datesLabel",
-        "label": "Arrival/Depart Label",
+        "label": "Arrival/Departure Label",
         "description": "Shown on the selector until both dates are picked.",
         "valueType": "string",
         "required": true,
-        "value": "ARRIVAL/DEPART"
+        "value": "ARRIVAL/DEPARTURE"
       },
       {
         "component": "text",
@@ -710,14 +683,6 @@
         "value": ""
       },
       {
-        "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
         "component": "richtext",
         "name": "title",
         "label": "Section Title",
@@ -754,7 +719,7 @@
         "component": "text",
         "name": "label",
         "label": "Tab Label",
-        "description": "Caption shown on the thumbnail, e.g. Manors",
+        "description": "Choose Space shows up to 3 space options. Any option after the third is not displayed on the site. Caption shown on the thumbnail, e.g. Manors",
         "valueType": "string",
         "required": true,
         "value": ""
@@ -1285,22 +1250,6 @@
         "placeholder": "e.g., culturists"
       },
       {
-        "component": "text",
-        "valueType": "string",
-        "name": "seoHeading",
-        "label": "SEO Heading (H2)",
-        "description": "Rendered as an H2 for search engines and screen readers; not visible on screen."
-      },
-      {
-        "component": "text",
-        "valueType": "string",
-        "name": "seoHeadingType",
-        "label": "SEO Heading Type",
-        "value": "h2",
-        "hidden": true,
-        "readOnly": true
-      },
-      {
         "component": "boolean",
         "valueType": "boolean",
         "name": "classes_noloop",
@@ -1378,14 +1327,6 @@
         "valueType": "string",
         "value": "",
         "placeholder": "e.g., capella-signature"
-      },
-      {
-        "component": "text",
-        "name": "testId",
-        "label": "Test ID",
-        "valueType": "string",
-        "value": "",
-        "placeholder": "e.g., destination-cards-signature"
       },
       {
         "component": "text",
@@ -1682,14 +1623,6 @@
       },
       {
         "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
         "name": "eyebrow",
         "label": "Eyebrow",
         "valueType": "string",
@@ -1939,15 +1872,6 @@
         "description": "Sets the id attribute on the block, usable as an anchor target.",
         "value": "",
         "placeholder": "e.g., experience-tiles"
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "valueType": "string",
-        "label": "Automation Key",
-        "description": "Adds a data-automation-key attribute so QA can target this instance. Leave empty to omit it.",
-        "value": "",
-        "placeholder": "e.g., homepage-experiences"
       }
     ]
   },
@@ -2763,22 +2687,6 @@
         "name": "showOverlay",
         "label": "Show Media Overlay",
         "value": true
-      },
-      {
-        "component": "text",
-        "valueType": "string",
-        "name": "seoHeading",
-        "label": "SEO Heading (H1)",
-        "description": "Rendered as the page H1 for search engines and screen readers; not visible on screen. Used only when the page has no other H1; slide headings then become H2."
-      },
-      {
-        "component": "text",
-        "valueType": "string",
-        "name": "seoHeadingType",
-        "label": "SEO Heading Type",
-        "value": "h1",
-        "hidden": true,
-        "readOnly": true
       }
     ]
   },
@@ -2958,20 +2866,22 @@
         "value": true
       },
       {
-        "component": "text",
+        "component": "select",
         "valueType": "string",
-        "name": "seoHeading",
-        "label": "SEO Heading (H1)",
-        "description": "Rendered as the page H1 for search engines and screen readers; not visible on screen."
-      },
-      {
-        "component": "text",
-        "valueType": "string",
-        "name": "seoHeadingType",
-        "label": "SEO Heading Type",
-        "value": "h1",
-        "hidden": true,
-        "readOnly": true
+        "name": "activeMode",
+        "label": "Active Toggle Mode",
+        "description": "Which side of the Destinations / Experiences toggle is shown as active on this page.",
+        "required": true,
+        "options": [
+          {
+            "name": "Destinations",
+            "value": "destinations"
+          },
+          {
+            "name": "Experiences",
+            "value": "experiences"
+          }
+        ]
       }
     ]
   },
@@ -3161,6 +3071,134 @@
     ]
   },
   {
+    "id": "highlight-slider",
+    "fields": [
+      {
+        "component": "text",
+        "name": "id",
+        "valueType": "string",
+        "label": "Block ID",
+        "description": "Sets the id attribute on the block, usable as an anchor target.",
+        "value": "",
+        "placeholder": "e.g., highlights"
+      },
+      {
+        "component": "text",
+        "name": "dataTestId",
+        "valueType": "string",
+        "label": "Data Test ID",
+        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
+        "value": "",
+        "placeholder": "highlight-slider"
+      },
+      {
+        "component": "text",
+        "name": "eyebrow",
+        "valueType": "string",
+        "label": "Eyebrow Heading",
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "title",
+        "valueType": "string",
+        "label": "Main Heading",
+        "description": "Use a line break to control where the heading wraps.",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "highlights",
+        "valueType": "string",
+        "label": "Body Text",
+        "description": "Key accommodation features; use a bulleted list or plain paragraphs.",
+        "value": ""
+      },
+      {
+        "component": "aem-content",
+        "name": "primaryLink",
+        "valueType": "string",
+        "label": "Primary Utility Link URL",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "primaryLinkText",
+        "valueType": "string",
+        "label": "Primary Utility Link Label",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "boolean",
+        "name": "primaryLinkOpenInNewTab",
+        "valueType": "boolean",
+        "label": "Primary Link Open in new tab",
+        "value": false
+      },
+      {
+        "component": "aem-content",
+        "name": "secondaryLink",
+        "valueType": "string",
+        "label": "Secondary Utility Link URL",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "secondaryLinkText",
+        "valueType": "string",
+        "label": "Secondary Utility Link Label",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "boolean",
+        "name": "secondaryLinkOpenInNewTab",
+        "valueType": "boolean",
+        "label": "Secondary Link Open in new tab",
+        "value": false
+      }
+    ]
+  },
+  {
+    "id": "highlight-slider-item",
+    "fields": [
+      {
+        "component": "reference",
+        "name": "image",
+        "valueType": "string",
+        "label": "Card Image",
+        "description": "Recommended size: 900 x 1100 px (9:11); keep the key subject clear of the top-left text area.",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "imageAlt",
+        "valueType": "string",
+        "label": "Image Alt Text",
+        "description": "Describes the image for screen readers.",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "cardTitle",
+        "valueType": "string",
+        "label": "Card Heading",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "cardDescription",
+        "valueType": "string",
+        "label": "Card Description",
+        "value": ""
+      }
+    ]
+  },
+  {
     "id": "hotel-architect",
     "fields": [
       {
@@ -3168,14 +3206,6 @@
         "name": "id",
         "label": "Component Anchor ID",
         "description": "Sets the id attribute on the block, usable as an anchor target.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
         "valueType": "string",
         "value": ""
       }
@@ -3474,9 +3504,27 @@
     "fields": [
       {
         "component": "text",
+        "name": "id",
+        "valueType": "string",
+        "label": "Block ID",
+        "description": "Sets the id attribute on the block, usable as an anchor target.",
+        "value": "",
+        "placeholder": "e.g., image-stepper"
+      },
+      {
+        "component": "text",
+        "name": "dataTestId",
+        "valueType": "string",
+        "label": "Data Test ID",
+        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
+        "value": "",
+        "placeholder": "image-stepper"
+      },
+      {
+        "component": "text",
         "name": "eyebrow",
         "valueType": "string",
-        "label": "Eyebrow Heading",
+        "label": "Eyebrow",
         "value": ""
       },
       {
@@ -3492,8 +3540,32 @@
         "name": "introDescription",
         "valueType": "string",
         "label": "Intro Description",
+        "description": "Note: add exactly 3 Image Stepper Items to this block. Any additional items are not displayed.",
         "required": true,
         "value": ""
+      },
+      {
+        "component": "text",
+        "name": "ctaLabel",
+        "valueType": "string",
+        "label": "CTA Label",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "aem-content",
+        "name": "ctaUrl",
+        "valueType": "string",
+        "label": "CTA URL",
+        "description": "Internal pages and external URLs are both supported.",
+        "required": true
+      },
+      {
+        "component": "boolean",
+        "name": "ctaOpenInNewTab",
+        "valueType": "boolean",
+        "label": "Open in New Tab",
+        "value": false
       }
     ]
   },
@@ -3505,7 +3577,6 @@
         "name": "stepHeading",
         "valueType": "string",
         "label": "Step Heading",
-        "description": "Title for this step.",
         "required": true,
         "value": ""
       },
@@ -3514,7 +3585,6 @@
         "name": "stepVideo",
         "valueType": "string",
         "label": "Step Video",
-        "description": "Video for this step.",
         "required": true
       },
       {
@@ -3524,23 +3594,6 @@
         "label": "Step Description",
         "required": true,
         "value": ""
-      },
-      {
-        "component": "text",
-        "name": "ctaLabel",
-        "valueType": "string",
-        "label": "CTA Label",
-        "description": "Link text for this step.",
-        "required": true,
-        "value": ""
-      },
-      {
-        "component": "aem-content",
-        "name": "ctaUrl",
-        "valueType": "string",
-        "label": "CTA URL",
-        "description": "Destination for this step's link.",
-        "required": true
       }
     ]
   },
@@ -3978,6 +4031,15 @@
       },
       {
         "component": "text",
+        "name": "formName",
+        "label": "Form Name",
+        "description": "Value sent as 'form' in the submission payload.",
+        "valueType": "string",
+        "required": true,
+        "value": "General"
+      },
+      {
+        "component": "text",
         "name": "infoText",
         "label": "Info Text",
         "description": "Optional information shown directly below the form title. Leave blank to omit it.",
@@ -4408,14 +4470,6 @@
         "valueType": "string",
         "label": "Block ID",
         "description": "Sets the id attribute on the block, usable as an anchor target.",
-        "value": ""
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "valueType": "string",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute for QA automation. Leave empty to omit it.",
         "value": ""
       },
       {
@@ -4857,15 +4911,8 @@
       },
       {
         "component": "boolean",
-        "name": "visibleInPublish",
-        "label": "Visible in Publish",
-        "valueType": "boolean",
-        "value": false
-      },
-      {
-        "component": "boolean",
         "name": "visibleSeparator",
-        "label": "Visible Separator",
+        "label": "Visible in Editor",
         "valueType": "boolean",
         "value": false
       }
@@ -5005,6 +5052,15 @@
         "description": "Maps the current page to the Newsletter API property code.",
         "valueType": "string",
         "required": true
+      },
+      {
+        "component": "text",
+        "name": "formName",
+        "label": "Form Name",
+        "description": "Value sent as 'form' in the submission payload.",
+        "valueType": "string",
+        "required": true,
+        "value": "General"
       },
       {
         "component": "text",

@@ -1,3 +1,4 @@
+import { moveInstrumentation } from '@/app/scripts.js';
 import { applyBlockIdentity } from '@/utils/block-identity.js';
 import { getBasePathBasedOnEnv, isUniversalEditor, resolveDAMUrl } from '@/utils/env.js';
 import { fetchTagChildren, normalizeTag } from '@/utils/tags.js';
@@ -93,6 +94,13 @@ interface ListingLabels {
 }
 
 const DEFAULT_ROW_HEADERS = ['Room type', 'Size', 'Guests', 'Bed', 'View', 'Living space', 'Highlights'] as const;
+// content rows after the identity rows. Pages rendered before the label fields existed carry only
+// the 7 listing fields (eyebrow through the load-more label); current pages carry all 28 fields
+// plus the comparison row headers. Identity rows are measured from the tail against this count.
+const LEGACY_CONTENT_ROW_COUNT = 7;
+const CONTENT_ROW_COUNT = 28 + DEFAULT_ROW_HEADERS.length;
+const contentRowCount = (rowCount: number): number =>
+  rowCount > LEGACY_CONTENT_ROW_COUNT + 2 ? CONTENT_ROW_COUNT : LEGACY_CONTENT_ROW_COUNT;
 
 const COMPARE_ROW_READERS: Array<(room: Room) => string> = [
   (room) => room.categoryLabel,
@@ -319,6 +327,25 @@ function splitOnLineBreaks(container: Element): void {
   });
 }
 
+/**
+ * Moves the title field into an `<h2>`. A heading only accepts phrasing content, so each
+ * line becomes a `<span>`; the stylesheet shows them as blocks so the stagger still applies.
+ */
+function buildHeading(field: HTMLElement, takeInstrumentation: boolean): HTMLElement {
+  const heading = el('h2', 'room-listing-title');
+  if (takeInstrumentation) moveInstrumentation(field, heading);
+  [...field.childNodes].forEach((node) => {
+    if (node.nodeName === 'P' || node.nodeName === 'DIV') {
+      const line = document.createElement('span');
+      line.append(...node.childNodes);
+      heading.append(line);
+    } else if (node.nodeType !== Node.TEXT_NODE || node.textContent?.trim()) {
+      heading.append(node);
+    }
+  });
+  return heading;
+}
+
 function prepareTitleLines(title: HTMLElement): void {
   [...title.children].forEach((line, index) => {
     const inner = el('span', 'room-listing-title-line-inner');
@@ -348,11 +375,11 @@ function buildHeader(eyebrowRow?: HTMLElement, titleRow?: HTMLElement): HTMLElem
     header.append(eyebrowRow);
   }
   if (titleRow && textOf(titleRow)) {
-    const title = resolveField(titleRow);
-    title.classList.add('room-listing-title');
-    title.setAttribute('role', 'heading');
-    title.setAttribute('aria-level', '2');
-    splitOnLineBreaks(title);
+    const field = resolveField(titleRow);
+    splitOnLineBreaks(field);
+    const title = buildHeading(field, field !== titleRow);
+    if (field === titleRow) titleRow.replaceChildren(title);
+    else field.replaceWith(title);
     header.append(titleRow);
     if (!prefersReducedMotion() && !isUniversalEditor() && 'IntersectionObserver' in window) {
       prepareTitleLines(title);
@@ -1324,7 +1351,10 @@ export default function decorate(block: HTMLElement): void {
     overlaySelectRow,
     overlayRemoveRow,
     ...afterOverlayRows
-  ] = applyBlockIdentity(block, rows, { contentRows: 7, hiddenClass: 'room-listing-config' });
+  ] = applyBlockIdentity(block, rows, {
+    contentRows: contentRowCount(rows.length),
+    hiddenClass: 'room-listing-config',
+  });
   const rowHeaderRows = afterOverlayRows.slice(0, DEFAULT_ROW_HEADERS.length);
   [
     filterRow,

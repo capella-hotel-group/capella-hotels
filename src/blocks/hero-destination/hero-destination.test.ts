@@ -156,7 +156,7 @@ describe('hero-destination pause mechanism', () => {
     expect(block.querySelector('.hero-destination-track')?.hasAttribute('role')).toBe(false);
   });
 
-  it('promotes the first heading to h1 only in the first section of a page without one', () => {
+  it('adds a hidden h1 only in the first section of a page without one, keeping slide headings h2', () => {
     document.body.innerHTML = '<main><div class="section"></div><div class="section"></div></main>';
     const [first, second] = document.querySelectorAll('.section');
     const lead = buildBlock(['true', '5'], 2, 'image');
@@ -166,11 +166,27 @@ describe('hero-destination pause mechanism', () => {
     second.append(later);
     decorate(later);
 
-    expect([...lead.querySelectorAll('.hero-destination-heading')].map((h) => h.tagName)).toEqual(['H1', 'H2']);
+    expect(document.querySelectorAll('main h1')).toHaveLength(1);
+    expect(lead.firstElementChild?.tagName).toBe('H1');
+    expect(lead.firstElementChild?.className).toBe('hero-destination-seo-heading');
+    expect(later.querySelector('h1')).toBeNull();
+    expect([...lead.querySelectorAll('.hero-destination-heading')].map((h) => h.tagName)).toEqual(['H2', 'H2']);
     expect([...later.querySelectorAll('.hero-destination-heading')].map((h) => h.tagName)).toEqual(['H2', 'H2']);
   });
 
-  it('keeps an authored SEO h1 and renders every slide heading as h2', () => {
+  it('mirrors the active slide heading in the hidden h1', () => {
+    document.body.innerHTML = '<main><div class="section"></div></main>';
+    const block = buildBlock(['true', '5'], 2, 'image');
+    document.querySelector('.section')!.append(block);
+    decorate(block);
+    const h1 = block.querySelector('h1.hero-destination-seo-heading');
+
+    expect(h1?.textContent).toBe('Slide 0');
+    block.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1]!.click();
+    expect(h1?.textContent).toBe('Slide 1');
+  });
+
+  it('drops a legacy authored SEO h1 row in favour of the dynamic heading', () => {
     document.body.innerHTML = '<main><div class="section"></div></main>';
     const block = buildBlock(['true', '5'], 2, 'image');
     block.insertAdjacentHTML('beforeend', '<div><div><h1>Capella Destinations</h1></div></div>');
@@ -179,14 +195,13 @@ describe('hero-destination pause mechanism', () => {
 
     const h1s = block.querySelectorAll('h1');
     expect(h1s).toHaveLength(1);
-    expect(h1s[0].className).toBe('hero-destination-seo-heading');
-    expect([...block.querySelectorAll('.hero-destination-heading')].map((h) => h.tagName)).toEqual(['H2', 'H2']);
+    expect(h1s[0].textContent).toBe('Slide 0');
+    expect(block.querySelectorAll('.hero-destination-slide')).toHaveLength(2);
   });
 
-  it('drops the SEO h1 when the page already has a visible h1', () => {
+  it('adds no h1 when the page already has a visible h1', () => {
     document.body.innerHTML = '<main><div class="section"><h1>Visible title</h1></div></main>';
     const block = buildBlock(['true', '5'], 2, 'image');
-    block.insertAdjacentHTML('beforeend', '<div><div><h1>Hidden</h1></div></div>');
     document.querySelector('.section')!.append(block);
     decorate(block);
 
@@ -494,6 +509,29 @@ describe('hero-destination merged intro and media', () => {
     decorate(el);
     await jest.advanceTimersByTimeAsync(1000);
     const video = el.querySelector('video')!;
+    Object.defineProperty(video, 'paused', { configurable: true, value: false });
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(active(el)).toBe(0);
+    video.dispatchEvent(new Event('ended'));
+    await jest.advanceTimersByTimeAsync(1);
+    expect(active(el)).toBe(1);
+  });
+
+  it('starts loading the next video while the current slide is showing', async () => {
+    const el = block([], [imageItem(0), videoItem(1)]);
+    decorate(el);
+    const source = el.querySelector('video source')!;
+    expect(source.getAttribute('src')).toBeNull();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(active(el)).toBe(0);
+    expect(source.getAttribute('src')).toBe('/v-1.mp4');
+  });
+
+  it('keeps holding a video slide whose slow load recovered after the timeout', async () => {
+    const el = block([], [videoItem(0), imageItem(1)]);
+    decorate(el);
+    const video = el.querySelector('video')!;
+    await jest.advanceTimersByTimeAsync(6000);
     Object.defineProperty(video, 'paused', { configurable: true, value: false });
     await jest.advanceTimersByTimeAsync(10_000);
     expect(active(el)).toBe(0);

@@ -215,6 +215,24 @@ describe('text-with-cta hCaptcha', () => {
     expect(block.querySelector('.text-with-cta-description')?.textContent).toBe('Stay in the know');
   });
 
+  it('renders the title as an h3 with one span per paragraph and keeps its editor instrumentation', () => {
+    const block = buildBlock();
+    const cell = block.children[2]!.firstElementChild!;
+    cell.setAttribute('data-aue-prop', 'title');
+    cell.innerHTML = '<p>Join</p><p>Capella</p>';
+
+    decorate(block);
+
+    const title = block.querySelector('.text-with-cta-title')!;
+    expect(title.tagName).toBe('H3');
+    expect(title.querySelector('p')).toBeNull();
+    expect([...title.children].map((line) => `${line.tagName}:${line.textContent}`)).toEqual([
+      'SPAN:Join',
+      'SPAN:Capella',
+    ]);
+    expect(title.getAttribute('data-aue-prop')).toBe('title');
+  });
+
   it('omits the info text element when the field is blank', () => {
     const block = buildBlock(undefined, undefined, '');
 
@@ -306,6 +324,7 @@ describe('text-with-cta hCaptcha', () => {
         property: 'CHR',
         captchaEnabled: true,
         captchaToken: 'verified-token',
+        formName: 'General',
       }),
     );
     expect(api.reset).toHaveBeenCalledWith('captcha-widget');
@@ -438,6 +457,9 @@ const TRAILING_CELLS = [
 function toCurrentLayout(block: HTMLElement, dropInfoText = false): void {
   const row = block.querySelector<HTMLElement>('[data-aue-model]')!;
   row.children[9].remove();
+  const formName = document.createElement('div');
+  formName.textContent = 'General';
+  row.children[12]?.before(formName);
   if (dropInfoText) row.lastElementChild!.remove();
   row.removeAttribute('data-aue-model');
   TRAILING_CELLS.forEach((html) => {

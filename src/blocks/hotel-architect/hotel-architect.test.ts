@@ -15,7 +15,7 @@ jest.mock(
   { virtual: true },
 );
 
-const IDENTITY_ROWS = '<div><div>the-architect</div></div><div><div>architect-qa</div></div>';
+const IDENTITY_ROWS = '<div><div>the-architect</div></div>';
 
 interface RitualOptions {
   images?: number;
@@ -112,7 +112,7 @@ describe('hotel-architect with a single ritual', () => {
     decorate(block);
 
     expect(block.id).toBe('the-architect');
-    expect(block.dataset.testId).toBe('architect-qa');
+    expect(block.dataset.testId).toBeUndefined();
     expect(block.querySelector('[role="tablist"]')).toBeNull();
     expect(block.classList.contains('hotel-architect-has-card')).toBe(true);
 

@@ -1,5 +1,6 @@
-/* Figma: listing 10407:27214 (desktop), 10751:26359 (tablet), 10751:26515 (mobile);
-   compare tray 10414:30483; comparison overlay 10414:30533.
+/* Figma (page "2026 12 01 - Batch 2 Sign Off"): listing Accommodation-D 12666:63444,
+   Accommodation-T 12666:66566, Accommodation-M 12666:66706; room comparison 12646:53916
+   (compare tray 12646:53923, comparison overlay 12646:53973).
    Every value bound to a Figma variable uses its token. Values the Figma file itself
    leaves raw (no variable bound) use the token with the same value on the same scale
    where one exists; the rest stay as numbers and are marked "Figma raw". */
@@ -9,13 +10,15 @@
     /* Figma raw: media-button / remove chip fill */
     --room-listing-chip: rgb(255 255 255 / 92%);
     --room-listing-overlay: rgb(0 0 0 / 32%);
-    /* Figma raw: compare-tray (sticky) 10414:30483 drop shadow */
+    /* Figma raw: compare-tray (sticky) 12646:53923 drop shadow */
     --room-listing-shadow:
         -24px 181px 51px 0 rgb(0 0 0 / 0%), -15px 116px 47px 0 rgb(0 0 0 / 1%), -9px 65px 39px 0 rgb(0 0 0 / 5%),
         -4px 29px 29px 0 rgb(0 0 0 / 9%), -1px 7px 16px 0 rgb(0 0 0 / 10%);
     --room-listing-gutter: var(--dimension-layout-module-padding-inline-s);
     /* Figma raw: room-grid row gap 48 / 56 / 64 */
     --room-listing-row-gap: 48px;
+    /* heading-to-menu and menu-to-grid; desktop overrides it with a raw Figma value */
+    --room-listing-heading-gap: var(--dimension-spacing-heading-to-content);
 
     width: 100%;
     max-width: calc(1280px + 2 * var(--room-listing-gutter));
@@ -113,6 +116,8 @@
     display: grid;
     gap: var(--dimension-spacing-eyebrow-to-title);
     color: var(--color-text-main-heading);
+    /* mobile centres the heading; tablet and up restore the staggered left layout */
+    text-align: center;
 }
 
 .room-listing .room-listing-header > div {
@@ -121,7 +126,6 @@
 
 .room-listing .room-listing-eyebrow {
     margin: 0;
-    padding-inline-start: var(--dimension-spacing-general-2xl);
     text-box-trim: trim-both;
     text-box-edge: cap alphabetic;
 }
@@ -142,9 +146,15 @@
     color: inherit;
 }
 
-/* same stagger as offers-carousel: soft breaks are split into lines, every even line is indented */
+/* each title line is a span inside the heading, so it is given its own line */
+.room-listing .room-listing-title > * {
+    display: block;
+}
+
+/* same stagger as offers-carousel (tablet and up): soft breaks are split into lines,
+   every even line is indented */
 .room-listing .room-listing-title > :nth-child(even) {
-    padding-inline-start: var(--dimension-spacing-general-2xl);
+    padding-inline-start: 0;
 }
 
 .room-listing .room-listing-title-line {
@@ -179,7 +189,7 @@
 /* ---------- filters ---------- */
 
 .room-listing .room-listing-filters-container {
-    margin-block-start: var(--dimension-spacing-heading-to-content);
+    margin-block-start: var(--room-listing-heading-gap);
 }
 
 .room-listing .room-listing-filters-container:empty {
@@ -227,7 +237,7 @@
 /* ---------- grid ---------- */
 
 .room-listing .room-listing-status {
-    margin: var(--dimension-spacing-heading-to-content) 0 0;
+    margin: var(--room-listing-heading-gap) 0 0;
     font-size: var(--typography-fontsize-body-m);
     line-height: var(--typography-line-height-body-md);
 }
@@ -240,7 +250,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--room-listing-row-gap) var(--dimension-layout-module-gutter-l);
-    margin-top: var(--dimension-spacing-heading-to-content);
+    margin-top: var(--room-listing-heading-gap);
 }
 
 .room-listing .room-listing-card {
@@ -435,22 +445,22 @@
     margin: 0;
 }
 
+.room-listing .room-listing-card-eyebrow {
+    color: var(--color-text-main-information);
+}
+
 .room-listing .room-listing-card-description {
     margin: 0;
     color: var(--color-text-main-body);
 }
 
-/* mobile: a 2-column spec grid */
-.room-listing .room-listing-specs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: center;
-    /* Figma raw: mobile spec grid gap */
-    gap: 16px 40px;
-}
-
+/* size and guests share the first line, view wraps below */
 .room-listing .room-listing-spec-row {
-    display: contents;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    /* Figma raw: spec-row gap */
+    gap: 12px var(--dimension-spacing-general-xl);
 }
 
 .room-listing .room-listing-spec {
@@ -462,23 +472,16 @@
     color: var(--color-text-main-information);
 }
 
+/* mobile: the third spec always opens row 2, whatever the length of the first two */
+.room-listing .room-listing-spec:nth-child(3) {
+    flex-basis: 100%;
+}
+
 .room-listing .room-listing-spec svg {
     flex: 0 0 24px;
     width: 24px;
     height: 24px;
     color: var(--color-icon-main-information);
-}
-
-.room-listing .room-listing-spec-size {
-    order: 1;
-}
-
-.room-listing .room-listing-spec-view {
-    order: 2;
-}
-
-.room-listing .room-listing-spec-guests {
-    order: 3;
 }
 
 .room-listing .room-listing-compare-toggle {
@@ -561,11 +564,13 @@
 
 /* ---------- buttons ---------- */
 
-/* Figma: the text stack carries a 12px bottom pad on top of the 24px stack-to-CTA gap */
+/* Figma: the text stack carries a 12px bottom pad on top of the 24px stack-to-CTA gap.
+   Mobile and tablet push the text link to the row end; desktop keeps it beside the button. */
 .room-listing .room-listing-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
     gap: var(--dimension-spacing-general-xl) var(--dimension-spacing-general-3xl);
     margin-top: var(--dimension-spacing-general-s);
 }
@@ -1177,7 +1182,7 @@ html.room-listing-locked {
     bottom: 14px;
 }
 
-/* Figma raw: remove chip padding 6/10, gap 6, icon 16, inset 8 mobile / 12 from tablet */
+/* Figma raw: remove chip 12646:53988, padding 6/10, gap 6, icon 16, inset 8 mobile (13396:41866) / 12 from tablet */
 .room-listing .room-listing-compare-remove {
     position: absolute;
     top: 8px;
@@ -1224,7 +1229,7 @@ html.room-listing-locked {
     place-items: center;
     aspect-ratio: 4 / 3;
     padding: 16px;
-    /* Figma raw: empty column frame 10414:30678 */
+    /* Figma raw: empty column frame 12646:54118 */
     border: 1px dashed #b8b8b7;
     background: #f9f6f6;
     color: #6e6e6c;
@@ -1233,7 +1238,7 @@ html.room-listing-locked {
     text-align: center;
 }
 
-/* custom room picker: Figma 10414:30797 (field) and 10414:30853 (room list), all raw values */
+/* custom room picker: Figma 12646:54237 (field) and 12646:54293 (room list), all raw values */
 .room-listing .room-listing-compare-picker {
     position: relative;
 }
@@ -1571,28 +1576,21 @@ html.room-listing-locked {
 
     .room-listing .room-listing-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        /* Figma: tablet room-grid gap 24 (desktop goes back to the module gutter) */
+        column-gap: var(--dimension-spacing-general-xl);
     }
 
-    /* tablet stacks the specs */
-    .room-listing .room-listing-specs {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        /* Figma raw: tablet specs gap 12, spec rows 8 */
-        gap: 12px;
+    .room-listing .room-listing-spec:nth-child(3) {
+        flex-basis: auto;
     }
 
-    .room-listing .room-listing-spec-row {
-        display: grid;
-        gap: 8px;
+    .room-listing .room-listing-header {
+        text-align: start;
     }
 
-    .room-listing .room-listing-spec-guests {
-        order: 2;
-    }
-
-    .room-listing .room-listing-spec-view {
-        order: 3;
+    .room-listing .room-listing-eyebrow,
+    .room-listing .room-listing-title > :nth-child(even) {
+        padding-inline-start: var(--dimension-spacing-general-2xl);
     }
 
     /* from tablet the tray floats in the corner (Figma 13396:42209: 30 from the edges) */
@@ -1663,24 +1661,23 @@ html.room-listing-locked {
 @media (width >= 1200px) {
     .room-listing {
         --room-listing-row-gap: 64px;
+        /* Figma raw: desktop Heading / featured-room gap 48 (not bound to heading-to-content) */
+        --room-listing-heading-gap: 48px;
     }
 
-    /* eyebrow, title, description and specs sit 24px apart; the actions sit 48px below the specs */
+    .room-listing .room-listing-grid {
+        column-gap: var(--dimension-layout-module-gutter-l);
+    }
+
+    /* eyebrow, title, description and specs sit 24px apart; the actions sit 48px below the specs.
+       Desktop keeps button and link side by side, with compare at the row end. */
     .room-listing .room-listing-actions {
+        justify-content: flex-start;
         margin-top: var(--dimension-spacing-general-xl);
     }
 
     /* desktop: the specs share one row and wrap when the card is narrow */
-    .room-listing .room-listing-specs {
-        align-items: flex-start;
-        gap: var(--dimension-spacing-general-2xl);
-    }
-
     .room-listing .room-listing-spec-row {
-        display: flex;
-        flex: 0 1 auto;
-        flex-wrap: wrap;
-        min-width: 0;
         gap: var(--dimension-spacing-general-m) var(--dimension-spacing-general-3xl);
     }
 

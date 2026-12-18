@@ -19,7 +19,7 @@ const FORM_FIELDS = [
   'consentLabel',
   'submitLabel',
 ] as const;
-const CONFIG_FIELDS = ['enableHCaptcha', 'errorMessage', 'propertyOptions'] as const;
+const CONFIG_FIELDS = ['enableHCaptcha', 'errorMessage', 'propertyOptions', 'formName'] as const;
 /** Read from the end of the row: the optional `infoText` before them drops its cell when blank. */
 const TRAILING_FIELDS = [
   'salutationError',
@@ -56,6 +56,7 @@ const DEFAULTS = {
   successButtonLabel: 'Done',
 } satisfies Partial<Record<FieldName, string>>;
 
+const DEFAULT_FORM_NAME = 'General';
 const DEFAULT_SUCCESS_HEADING = ['Thank you', 'for subscribing'];
 const DEFAULT_SUCCESS_MESSAGE =
   'You have successfully joined our mailing list. Look out for the latest news and exclusive offers from Capella.';
@@ -133,6 +134,25 @@ const cellsOf = (row: HTMLElement): HTMLElement[] => [...row.querySelectorAll<HT
 
 /** The row's single content cell, or the row itself when the field emitted bare nodes. */
 const contentOf = (row?: HTMLElement): Element | undefined => (row ? cellsOf(row)[0] || row : undefined);
+
+/**
+ * Moves the title cell into an `<h3>`. A heading only accepts phrasing content, so each
+ * authored paragraph becomes a `<span>` (shown as a block, one per line).
+ */
+function buildTitle(cell: Element): HTMLElement {
+  const heading = el('h3', `${BLOCK}-title`);
+  moveInstrumentation(cell, heading);
+  [...cell.childNodes].forEach((node) => {
+    if (node.nodeName === 'P' || node.nodeName === 'DIV') {
+      const line = document.createElement('span');
+      line.append(...node.childNodes);
+      heading.append(line);
+    } else {
+      heading.append(node);
+    }
+  });
+  return heading;
+}
 
 /**
  * Every block-level field emits exactly one cell, so only item rows hold several.
@@ -577,6 +597,7 @@ function buildSignupForm(row: Element, legacyInfoTextCell?: Element): SignupForm
       property,
       captchaEnabled: enableHCaptcha,
       captchaToken,
+      formName: label('formName', DEFAULT_FORM_NAME),
     });
     submit.removeAttribute('aria-busy');
 
@@ -671,10 +692,7 @@ export default function decorate(block: HTMLElement): void {
   const text = el('div', `${BLOCK}-text`);
 
   const titleCell = contentOf(titleRow);
-  if (titleCell) {
-    titleCell.classList.add(`${BLOCK}-title`);
-    text.append(titleCell);
-  }
+  if (titleCell) text.append(buildTitle(titleCell));
 
   const descriptionCell = contentOf(descriptionRow);
   if (descriptionCell) {

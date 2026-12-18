@@ -51,25 +51,6 @@
               "value": "highlight"
             }
           ]
-        },
-        {
-          "component": "select",
-          "name": "mode",
-          "label": "Mode",
-          "options": [
-            {
-              "name": "All (always visible)",
-              "value": ""
-            },
-            {
-              "name": "Experiences",
-              "value": "experiences"
-            },
-            {
-              "name": "Destinations",
-              "value": "destinations"
-            }
-          ]
         }
       ]
     },
@@ -154,6 +135,7 @@
         "offers-carousel",
         "featured-highlights",
         "content-carousel",
+        "highlight-slider",
         "image-gallery",
         "image-stepper",
         "text-with-cta",

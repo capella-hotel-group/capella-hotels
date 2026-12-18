@@ -38,9 +38,27 @@
       "fields": [
         {
           "component": "text",
+          "name": "id",
+          "valueType": "string",
+          "label": "Block ID",
+          "description": "Sets the id attribute on the block, usable as an anchor target.",
+          "value": "",
+          "placeholder": "e.g., image-stepper"
+        },
+        {
+          "component": "text",
+          "name": "dataTestId",
+          "valueType": "string",
+          "label": "Data Test ID",
+          "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
+          "value": "",
+          "placeholder": "image-stepper"
+        },
+        {
+          "component": "text",
           "name": "eyebrow",
           "valueType": "string",
-          "label": "Eyebrow Heading",
+          "label": "Eyebrow",
           "value": ""
         },
         {
@@ -56,8 +74,32 @@
           "name": "introDescription",
           "valueType": "string",
           "label": "Intro Description",
+          "description": "Note: add exactly 3 Image Stepper Items to this block. Any additional items are not displayed.",
           "required": true,
           "value": ""
+        },
+        {
+          "component": "text",
+          "name": "ctaLabel",
+          "valueType": "string",
+          "label": "CTA Label",
+          "required": true,
+          "value": ""
+        },
+        {
+          "component": "aem-content",
+          "name": "ctaUrl",
+          "valueType": "string",
+          "label": "CTA URL",
+          "description": "Internal pages and external URLs are both supported.",
+          "required": true
+        },
+        {
+          "component": "boolean",
+          "name": "ctaOpenInNewTab",
+          "valueType": "boolean",
+          "label": "Open in New Tab",
+          "value": false
         }
       ]
     },
@@ -69,7 +111,6 @@
           "name": "stepHeading",
           "valueType": "string",
           "label": "Step Heading",
-          "description": "Title for this step.",
           "required": true,
           "value": ""
         },
@@ -78,7 +119,6 @@
           "name": "stepVideo",
           "valueType": "string",
           "label": "Step Video",
-          "description": "Video for this step.",
           "required": true
         },
         {
@@ -88,23 +128,6 @@
           "label": "Step Description",
           "required": true,
           "value": ""
-        },
-        {
-          "component": "text",
-          "name": "ctaLabel",
-          "valueType": "string",
-          "label": "CTA Label",
-          "description": "Link text for this step.",
-          "required": true,
-          "value": ""
-        },
-        {
-          "component": "aem-content",
-          "name": "ctaUrl",
-          "valueType": "string",
-          "label": "CTA URL",
-          "description": "Destination for this step's link.",
-          "required": true
         }
       ]
     }

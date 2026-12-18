@@ -13,27 +13,33 @@ describe('separator', () => {
     document.body.replaceChildren();
   });
 
-  it('uses authored padding, hides on publish by default, and preserves authored fields', () => {
-    const block = createBlock(['30px', '80px', 'false', 'true']);
+  it('uses authored padding and shows the line in the editor when enabled', () => {
+    const block = createBlock(['30px', '80px', 'true']);
     block.children[0]?.setAttribute('data-aue-prop', 'topPadding');
 
     decorate(block);
 
     expect(block.style.getPropertyValue('--separator-padding-top')).toBe('30px');
     expect(block.style.getPropertyValue('--separator-padding-bottom')).toBe('80px');
-    expect(block.classList.contains('separator--publish-hidden')).toBe(true);
     expect(block.classList.contains('separator--with-line')).toBe(true);
     expect(block.querySelector('[data-aue-prop="topPadding"]')).not.toBeNull();
     expect(block.dataset.testid).toBe('separator');
   });
 
-  it('shows on publish when enabled and omits the line unless selected', () => {
-    const block = createBlock(['10px', '20px', 'true', 'false']);
+  it('does not show the line in the editor unless selected', () => {
+    const block = createBlock(['10px', '20px', 'false']);
 
     decorate(block);
 
-    expect(block.classList.contains('separator--publish-hidden')).toBe(false);
     expect(block.classList.contains('separator--with-line')).toBe(false);
+  });
+
+  it('preserves the line setting in content authored with the previous model', () => {
+    const block = createBlock(['30px', '80px', 'false', 'true']);
+
+    decorate(block);
+
+    expect(block.classList.contains('separator--with-line')).toBe(true);
   });
 
   it('falls back to safe defaults for missing or invalid values', () => {
@@ -43,6 +49,6 @@ describe('separator', () => {
 
     expect(block.style.getPropertyValue('--separator-padding-top')).toBe('10px');
     expect(block.style.getPropertyValue('--separator-padding-bottom')).toBe('10px');
-    expect(block.classList.contains('separator--publish-hidden')).toBe(true);
+    expect(block.classList.contains('separator--with-line')).toBe(false);
   });
 });

@@ -7,6 +7,9 @@ import type { ExperienceCard, ExperienceReference } from '@/types/experience.js'
 const ALLOWED_TAGS = new Set(['p', 'br', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'blockquote']);
 const STYLESHEET = '/styles/experience-modal.css';
 const SLIDE_DURATION = 500;
+const ANCHOR_VIEWPORT_GAP = 24;
+const ANCHOR_MIN_HEIGHT = 600;
+const CLOSE_DURATION = 550;
 let stylesheetPromise: Promise<void> | undefined;
 
 const canAnimate = () =>
@@ -20,6 +23,7 @@ interface ExperienceModalOptions {
   showModalEyebrow?: boolean;
   showModalCategoryTag?: boolean;
   categoryFromLocation?: boolean;
+  anchor?: HTMLElement;
 }
 
 function ensureStylesheet(): Promise<void> {
@@ -170,11 +174,84 @@ export function createExperienceModal(options: ExperienceModalOptions) {
   closeButton.setAttribute('aria-label', 'Close details');
   panel.append(closeButton);
   overlay.append(panel);
+  const { anchor } = options;
+  if (anchor) overlay.classList.add('filters-grid-modal-anchored');
+  let trigger: HTMLElement | undefined;
+  const headerOffset = () => {
+    const header = document.querySelector<HTMLElement>('header');
+    return header && getComputedStyle(header).position === 'fixed' ? header.offsetHeight : 0;
+  };
+  // The list box, the height of its first two card rows, and the row holding the clicked card.
+  const measure = () => {
+    const rect = anchor!.getBoundingClientRect();
+    const items = [...anchor!.children] as HTMLElement[];
+    const rows: { top: number; bottom: number }[] = [];
+    items.forEach((item) => {
+      const box = item.getBoundingClientRect();
+      const row = rows.find(({ top }) => Math.abs(top - box.top) < 2);
+      if (row) row.bottom = Math.max(row.bottom, box.bottom);
+      else rows.push({ top: box.top, bottom: box.bottom });
+    });
+    rows.sort((a, b) => a.top - b.top);
+    const item = trigger ? items.find((candidate) => candidate.contains(trigger!)) : undefined;
+    const itemTop = item?.getBoundingClientRect().top;
+    const clicked = rows.find(({ top }) => itemTop !== undefined && Math.abs(top - itemTop) < 2) ||
+      rows[0] || { top: rect.top, bottom: rect.top };
+    const twoRows = rows.length ? rows[Math.min(1, rows.length - 1)]!.bottom - rows[0]!.top : rect.height || 0;
+    return { rect, clicked, twoRows, listBottom: rect.top + (rect.height || 0) };
+  };
+  // Vertically centred on the clicked row, without leaving the list.
+  const popupTop = ({ rect, clicked, listBottom }: ReturnType<typeof measure>, height: number) => {
+    const centred = (clicked.top + clicked.bottom) / 2 - height / 2;
+    return Math.min(Math.max(centred, rect.top), Math.max(rect.top, listBottom - height));
+  };
+  // Custom properties only take effect through the desktop anchored CSS.
+  const position = () => {
+    if (!anchor) return;
+    if (typeof window.matchMedia === 'function' && !window.matchMedia('(min-width: 1200px)').matches) return;
+    let measured = measure();
+    // Width first, so the content height measured below matches the final layout.
+    panel.style.setProperty('--filters-grid-modal-width', `${Math.round(measured.rect.width)}px`);
+    const safeTop = headerOffset() + ANCHOR_VIEWPORT_GAP;
+    const safeBottom = window.innerHeight - ANCHOR_VIEWPORT_GAP;
+    const minHeight = panel.classList.contains('filters-grid-modal-no-cta')
+      ? measured.twoRows
+      : Math.max(ANCHOR_MIN_HEIGHT, measured.twoRows);
+    const height = Math.min(Math.max(minHeight, panel.scrollHeight), safeBottom - safeTop);
+    let top = popupTop(measured, height);
+    // Scroll only as far as needed to fit the popup between the header and the viewport bottom.
+    let delta = 0;
+    if (top < safeTop) delta = top - safeTop;
+    else if (top + height > safeBottom) delta = Math.min(top + height - safeBottom, top - safeTop);
+    if (delta) {
+      window.scrollBy({ top: delta });
+      measured = measure();
+      top = popupTop(measured, height);
+    }
+    panel.style.setProperty('--filters-grid-modal-left', `${Math.round(measured.rect.left)}px`);
+    panel.style.setProperty('--filters-grid-modal-top', `${Math.round(top)}px`);
+    panel.style.setProperty('--filters-grid-modal-width', `${Math.round(measured.rect.width)}px`);
+    panel.style.setProperty('--filters-grid-modal-anchor-height', `${Math.round(measured.twoRows)}px`);
+  };
   let lastFocused: HTMLElement | null = null;
-  const close = () => {
+  let closeTimer: number | undefined;
+  const finishClose = () => {
+    closeTimer = undefined;
     overlay.hidden = true;
     panel.querySelector('.filters-grid-modal-content')?.remove();
     document.body.classList.remove('filters-grid-modal-open');
+  };
+  const close = () => {
+    if (overlay.hidden || closeTimer !== undefined) return;
+    window.removeEventListener('resize', position);
+    if (anchor) {
+      // Anchored popups play their exit transition before being hidden.
+      overlay.classList.remove('is-open');
+      anchor.classList.remove('filters-grid-modal-anchor-covered');
+      closeTimer = window.setTimeout(finishClose, CLOSE_DURATION);
+    } else {
+      finishClose();
+    }
     lastFocused?.focus({ preventScroll: true });
   };
   closeButton.addEventListener('click', close);
@@ -182,7 +259,7 @@ export function createExperienceModal(options: ExperienceModalOptions) {
     if (event.target === overlay) close();
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !overlay.hidden) close();
+    if (event.key === 'Escape') close();
   });
   overlay.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
@@ -205,10 +282,17 @@ export function createExperienceModal(options: ExperienceModalOptions) {
     category: string,
     eyebrow = '',
     showCategory = options.showModalCategoryTag ?? Boolean(category.trim()),
+    openedFrom?: HTMLElement,
   ) => {
     const details = card.modalDetails;
     if (!details) return;
+    trigger = openedFrom;
     await ensureStylesheet();
+    const reopening = closeTimer !== undefined;
+    if (reopening) {
+      window.clearTimeout(closeTimer);
+      closeTimer = undefined;
+    }
     panel.querySelector('.filters-grid-modal-content')?.remove();
     const content = node('div', 'content');
     const variant = normalizeChoice(details.modalImageAspectRatioVariant) === 'wide' ? 'wide' : 'square';
@@ -284,9 +368,19 @@ export function createExperienceModal(options: ExperienceModalOptions) {
     }
     content.append(body);
     panel.append(content);
-    if (overlay.hidden) lastFocused = document.activeElement as HTMLElement | null;
+    if (overlay.hidden || reopening) lastFocused = document.activeElement as HTMLElement | null;
     overlay.hidden = false;
     document.body.classList.add('filters-grid-modal-open');
+    // Measure after the scroll lock, which can remove the page scrollbar and shift the grid.
+    if (anchor) {
+      position();
+      window.addEventListener('resize', position);
+      anchor.classList.add('filters-grid-modal-anchor-covered');
+      // Restart from the closed state so the open transition plays, also when switching cards.
+      overlay.classList.remove('is-open');
+      void overlay.offsetWidth;
+      overlay.classList.add('is-open');
+    }
     closeButton.focus({ preventScroll: true });
   };
 

@@ -10,8 +10,7 @@
             "template": {
               "name": "Hero Video",
               "model": "hero-video",
-              "filter": "hero-video",
-              "seoHeadingType": "h1"
+              "filter": "hero-video"
             }
           }
         }
@@ -95,20 +94,16 @@
           "value": true
         },
         {
-          "component": "text",
+          "component": "select",
           "valueType": "string",
-          "name": "seoHeading",
-          "label": "SEO Heading (H1)",
-          "description": "Rendered as the page H1 for search engines and screen readers; not visible on screen."
-        },
-        {
-          "component": "text",
-          "valueType": "string",
-          "name": "seoHeadingType",
-          "label": "SEO Heading Type",
-          "value": "h1",
-          "hidden": true,
-          "readOnly": true
+          "name": "activeMode",
+          "label": "Active Toggle Mode",
+          "description": "Which side of the Destinations / Experiences toggle is shown as active on this page.",
+          "required": true,
+          "options": [
+            { "name": "Destinations", "value": "destinations" },
+            { "name": "Experiences", "value": "experiences" }
+          ]
         }
       ]
     },

@@ -23,39 +23,33 @@ const BASE_CONFIG = [
 ];
 
 describe('hero-video parseConfig', () => {
-  it('keeps the server-rendered <h1> from the collapsed SEO heading field', () => {
-    const rows = [...BASE_CONFIG, 'true', '<h1>Capella Hotels</h1>'].map((cell) => row(cell));
-    const config = parseConfig(rows);
+  it.each([
+    ['legacy SEO h1 row', ['true', '<h1>Capella Hotels</h1>'], true],
+    ['legacy plain-text SEO row', ['false', 'Capella Hotels'], false],
+    ['legacy SEO row without the show-overlay row', ['<h1>Capella Hotels</h1>'], true],
+    ['no SEO row', ['true'], true],
+  ])('ignores the removed SEO heading field (%s)', (_label, extra, showOverlay) => {
+    const config = parseConfig([...BASE_CONFIG, ...extra].map((cell) => row(cell)));
 
-    expect(config.seoHeading).toBe('Capella Hotels');
-    expect(config.seoHeadingEl).toBe(rows[8].querySelector('h1'));
-    expect(config.showOverlay).toBe(true);
+    expect(config).not.toHaveProperty('seoHeading');
+    expect(config).toMatchObject({ prefix: 'See', suffix: 'with new eyes', showOverlay, activeMode: null });
   });
 
-  it('falls back to plain heading text when the heading type is not saved', () => {
-    const config = parseConfig([...BASE_CONFIG, 'false', 'Capella Hotels'].map((cell) => row(cell)));
+  it.each([
+    ['experiences', 'experiences'],
+    ['Destinations', 'destinations'],
+    ['', null],
+    ['unknown', null],
+  ])('reads the active mode %j as %j', (cell, expected) => {
+    const config = parseConfig([...BASE_CONFIG, 'true', cell].map((value) => row(value)));
 
-    expect(config).toMatchObject({ seoHeading: 'Capella Hotels', seoHeadingEl: null, showOverlay: false });
+    expect(config.activeMode).toBe(expected);
   });
 
-  it('reads the heading when content predates the show-overlay row', () => {
-    const config = parseConfig([...BASE_CONFIG, '<h1>Capella Hotels</h1>'].map((cell) => row(cell)));
+  it('reads the active mode when content predates the show-overlay row', () => {
+    const config = parseConfig([...BASE_CONFIG, 'experiences'].map((value) => row(value)));
 
-    expect(config.seoHeading).toBe('Capella Hotels');
-    expect(config.seoHeadingEl?.tagName).toBe('H1');
-    expect(config.showOverlay).toBe(true);
-  });
-
-  it('has no heading when the field is empty', () => {
-    const config = parseConfig([...BASE_CONFIG, 'true'].map((cell) => row(cell)));
-
-    expect(config).toMatchObject({ seoHeading: '', seoHeadingEl: null });
-  });
-
-  it('ignores a lone heading type rendered without heading text', () => {
-    const config = parseConfig([...BASE_CONFIG, 'true', 'h1'].map((cell) => row(cell)));
-
-    expect(config).toMatchObject({ seoHeading: '', seoHeadingEl: null });
+    expect(config).toMatchObject({ activeMode: 'experiences', showOverlay: true });
   });
 });
 
