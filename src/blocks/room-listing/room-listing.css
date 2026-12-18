@@ -1444,6 +1444,14 @@ html.room-listing-locked {
     margin: 0;
 }
 
+/* Figma "Button / explore room" is a 40px box like the button, so the link text sits
+   centred 24 below it (13396:40949, 13396:41965, 13396:43559) */
+.room-listing .room-listing-compare-actions .room-listing-link {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+}
+
 /* mobile: the button takes Figma's drawn width (162, 13396:41964) centred on its label
    instead of inline padding, capped to the column so a long label wraps inside it */
 .room-listing .room-listing-compare-actions .room-listing-button {
