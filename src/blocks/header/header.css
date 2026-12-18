@@ -824,7 +824,9 @@ header .header-menu-category-content.nav-destination .header-menu-merged-row {
 @media (min-width: 1200px) {
     header .header-menu-category-content.nav-destination .header-menu-link-grid,
     header .header-menu-category-content.nav-destination .header-menu-merged-row {
-        grid-template-columns: repeat(auto-fill, 125px);
+        /* Same 107px-min columns as global menus below 1300px, where 3 x 125px no longer fits the
+           rail content box; a column is dropped rather than squeezed when space runs out (CAP-193). */
+        grid-template-columns: repeat(auto-fill, minmax(107px, max-content));
     }
 
     header {
@@ -922,15 +924,36 @@ header .header-menu-category-content.nav-destination .header-menu-merged-row {
         aspect-ratio: 240 / 300;
     }
 
-    /* The rail content box is only ~346-586px wide on small desktops; a 32px column gap fits one more
-       column sooner (e.g. 3 global 107px columns from ~1239px instead of ~1271px, CAP-193). */
+    /* The rail content box is only ~346-586px wide on small desktops (less with a classic scrollbar),
+       so the column gap follows that box rather than the viewport: 16px by default, 32px once three
+       107px columns fit with it, 48px (Figma) once four do. Too narrow → 2 columns (CAP-193). */
+    .header-menu-category-content {
+        container: header-menu-rail / inline-size;
+    }
+
+    .header-menu-category-content .header-menu-link-grid,
+    .header-menu-category-content .header-menu-merged-row {
+        column-gap: 16px;
+    }
+}
+
+@container header-menu-rail (min-width: 385px) {
     .header-menu-category-content .header-menu-link-grid,
     .header-menu-category-content .header-menu-merged-row {
         column-gap: 32px;
     }
 }
 
-@media (min-width: 1440px) {
+/* 3 x 125px destination columns + 2 x 32px gaps. */
+@container header-menu-rail (min-width: 439px) {
+    header .header-menu-category-content.nav-destination .header-menu-link-grid,
+    header .header-menu-category-content.nav-destination .header-menu-merged-row {
+        grid-template-columns: repeat(auto-fill, 125px);
+    }
+}
+
+/* 4 x 107px global columns + 3 x 48px gaps. */
+@container header-menu-rail (min-width: 572px) {
     .header-menu-category-content .header-menu-link-grid,
     .header-menu-category-content .header-menu-merged-row {
         column-gap: 48px;
