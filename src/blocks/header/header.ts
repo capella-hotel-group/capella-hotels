@@ -306,8 +306,18 @@ function readCategories(menuSection: Element): NavCategory[] {
   return categories.filter((category) => category.href || category.regions.some((region) => region.links.length));
 }
 
+// Pathname of a language href with any trailing slash removed; '' for hash-only/unparseable hrefs.
+function langPath(href: string): string {
+  if (!href || href.startsWith('#')) return '';
+  try {
+    return new URL(href, window.location.href).pathname.replace(/\/+$/, '') || '/';
+  } catch {
+    return '';
+  }
+}
+
 function getActiveLang(languages: NavLanguage[]): NavLanguage {
-  const currentPath = window.location.pathname;
+  const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
   const fallback: NavLanguage = {
     label: 'English',
     shortLabel: 'EN',
@@ -315,11 +325,12 @@ function getActiveLang(languages: NavLanguage[]): NavLanguage {
     openInNewTab: false,
     source: document.createElement('li'),
   };
-  return (
-    languages.find((lang) => currentPath === lang.href || currentPath.startsWith(`${lang.href}/`)) ??
-    languages[0] ??
-    fallback
-  );
+  // Longest matching path wins, so `/global/zh` beats an earlier `/global`.
+  const [match] = languages
+    .map((lang) => ({ lang, path: langPath(lang.href) }))
+    .filter(({ path }) => path && (currentPath === path || (path !== '/' && currentPath.startsWith(`${path}/`))))
+    .sort((a, b) => b.path.length - a.path.length);
+  return match?.lang ?? languages[0] ?? fallback;
 }
 
 function closeLangDropdown(trigger: HTMLElement, dropdown: HTMLElement): void {
@@ -867,56 +878,54 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     headerElement.style.display = 'none';
   };
 
-  let loadedNavPath = navPath;
-  let fragment = navPath ? await loadFragment(navPath) : null;
   // A root-level sibling is just `/nav`; it must not outrank the site/language nav (e.g. a redirected `/en`).
   const siblingNavPath = getSiblingNavPath();
-  const fallbackPaths = [
-    ...new Set([...(siblingNavPath === '/nav' ? [] : [siblingNavPath]), `${getFragmentBasePath()}/nav`, '/nav']),
+  const candidatePaths = [
+    ...new Set([
+      ...(navPath ? [navPath] : []),
+      ...(siblingNavPath === '/nav' ? [] : [siblingNavPath]),
+      `${getFragmentBasePath()}/nav`,
+      '/nav',
+    ]),
   ];
-  for (const path of fallbackPaths) {
-    if (!fragment) {
-      fragment = await loadFragment(path);
-      if (fragment) loadedNavPath = path;
+
+  // A nav that loads but can't be rendered falls through to the next candidate instead of hiding the header.
+  let fragment: HTMLElement | null = null;
+  let nav: { chromeSection: Element; languages: NavLanguage[]; categories: NavCategory[] } | null = null;
+  for (const path of candidatePaths) {
+    const loaded = await loadFragment(path);
+    if (loaded?.querySelector('.nav-top')) {
+      fragment = loaded;
+      break;
     }
-  }
-  if (!fragment) {
-    hide();
-    return;
+    const [chromeSection, menuSection] = loaded?.querySelectorAll(':scope > div.section') ?? [];
+    const languages = chromeSection ? readLanguages(chromeSection) : [];
+    const categories = menuSection ? readCategories(menuSection) : [];
+    if (chromeSection && languages.length && categories.length) {
+      nav = { chromeSection, languages, categories };
+      break;
+    }
+    if (loaded) console.warn(`[header] Nav structure invalid at ${path}. Trying the next fallback nav.`);
   }
 
-  if (fragment.querySelector('.nav-top')) {
+  if (fragment) {
     const { default: decorateHeaderV2 } = await import('@/blocks/header-v2/header-v2.js');
     if (!(await decorateHeaderV2(block, fragment, false))) hide();
     return;
   }
-
-  const [chromeSection, menuSection] = fragment.querySelectorAll(':scope > div.section');
-  if (!chromeSection || !menuSection) {
-    console.warn('[header] Nav structure invalid. Check /nav document.');
+  if (!nav) {
     hide();
     return;
   }
 
-  const languages = readLanguages(chromeSection);
-  const categories = readCategories(menuSection);
-  if (!languages.length || !categories.length) {
-    console.warn('[header] Nav structure invalid. Check /nav document.');
-    hide();
-    return;
-  }
+  const { chromeSection, languages, categories } = nav;
 
   // Image order in /nav: default logo, menu-open logo, scroll icon.
   const [logoImg, logoImgDark, scrollIcon] = chromeSection.querySelectorAll('picture img');
   let scrollLogoSrc = scrollIcon?.getAttribute('src') ?? '';
   if (logoImg && !scrollLogoSrc) {
-    const sharedNav = loadedNavPath === '/nav' ? fragment : await loadFragment('/nav');
-    const sharedChrome = sharedNav?.querySelector('.nav-top') ? null : sharedNav?.querySelector(':scope > div.section');
-    scrollLogoSrc = sharedChrome?.querySelectorAll('picture img')[2]?.getAttribute('src') ?? '';
-    if (!scrollLogoSrc) {
-      console.warn('[header] Icon-only logo missing. Add a third logo image to the nav or shared /nav.');
-      scrollLogoSrc = logoImgDark?.getAttribute('src') ?? '';
-    }
+    console.warn('[header] Icon-only logo missing. Add a third logo image to the nav.');
+    scrollLogoSrc = logoImgDark?.getAttribute('src') ?? '';
   }
   const chromeLinks = [...chromeSection.querySelectorAll<HTMLAnchorElement>('.default-content-wrapper > p > a')];
   const logoLinkAnchor = chromeLinks[0];
