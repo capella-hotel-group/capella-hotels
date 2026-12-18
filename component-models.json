@@ -754,7 +754,7 @@
         "component": "text",
         "name": "label",
         "label": "Tab Label",
-        "description": "Caption shown on the thumbnail, e.g. Manors",
+        "description": "Choose Space shows up to 3 space options. Any option after the third is not displayed on the site. Caption shown on the thumbnail, e.g. Manors",
         "valueType": "string",
         "required": true,
         "value": ""
