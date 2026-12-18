@@ -470,6 +470,11 @@
     color: var(--color-text-main-information);
 }
 
+/* mobile: the third spec always opens row 2, whatever the length of the first two */
+.room-listing .room-listing-spec:nth-child(3) {
+    flex-basis: 100%;
+}
+
 .room-listing .room-listing-spec svg {
     flex: 0 0 24px;
     width: 24px;
@@ -1306,6 +1311,10 @@ html.room-listing-locked {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         /* Figma: tablet room-grid gap 24 (desktop goes back to the module gutter) */
         column-gap: var(--dimension-spacing-general-xl);
+    }
+
+    .room-listing .room-listing-spec:nth-child(3) {
+        flex-basis: auto;
     }
 
     .room-listing .room-listing-header {
