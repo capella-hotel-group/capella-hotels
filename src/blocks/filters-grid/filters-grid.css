@@ -5,25 +5,50 @@ main .filters-grid {
     --filters-grid-body: var(--color-text-main-body);
     --filters-grid-muted: var(--color-text-action-inactive);
 
+    /* Set per change by filters-grid.ts to the full card out + in timeline. */
+    --filters-grid-duration: 2600ms;
+    --filters-grid-ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --filters-grid-ease-soft: cubic-bezier(0.45, 0, 0.55, 1);
+    --filters-grid-ease-settle: cubic-bezier(0.16, 0.84, 0.3, 1);
+    --filters-grid-ease-leave: cubic-bezier(0.55, 0, 0.7, 0.35);
+
     position: relative;
     overflow: hidden;
     background-color: var(--filters-grid-background);
     background-image: var(--filters-grid-gradient);
     color: var(--filters-grid-body);
-    transition:
-        background-color 600ms ease-in-out,
-        color 600ms ease-in-out;
+    transition: color var(--filters-grid-duration) var(--filters-grid-ease-soft);
 }
 
-@media (prefers-reduced-motion: reduce) {
-    main .filters-grid {
-        transition: none;
-    }
+/* The backdrop layers paint the theme; the block itself stays clear so they can cross-fade. */
+main .filters-grid.filters-grid-has-backdrop {
+    background: none;
+}
+
+main .filters-grid .filters-grid-backdrop,
+main .filters-grid .filters-grid-backdrop-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+main .filters-grid .filters-grid-backdrop-layer {
+    background-color: var(--filters-grid-background);
+    background-image: var(--filters-grid-gradient);
+    opacity: 0;
+    transition: opacity var(--filters-grid-duration) var(--filters-grid-ease-soft);
+}
+
+main .filters-grid .filters-grid-backdrop-layer.is-active {
+    opacity: 1;
 }
 
 main .filters-grid.filters-grid-theme-terracotta,
 main .filters-grid.filters-grid-theme-brown,
-main .filters-grid.filters-grid-theme-dark-brown {
+main .filters-grid.filters-grid-theme-dark-brown,
+main .filters-grid .filters-grid-backdrop-layer.filters-grid-theme-terracotta,
+main .filters-grid .filters-grid-backdrop-layer.filters-grid-theme-brown,
+main .filters-grid .filters-grid-backdrop-layer.filters-grid-theme-dark-brown {
     --filters-grid-background: #a57f61;
     --filters-grid-gradient: linear-gradient(270deg, rgb(165 127 97 / 0%) 40.31%, rgb(86 64 46 / 50%) 100%);
     --filters-grid-heading: var(--color-text-main-inverse-heading);
@@ -32,7 +57,9 @@ main .filters-grid.filters-grid-theme-dark-brown {
 }
 
 main .filters-grid.filters-grid-theme-sage-green,
-main .filters-grid.filters-grid-theme-green {
+main .filters-grid.filters-grid-theme-green,
+main .filters-grid .filters-grid-backdrop-layer.filters-grid-theme-sage-green,
+main .filters-grid .filters-grid-backdrop-layer.filters-grid-theme-green {
     --filters-grid-background: #cdcfbc;
     --filters-grid-gradient: linear-gradient(270deg, rgb(215 165 126 / 0%) 0%, rgb(94 98 37 / 80%) 100%);
     --filters-grid-heading: var(--color-text-main-inverse-heading);
@@ -41,7 +68,9 @@ main .filters-grid.filters-grid-theme-green {
 }
 
 main .filters-grid.filters-grid-theme-soft-blush,
-main .filters-grid.filters-grid-theme-pink {
+main .filters-grid.filters-grid-theme-pink,
+main .filters-grid .filters-grid-backdrop-layer.filters-grid-theme-soft-blush,
+main .filters-grid .filters-grid-backdrop-layer.filters-grid-theme-pink {
     --filters-grid-background: #e0d3d1;
     --filters-grid-gradient: linear-gradient(77.17deg, rgb(101 63 56 / 50%) 5.14%, rgb(224 211 209 / 0%) 100%);
     --filters-grid-heading: var(--color-text-main-inverse-heading);
@@ -50,7 +79,9 @@ main .filters-grid.filters-grid-theme-pink {
 }
 
 main .filters-grid.filters-grid-theme-dark-navy-blue,
-main .filters-grid.filters-grid-theme-blue {
+main .filters-grid.filters-grid-theme-blue,
+main .filters-grid .filters-grid-backdrop-layer.filters-grid-theme-dark-navy-blue,
+main .filters-grid .filters-grid-backdrop-layer.filters-grid-theme-blue {
     --filters-grid-background: #213549;
     --filters-grid-gradient: linear-gradient(90deg, rgb(0 25 48 / 40%) 0%, rgb(176 197 222 / 0%) 100%);
     --filters-grid-heading: var(--color-text-main-inverse-heading);
@@ -60,7 +91,10 @@ main .filters-grid.filters-grid-theme-blue {
 
 main .filters-grid.filters-grid-theme-light-neutral,
 main .filters-grid.filters-grid-theme-sand,
-main .filters-grid.filters-grid-theme-light-brown {
+main .filters-grid.filters-grid-theme-light-brown,
+main .filters-grid .filters-grid-backdrop-layer.filters-grid-theme-light-neutral,
+main .filters-grid .filters-grid-backdrop-layer.filters-grid-theme-sand,
+main .filters-grid .filters-grid-backdrop-layer.filters-grid-theme-light-brown {
     --filters-grid-background: #dec5b0;
     --filters-grid-gradient: linear-gradient(270deg, rgb(222 197 176 / 0%) 0%, rgb(92 56 24 / 50%) 100%);
     --filters-grid-heading: var(--color-text-main-inverse-heading);
@@ -68,7 +102,8 @@ main .filters-grid.filters-grid-theme-light-brown {
     --filters-grid-muted: var(--color-text-action-inverse-inactive);
 }
 
-main .filters-grid.filters-grid-theme-white {
+main .filters-grid.filters-grid-theme-white,
+main .filters-grid .filters-grid-backdrop-layer.filters-grid-theme-white {
     --filters-grid-background: #fff;
     --filters-grid-gradient: linear-gradient(90deg, transparent, transparent);
     --filters-grid-heading: var(--color-text-main-heading);
@@ -102,6 +137,7 @@ main .filters-grid .filters-grid-eyebrow,
 main .filters-grid .filters-grid-title {
     margin: 0;
     color: var(--filters-grid-heading);
+    transition: color var(--filters-grid-duration) var(--filters-grid-ease-soft);
 }
 
 /* Figma trims these text boxes to cap height; without it half-leading pushes everything down. */
@@ -214,6 +250,14 @@ main .filters-grid .filters-grid-tab {
     pointer-events: auto;
     text-transform: uppercase;
     user-select: none;
+    transition: color var(--filters-grid-duration) var(--filters-grid-ease-soft);
+}
+
+@media (hover: hover) {
+    main .filters-grid .filters-grid-tab:hover {
+        color: var(--filters-grid-heading);
+        transition: color 500ms var(--filters-grid-ease-out);
+    }
 }
 
 main .filters-grid .filters-grid-mode-label {
@@ -226,6 +270,7 @@ main .filters-grid .filters-grid-mode-label {
     font-size: var(--typography-fontsize-body-m);
     line-height: var(--typography-line-height-body-md);
     text-transform: uppercase;
+    transition: color var(--filters-grid-duration) var(--filters-grid-ease-soft);
 }
 
 main .filters-grid .filters-grid-tab + .filters-grid-tab {
@@ -241,6 +286,7 @@ main .filters-grid .filters-grid-tab + .filters-grid-tab::before {
     background: var(--filters-grid-heading);
     content: '';
     transform: translateY(-50%);
+    transition: background-color var(--filters-grid-duration) var(--filters-grid-ease-soft);
 }
 
 main .filters-grid .filters-grid-tab[aria-selected='true'] {
@@ -273,20 +319,57 @@ main .filters-grid .filters-grid-filter {
     line-height: var(--typography-line-height-heading-h4);
     white-space: nowrap;
     transition:
-        transform 300ms cubic-bezier(0.2, 0, 0, 1),
-        color 300ms ease-in-out;
+        color var(--filters-grid-duration) var(--filters-grid-ease-soft),
+        opacity 600ms var(--filters-grid-ease-out),
+        transform 600ms var(--filters-grid-ease-out);
 }
 
 main .filters-grid .filters-grid-filter[aria-pressed='true'] {
     color: var(--filters-grid-heading);
+    opacity: 1;
 }
 
-main .filters-grid .filters-grid-filter:is(:hover, :focus-visible) {
-    transform: translateX(8px);
+/* Hovering the list steps the other filters back while the hovered one slides in. */
+@media (hover: hover) {
+    main .filters-grid :where(.filters-grid-filters:hover) .filters-grid-filter:not([aria-pressed='true']) {
+        opacity: 0.75;
+    }
+
+    main .filters-grid .filters-grid-filters .filters-grid-filter:hover {
+        color: var(--filters-grid-heading);
+        opacity: 1;
+        transform: translateX(10px);
+        transition:
+            color 500ms var(--filters-grid-ease-out),
+            opacity 500ms var(--filters-grid-ease-out),
+            transform 600ms var(--filters-grid-ease-out);
+    }
 }
 
-main .filters-grid .filters-grid-filter:is(:hover, :focus-visible) {
+main .filters-grid .filters-grid-filter:focus-visible {
     color: var(--filters-grid-heading);
+    transform: translateX(10px);
+}
+
+/* Switching mode: outgoing filters slide down and fade, incoming ones rise into place. */
+main .filters-grid .filters-grid-filters .filters-grid-filter.is-swap-out {
+    opacity: 0;
+    transform: translateY(48px);
+    transition:
+        transform var(--filters-grid-swap-duration) cubic-bezier(0.55, 0, 0.75, 0.3),
+        opacity var(--filters-grid-swap-duration) cubic-bezier(0.55, 0, 0.75, 0.3);
+}
+
+main .filters-grid .filters-grid-filters .filters-grid-filter.is-swap-pre {
+    opacity: 0;
+    transform: translateY(56px);
+    transition: none;
+}
+
+main .filters-grid .filters-grid-filters .filters-grid-filter.is-swap-in {
+    transition:
+        transform var(--filters-grid-swap-duration) var(--filters-grid-ease-settle),
+        opacity var(--filters-grid-swap-duration) var(--filters-grid-ease-settle);
 }
 
 main .filters-grid .filters-grid-results {
@@ -295,12 +378,11 @@ main .filters-grid .filters-grid-results {
 }
 
 main .filters-grid .filters-grid-list {
-    /* Figma right-aligns a trailing incomplete row (node 7806:55768: 5 cards = 3 + 2, the 2
-       sit in the last two columns, not the first two) - grid auto-placement always fills
-       from the start, so this needs flex-wrap + justify-content: flex-end instead. */
+    /* Cards fill rows from the start, in reading order, so the staggered grow-in and the
+       load-more rows follow the same left-to-right order the tiles are laid out in (CAP-209). */
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    justify-content: flex-start;
     row-gap: var(--dimension-layout-module-gutter-l);
     /* Figma's mobile row is 345 wide: 160 + 25 + 160, so the column gap is the remainder. */
     column-gap: 25px;
@@ -320,7 +402,7 @@ main .filters-grid .filters-grid-empty {
     font-size: 24px;
     line-height: 1.4;
     list-style: none;
-    text-align: center;
+    text-align: left;
 }
 
 main .filters-grid .filters-grid-card-action {
@@ -334,6 +416,7 @@ main .filters-grid .filters-grid-card-action {
     cursor: pointer;
     text-align: left;
     text-decoration: none;
+    transform-origin: 50% 50%;
 }
 
 main .filters-grid .filters-grid-card-action[aria-disabled='true'] {
@@ -350,17 +433,18 @@ main .filters-grid .filters-grid-card img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 600ms cubic-bezier(0.2, 0, 0.2, 1);
+    transition: transform 1400ms var(--filters-grid-ease-out);
 }
 
 main .filters-grid .filters-grid-card-action:is(:hover, :focus-within) .filters-grid-card img {
-    transform: scale(1.08);
+    transform: scale(1.04);
 }
 
 main .filters-grid .filters-grid-card-shade {
     position: absolute;
     inset: 0;
     background: rgb(0 0 0 / 20%);
+    transition: background-color 600ms var(--filters-grid-ease-out);
 }
 
 main .filters-grid .filters-grid-card-shade.filters-grid-card-shade-disabled {
@@ -428,6 +512,61 @@ main .filters-grid .filters-grid-card-icon::after {
     transform: rotate(90deg);
 }
 
+/* Card change timeline, driven by filters-grid.ts: scale only, no fade. The tile shrinks to
+   nothing while its photo pushes in, and the next tiles grow back from nothing as their
+   photos settle. Scaling the action keeps each list item's box steady for popup measuring. */
+main .filters-grid .filters-grid-card-item.is-leaving {
+    pointer-events: none;
+}
+
+main .filters-grid .filters-grid-card-item.is-leaving .filters-grid-card-action {
+    transform: scale(0);
+    transition: transform 850ms var(--filters-grid-ease-leave);
+}
+
+main .filters-grid .filters-grid-card-item.is-leaving .filters-grid-card img {
+    transform: scale(1.15);
+    transition: transform 850ms var(--filters-grid-ease-leave);
+}
+
+main .filters-grid .filters-grid-card-item.is-pre .filters-grid-card-action {
+    transform: scale(0);
+    transition: none;
+}
+
+main .filters-grid .filters-grid-card-item.is-pre .filters-grid-card img {
+    transform: scale(1.18);
+    transition: none;
+}
+
+main .filters-grid .filters-grid-card-item.is-entering .filters-grid-card-action {
+    transition: transform 1300ms var(--filters-grid-ease-settle);
+}
+
+main .filters-grid .filters-grid-card-item.is-entering .filters-grid-card img {
+    transition: transform 1300ms var(--filters-grid-ease-out);
+}
+
+main .filters-grid .filters-grid-empty {
+    color: var(--filters-grid-heading);
+}
+
+main .filters-grid .filters-grid-empty.is-pre {
+    opacity: 0;
+    transform: translateY(12px);
+}
+
+main .filters-grid .filters-grid-empty.is-entering {
+    transition:
+        opacity 1000ms var(--filters-grid-ease-out),
+        transform 1000ms var(--filters-grid-ease-out);
+}
+
+main .filters-grid .filters-grid-empty.is-leaving {
+    opacity: 0;
+    transition: opacity 500ms var(--filters-grid-ease-soft);
+}
+
 main .filters-grid .filters-grid-reveal {
     padding: 8px 0;
     color: var(--filters-grid-heading);
@@ -436,6 +575,18 @@ main .filters-grid .filters-grid-reveal {
     line-height: var(--typography-line-height-body-md);
     text-decoration: underline;
     text-transform: uppercase;
+    transition:
+        color var(--filters-grid-duration) var(--filters-grid-ease-soft),
+        opacity 600ms var(--filters-grid-ease-out);
+}
+
+main .filters-grid .filters-grid-reveal.is-concealed,
+main .filters-grid .filters-grid-reveal[aria-disabled='true'] {
+    pointer-events: none;
+}
+
+main .filters-grid .filters-grid-reveal.is-concealed {
+    opacity: 0;
 }
 
 main .filters-grid :is(button, a):focus-visible {
@@ -600,8 +751,32 @@ main .filters-grid .filters-grid-error {
         scroll-behavior: auto;
     }
 
+    main .filters-grid .filters-grid-backdrop-layer {
+        transition-duration: 600ms;
+    }
+
     main .filters-grid .filters-grid-card img,
-    main .filters-grid .filters-grid-filter {
+    main .filters-grid .filters-grid-card-item:is(.is-leaving, .is-pre, .is-entering) .filters-grid-card img,
+    main .filters-grid .filters-grid-card-action:is(:hover, :focus-within) .filters-grid-card img {
+        transform: none;
         transition: none;
+    }
+
+    /* Cards and filters fade instead of scaling or sliding. */
+    main .filters-grid .filters-grid-card-item:is(.is-leaving, .is-pre) .filters-grid-card-action {
+        opacity: 0;
+        transform: none;
+    }
+
+    main .filters-grid .filters-grid-card-item:is(.is-leaving, .is-entering) .filters-grid-card-action {
+        transition: opacity 400ms linear;
+    }
+
+    main .filters-grid .filters-grid-filters .filters-grid-filter:is(.is-swap-out, .is-swap-pre) {
+        transform: none;
+    }
+
+    main .filters-grid .filters-grid-filters .filters-grid-filter:is(:hover, :focus-visible) {
+        transform: none;
     }
 }

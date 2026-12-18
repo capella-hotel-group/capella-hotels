@@ -66,6 +66,8 @@ Filters match the Content Fragment's location tags or associated filter tags by 
 
 An empty selection displays **No matching results.** If there are no cards at all, it displays **No results are available.** These messages are the same in every mode.
 
+Cards fill each row from the left in the order the query returns them, so a shorter last row stays left-aligned and card 1 is always top-left. The first six matching cards show; the **Reveal More** button adds six more each time and disappears once every match is shown.
+
 ## Existing Pages
 
 Filters are no longer fetched from a root tag or the child-tags servlet. The earlier authored-category layout remains readable, but root-only modes have no category filters until authors configure explicit entries. To use the new model, add one **Filter Tab** child item per tab and author its categories. Previous multifield entries are not automatically migrated into child items; recreate them and preview/publish the page before rollout.

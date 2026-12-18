@@ -981,6 +981,110 @@ describe('filters-grid authored filters', () => {
     expect(block.querySelectorAll('.filters-grid-card')).toHaveLength(6);
   });
 
+  describe('with motion', () => {
+    const originalMatchMedia = window.matchMedia;
+    const cardsFor = (count: number, tag: string, prefix: string) =>
+      Array.from({ length: count }, (_, index) => ({
+        cardHeadline: `${prefix} ${index}`,
+        associatedFilterTags: [tag],
+      }));
+    const decorateWith = async (items: object[]) => {
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: { filterGridCardDetailsList: { items } } }),
+      });
+      const block = createItemBlock(false);
+      block.lastElementChild!.remove();
+      await decorate(block);
+      return block;
+    };
+    const itemClasses = (block: HTMLElement) =>
+      [...block.querySelectorAll('.filters-grid-list > li')].map((item) =>
+        ['is-leaving', 'is-pre', 'is-entering'].filter((name) => item.classList.contains(name)).join(' '),
+      );
+
+    beforeEach(() => {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        value: jest.fn().mockReturnValue({ matches: false }),
+      });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      if (originalMatchMedia) {
+        Object.defineProperty(window, 'matchMedia', { configurable: true, value: originalMatchMedia });
+      } else {
+        Reflect.deleteProperty(window, 'matchMedia');
+      }
+    });
+
+    it('keeps the shown cards and grows only the revealed ones in, in order', async () => {
+      const block = await decorateWith(cardsFor(8, 'capella-hotels:experience/culture', 'Culture'));
+      const first = block.querySelector('.filters-grid-card-item');
+      jest.useFakeTimers();
+      block.querySelector<HTMLButtonElement>('.filters-grid-reveal')!.click();
+      expect(block.querySelector('.filters-grid-card-item')).toBe(first);
+      expect(itemClasses(block)).toEqual(['', '', '', '', '', '', 'is-pre', 'is-pre']);
+      expect(block.querySelector<HTMLButtonElement>('.filters-grid-reveal')!.hidden).toBe(true);
+      jest.advanceTimersByTime(0);
+      expect(itemClasses(block).slice(6)).toEqual(['is-entering', 'is-pre']);
+      jest.advanceTimersByTime(100);
+      expect(itemClasses(block).slice(6)).toEqual(['is-entering', 'is-entering']);
+      jest.advanceTimersByTime(1500);
+      expect(itemClasses(block).every((name) => name === '')).toBe(true);
+    });
+
+    it('reveals more cards as soon as the next set starts growing in', async () => {
+      const block = await decorateWith([
+        ...cardsFor(8, 'capella-hotels:experience/culture', 'Culture'),
+        ...cardsFor(8, 'capella-hotels:experience/nature', 'Nature'),
+      ]);
+      const reveal = block.querySelector<HTMLButtonElement>('.filters-grid-reveal')!;
+      jest.useFakeTimers();
+      block.querySelectorAll<HTMLButtonElement>('.filters-grid-filter')[1]!.click();
+      expect(reveal.getAttribute('aria-disabled')).toBe('true');
+      reveal.click();
+      jest.advanceTimersByTime(1150);
+      expect(reveal.hasAttribute('aria-disabled')).toBe(false);
+      reveal.click();
+      expect([...block.querySelectorAll('.filters-grid-card-title')].map((title) => title.textContent)).toEqual(
+        Array.from({ length: 8 }, (_, index) => `Nature ${index}`),
+      );
+    });
+
+    it('shrinks the cards out before the next set grows in and plays only the latest queued choice', async () => {
+      const block = await decorateWith([
+        ...cardsFor(3, 'capella-hotels:experience/culture', 'Culture'),
+        ...cardsFor(2, 'capella-hotels:experience/nature', 'Nature'),
+      ]);
+      const [culture, nature] = [...block.querySelectorAll<HTMLButtonElement>('.filters-grid-filter')];
+      jest.useFakeTimers();
+      nature!.click();
+      expect(block.classList.contains('filters-grid-theme-pink')).toBe(true);
+      expect(block.querySelector('.filters-grid-backdrop-layer.is-active')?.classList).toContain(
+        'filters-grid-theme-pink',
+      );
+      // 850ms out + 2 x 60ms stagger, then 1300ms in + 1 x 100ms stagger for two cards.
+      expect(block.style.getPropertyValue('--filters-grid-duration')).toBe('2370ms');
+      jest.advanceTimersByTime(120);
+      expect(itemClasses(block)).toEqual(['is-leaving', 'is-leaving', 'is-leaving']);
+      culture!.click();
+      nature!.click();
+      jest.advanceTimersByTime(849);
+      expect(block.querySelector('.filters-grid-card-title')?.textContent).toBe('Culture 0');
+      jest.advanceTimersByTime(1);
+      expect(block.querySelector('.filters-grid-card-title')?.textContent).toBe('Nature 0');
+      expect(itemClasses(block)).toEqual(['is-pre', 'is-pre']);
+      jest.advanceTimersByTime(5000);
+      expect(nature!.getAttribute('aria-pressed')).toBe('true');
+      expect([...block.querySelectorAll('.filters-grid-card-title')].map((title) => title.textContent)).toEqual([
+        'Nature 0',
+        'Nature 1',
+      ]);
+    });
+  });
+
   it.each([
     [false, true, 'Destination'],
     [true, false, 'Experience'],
