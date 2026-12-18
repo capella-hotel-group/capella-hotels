@@ -1317,12 +1317,21 @@ html.room-listing-locked {
         position: static;
     }
 
+    /* capped at the desktop list width (Figma 13396:43782, 336) and kept on its own
+       column's side, so wider phones do not get a 700px list */
     .room-listing .room-listing-compare-picker-list {
         top: auto;
-        right: 12px;
+        right: auto;
         left: 12px;
+        width: calc(100% - 24px);
+        max-width: 336px;
         margin-top: 6px;
         overflow: hidden auto;
+    }
+
+    .room-listing .room-listing-compare-empty:last-child .room-listing-compare-picker-list {
+        right: 12px;
+        left: auto;
     }
 }
 
