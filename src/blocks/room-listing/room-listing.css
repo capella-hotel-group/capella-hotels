@@ -1173,9 +1173,14 @@ html.room-listing-locked {
 
 .room-listing .room-listing-compare-room {
     display: grid;
-    /* Figma raw */
-    gap: 16px;
+    /* Figma raw: image-to-name gap 12 mobile, 16 from tablet */
+    gap: 12px;
     align-content: start;
+}
+
+/* Figma image frames are not 4:3 below desktop: 156.5 x 114 on mobile (13396:41880) */
+.room-listing .room-listing-compare-room .room-listing-media {
+    aspect-ratio: 313 / 228;
 }
 
 .room-listing .room-listing-compare-room .room-listing-counter {
@@ -1444,6 +1449,23 @@ html.room-listing-locked {
     margin: 0;
 }
 
+/* Figma "Button / explore room" is a 40px box like the button, so the link text sits
+   centred 24 below it (13396:40949, 13396:41965, 13396:43559) */
+.room-listing .room-listing-compare-actions .room-listing-link {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+}
+
+/* mobile: the button takes Figma's drawn width (162, 13396:41964) centred on its label
+   instead of inline padding, capped to the column so a long label wraps inside it */
+.room-listing .room-listing-compare-actions .room-listing-button {
+    width: 162px;
+    max-width: 100%;
+    padding-inline: 0;
+    text-align: center;
+}
+
 /* mobile compact header (Figma 13396:41969): fades in once the room cards scroll away */
 .room-listing .room-listing-compare-bar {
     position: fixed;
@@ -1654,6 +1676,21 @@ html.room-listing-locked {
         font-size: var(--typography-fontsize-heading-subtitle);
         line-height: var(--typography-line-height-heading-subtitle);
     }
+
+    .room-listing .room-listing-compare-room {
+        gap: 16px;
+    }
+
+    .room-listing .room-listing-compare-actions .room-listing-button {
+        width: auto;
+        max-width: none;
+        padding-inline: var(--component-button-padding-inline);
+    }
+
+    /* Figma tablet image frame 230 x 169 (13396:40846) */
+    .room-listing .room-listing-compare-room .room-listing-media {
+        aspect-ratio: 230 / 169;
+    }
 }
 
 /* ---------- desktop ---------- */
@@ -1739,6 +1776,10 @@ html.room-listing-locked {
 
     .room-listing .room-listing-compare-room-description {
         display: block;
+    }
+
+    .room-listing .room-listing-compare-room .room-listing-media {
+        aspect-ratio: 4 / 3;
     }
 
     /* data rows pad 20 around cap-trimmed text, with a top rule; the tint marks values that differ */
