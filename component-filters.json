@@ -3,8 +3,7 @@
     "id": "main",
     "components": [
       "section",
-      "header-section",
-      "nav-category"
+      "header-section"
     ]
   },
   {
@@ -58,8 +57,7 @@
       "room-listing",
       "booking-search",
       "separator",
-      "breadcrumb",
-      "nav-top"
+      "breadcrumb"
     ]
   },
   {
@@ -150,13 +148,6 @@
     },
     "components": [
       "richtext"
-    ]
-  },
-  {
-    "id": "nav-category",
-    "components": [
-      "nav-region",
-      "nav-region-rte"
     ]
   },
   {
