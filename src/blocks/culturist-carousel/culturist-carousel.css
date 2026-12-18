@@ -904,8 +904,9 @@
     font-size: var(--typography-fontsize-body-m);
     font-weight: var(--type-font-weight-body-reg);
     line-height: var(--typography-line-height-body-md);
-    text-box-trim: trim-both;
-    text-box-edge: cap alphabetic;
+
+    /* No text-box-trim here: the clamp needs overflow: hidden, which would clip
+       ascenders/diacritics on the first line and descenders on the last */
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 5;
