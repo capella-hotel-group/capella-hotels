@@ -7,7 +7,6 @@ import {
   LANG_MAP,
   VALID_LANG_PRIMARIES,
 } from '@/app/scripts.js';
-import { isUniversalEditor } from '@/utils/env';
 import { cssPx, watchHeaderScroll } from './lib/scroll-state';
 
 if (!('ontouchstart' in window) && !navigator.maxTouchPoints) {
@@ -863,14 +862,6 @@ function buildMenuPanel(
 }
 
 export default async function decorate(block: HTMLElement): Promise<void> {
-  // Universal Editor on a header v2 /nav page: header-v2 renders from the page being edited.
-  const navAuthoringMain = isUniversalEditor() ? document.querySelector<HTMLElement>('main:has(.nav-top)') : null;
-  if (navAuthoringMain) {
-    const { default: decorateHeaderV2 } = await import('@/blocks/header-v2/header-v2.js');
-    await decorateHeaderV2(block, navAuthoringMain, true);
-    return;
-  }
-
   const navMeta = getMetadata('nav');
   const navPath = navMeta ? new URL(navMeta, window.location.href).pathname : null;
   const hide = () => {
@@ -890,14 +881,9 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   ];
 
   // A nav that loads but can't be rendered falls through to the next candidate instead of hiding the header.
-  let fragment: HTMLElement | null = null;
   let nav: { chromeSection: Element; languages: NavLanguage[]; categories: NavCategory[] } | null = null;
   for (const path of candidatePaths) {
     const loaded = await loadFragment(path);
-    if (loaded?.querySelector('.nav-top')) {
-      fragment = loaded;
-      break;
-    }
     const [chromeSection, menuSection] = loaded?.querySelectorAll(':scope > div.section') ?? [];
     const languages = chromeSection ? readLanguages(chromeSection) : [];
     const categories = menuSection ? readCategories(menuSection) : [];
@@ -908,11 +894,6 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     if (loaded) console.warn(`[header] Nav structure invalid at ${path}. Trying the next fallback nav.`);
   }
 
-  if (fragment) {
-    const { default: decorateHeaderV2 } = await import('@/blocks/header-v2/header-v2.js');
-    if (!(await decorateHeaderV2(block, fragment, false))) hide();
-    return;
-  }
   if (!nav) {
     hide();
     return;
