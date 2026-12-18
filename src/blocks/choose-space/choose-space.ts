@@ -615,9 +615,15 @@ export default function decorate(block: HTMLElement): void {
   visibility?.observe(stage);
   if (visibility) document.addEventListener('visibilitychange', syncAutoplay);
 
-  // `preload="none"` keeps the videos off the critical path; they start buffering
-  // once the block is near the viewport, so switching space is not a cold start
-  const videos = spaces.map((space) => space.video).filter((video): video is HTMLVideoElement => video !== null);
+  // the first space's film buffers right away, even while autoplay holds it paused
+  // off screen; the others keep `preload="none"` off the critical path and start
+  // buffering once the block is near the viewport, so switching is not a cold start
+  const firstVideo = spaces[0]?.video;
+  if (firstVideo) firstVideo.preload = 'auto';
+  const videos = spaces
+    .slice(1)
+    .map((space) => space.video)
+    .filter((video): video is HTMLVideoElement => video !== null);
   const preloader = videos.length
     ? new IntersectionObserver(
         (entries, observer) => {
