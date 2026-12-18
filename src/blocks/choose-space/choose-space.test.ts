@@ -1,4 +1,4 @@
-import decorate from './choose-space';
+import decorate, { videoDwell } from './choose-space';
 
 jest.mock('@/app/scripts.js', () => ({ moveInstrumentation: jest.fn() }), { virtual: true });
 
@@ -27,10 +27,13 @@ function spaceRow(label: string, overlays?: { thumbnail: boolean; media: boolean
   </div>`;
 }
 
-function build(rows: string): HTMLElement {
+function build(rows: string, editor = false): HTMLElement {
   const block = document.createElement('div');
   block.className = 'choose-space';
   block.innerHTML = BLOCK_ROWS + rows;
+  if (editor) {
+    [...block.children].slice(4).forEach((row) => row.setAttribute('data-aue-model', 'space-option'));
+  }
   document.body.append(block);
   decorate(block);
   return block;
@@ -67,5 +70,38 @@ describe('choose-space dark overlays', () => {
     expect(block.querySelector('.choose-space-panel-media img')?.getAttribute('src')).toBe('Manors-hero.jpg');
     expect(block.querySelector('.choose-space-eyebrow')?.textContent).toBe('Eyebrow');
     expect(block.querySelector<HTMLAnchorElement>('.choose-space-link-primary')?.getAttribute('href')).toBe('/book');
+  });
+});
+
+describe('choose-space autoplay', () => {
+  const five = ['Manors', 'Villas', 'Suites', 'Rooms', 'Lofts'].map((label) => spaceRow(label)).join('');
+
+  beforeAll(() => {
+    Element.prototype.scrollIntoView = jest.fn();
+    window.matchMedia = jest.fn(() => ({ matches: false, addEventListener: jest.fn() })) as never;
+    window.IntersectionObserver = class {
+      observe(): void {}
+      disconnect(): void {}
+    } as never;
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('stops autoplay on a click but not on arrow keys', () => {
+    const block = build(five);
+    expect(block.classList.contains('is-autoplay')).toBe(true);
+    const tabs = [...block.querySelectorAll<HTMLButtonElement>('.choose-space-tab')];
+    tabs[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(tabs[1]!.getAttribute('aria-selected')).toBe('true');
+    expect(block.classList.contains('is-autoplay')).toBe(true);
+    tabs[2]!.click();
+    expect(tabs[2]!.getAttribute('aria-selected')).toBe('true');
+    expect(block.classList.contains('is-autoplay')).toBe(false);
+  });
+
+  it('plays a video in whole loops, as close to the image duration as possible', () => {
+    expect([1, 2, 2.4, 3, 4, 5, 20].map(videoDwell)).toEqual([6, 6, 4.8, 6, 4, 5, 20]);
   });
 });
