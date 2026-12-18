@@ -46,7 +46,7 @@ The tray appears once a room is selected.
 | Comparison Tray Hint     | Select one more room to compare.         |
 | Maximum Selected Tooltip | `You can compare up to {max} rooms`      |
 
-`{selected}` and `{max}` are replaced with the current count and the limit (3 rooms).
+`{selected}` and `{max}` are replaced with the current count and the limit (3 rooms, 2 on mobile).
 
 ### Comparison Overlay
 
@@ -92,9 +92,11 @@ The filter labels use the tag titles. Room types appear in the order the rooms a
 
 ## Comparison
 
-- Visitors can tick **Compare** on up to **3** rooms. Further checkboxes are disabled and show the Maximum Selected Tooltip.
-- The tray shows the selection with **Clear all** and a **Compare** button. With only one room selected it shows the hint instead.
+- Visitors can tick **Compare** on up to **3** rooms (**2** on mobile). Further checkboxes are disabled and show the Maximum Selected Tooltip text: as a tooltip on desktop, next to the checkbox on tablet and mobile.
+- If the window narrows to mobile while 3 rooms are selected, the last one is removed from the comparison.
+- The tray shows the selection with **Clear all** and a **Compare** button. With only one room selected it shows the hint instead. On mobile it starts as a bar along the bottom with thumbnails of the selection; the arrow expands it.
 - The overlay shows the rooms side by side. Rows whose values differ are shaded. Empty slots offer a room selector, grouped by room type.
+- On tablet and mobile each row is a collapsible section: rows whose values differ start open, the others start closed. The overlay eyebrow and the room descriptions are desktop only. On mobile a compact header with the room names stays at the top while scrolling.
 - On mobile and tablet the Compare checkbox sits on its own line below the card buttons. On desktop it sits at the right end of that row.
 
 ## Editing Notes

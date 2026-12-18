@@ -381,3 +381,95 @@ describe('room-listing', () => {
     expect(block.querySelector('.room-listing-review-link')).toBeNull();
   });
 });
+
+describe('room-listing comparison below desktop', () => {
+  // viewport flags per media query, with change listeners so a test can resize
+  const viewport = { tablet: true, desktop: false };
+  const listeners = new Map<string, Array<() => void>>();
+  const resize = (next: Partial<typeof viewport>): void => {
+    Object.assign(viewport, next);
+    listeners.forEach((callbacks) => callbacks.forEach((callback) => callback()));
+  };
+
+  beforeEach(() => {
+    listeners.clear();
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: jest.fn((query: string) => ({
+        get matches() {
+          if (query.includes('768px')) return viewport.tablet;
+          if (query.includes('1200px')) return viewport.desktop;
+          return true;
+        },
+        addEventListener: (_: string, callback: () => void) =>
+          listeners.set(query, [...(listeners.get(query) ?? []), callback]),
+      })),
+    });
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  const openDialog = (block: HTMLElement): void => {
+    block.querySelector<HTMLDialogElement>('dialog')!.showModal = jest.fn();
+    block.querySelector<HTMLButtonElement>('[data-testid="room-listing-compare-open"]')!.click();
+  };
+
+  it('allows two rooms on mobile and drops the third for good when narrowing', async () => {
+    Object.assign(viewport, { tablet: false, desktop: false });
+    const mobile = await render(
+      Array.from({ length: 3 }, (_, index) => room(index + 1, 'rooms')),
+      '3',
+    );
+    const mobileBoxes = [...mobile.querySelectorAll<HTMLInputElement>('[data-testid="room-listing-compare-checkbox"]')];
+    mobileBoxes.slice(0, 2).forEach((box) => box.click());
+    expect(mobileBoxes[2]!.disabled).toBe(true);
+    expect(mobile.querySelector('.room-listing-compare-limit:not(:empty)')?.textContent).toBe(
+      'You can compare up to 2 rooms',
+    );
+    document.body.replaceChildren();
+
+    resize({ tablet: true, desktop: true });
+    const block = await render(
+      Array.from({ length: 3 }, (_, index) => room(index + 1, 'rooms')),
+      '3',
+    );
+    const boxes = [...block.querySelectorAll<HTMLInputElement>('[data-testid="room-listing-compare-checkbox"]')];
+    boxes.forEach((box) => box.click());
+    resize({ tablet: false, desktop: false });
+
+    expect(boxes.map((box) => box.checked)).toEqual([true, true, false]);
+    expect([...block.querySelectorAll('.room-listing-tray-name')].map((name) => name.textContent)).toEqual([
+      'Room 1',
+      'Room 2',
+    ]);
+    resize({ tablet: true, desktop: true });
+    expect(boxes[2]!.checked).toBe(false);
+  });
+
+  it('opens only the spec rows whose values differ, and toggles them', async () => {
+    Object.assign(viewport, { tablet: true, desktop: false });
+    const block = await render(
+      [
+        room(1, 'rooms', { specifications: { size: '77 m²', guests: '2 adults', view: 'Sea' } }),
+        room(2, 'rooms', { specifications: { size: '77 m²', guests: '2 adults', view: 'Garden' } }),
+      ],
+      '3',
+    );
+    block
+      .querySelectorAll<HTMLInputElement>('[data-testid="room-listing-compare-checkbox"]')
+      .forEach((box) => box.click());
+    openDialog(block);
+
+    const toggles = [...block.querySelectorAll<HTMLButtonElement>('[data-testid="room-listing-compare-row-toggle"]')];
+    const state = (label: string) => toggles.find((button) => button.textContent === label)!;
+    expect(state('Size').getAttribute('aria-expanded')).toBe('false');
+    expect(state('View').getAttribute('aria-expanded')).toBe('true');
+
+    state('Size').click();
+    expect(state('Size').getAttribute('aria-expanded')).toBe('true');
+    expect(state('Size').closest('.room-listing-compare-data')!.classList.contains('is-collapsed')).toBe(false);
+  });
+});
