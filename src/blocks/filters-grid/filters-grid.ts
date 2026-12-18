@@ -888,6 +888,14 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
         : [];
   const selectedFilterLabel = (): string =>
     modes.find(({ key }) => key === activeMode)?.filters.find(({ tag }) => tag === activeTag)?.label || '';
+  // Neither the model nor the query carries an empty-state message; the copy follows the approved reference.
+  const emptyMessage = (): string => {
+    const label = selectedFilterLabel();
+    if (!label) return 'Experiences are coming soon.';
+    return /(^|[:/])destination\//.test(normalizeTagId(activeTag))
+      ? `Experiences in ${label} are coming soon.`
+      : `${label} experiences are coming soon.`;
+  };
 
   // Images of the next set start loading while the current cards are still leaving.
   const warmImages = (subset: FilterGridCard[]) =>
@@ -906,7 +914,7 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
     if (!items.length) {
       const empty = document.createElement('li');
       empty.className = 'filters-grid-empty';
-      empty.textContent = cards.length ? 'No matching results.' : 'No results are available.';
+      empty.textContent = emptyMessage();
       items.push(empty);
     }
     if (animate) items.forEach((item) => item.classList.add('is-pre'));

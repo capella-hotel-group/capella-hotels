@@ -422,7 +422,7 @@ describe('filters-grid authored filters', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(block.querySelectorAll('.filters-grid-filter')).toHaveLength(0);
-    expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('No matching results.');
+    expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('Experiences are coming soon.');
     block.querySelector<HTMLButtonElement>('[data-mode-key="experience"]')?.click();
     expect(block.querySelectorAll('.filters-grid-filter')).toHaveLength(0);
     expect(block.querySelectorAll('.filters-grid-card')).toHaveLength(0);
@@ -685,7 +685,7 @@ describe('filters-grid authored filters', () => {
         .querySelectorAll<HTMLButtonElement>('.filters-grid-mode-item:not(.is-inactive) .filters-grid-filter')[1]!
         .click();
       expect(block.classList.contains('filters-grid-theme-pink')).toBe(true);
-      expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('No matching results.');
+      expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('Nature experiences are coming soon.');
       if (instrumented) expect(block.querySelectorAll('[data-aue-model="filters-grid-tab"]')).toHaveLength(2);
     },
   );
@@ -1345,7 +1345,7 @@ describe('filters-grid authored filters', () => {
     await decorate(block);
     expect(block.querySelector('[aria-selected="true"]')?.textContent).toBe('Destination');
     expect(block.querySelector('.filters-grid-filter[aria-pressed="true"]')?.textContent).toBe('Singapore');
-    expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('No matching results.');
+    expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('Experiences in Singapore are coming soon.');
   });
 
   it('shows a single mode as text and hides all mode labels with the global setting', async () => {
@@ -1386,7 +1386,7 @@ describe('filters-grid authored filters', () => {
     );
     await decorate(block);
     expect(block.querySelectorAll('.filters-grid-card')).toHaveLength(0);
-    expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('No matching results.');
+    expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('Culture experiences are coming soon.');
   });
 
   it.each(['square', 'wide'])('loads visible %s popup images eagerly and reveals them when loaded', async (variant) => {
@@ -1496,14 +1496,14 @@ describe('filters-grid authored filters', () => {
     }
   });
 
-  it('uses a generic message when the cards response is empty', async () => {
+  it('says experiences are coming soon for the selected filter when the cards response is empty', async () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
       json: async () => ({ data: { filterGridCardDetailsList: { items: [] } } }),
     });
     const block = createItemBlock();
     await decorate(block);
-    expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('No results are available.');
+    expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('Experiences in Bangkok are coming soon.');
     expect(block.querySelectorAll('.filters-grid-mode-item:not(.is-inactive) .filters-grid-filter')).toHaveLength(2);
   });
 });

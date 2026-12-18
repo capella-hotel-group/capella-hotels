@@ -404,10 +404,14 @@ main .filters-grid .filters-grid-card-item {
     min-width: 0;
 }
 
+/* Reference empty state: a serif line at the top of the card column, left-aligned. */
 main .filters-grid .filters-grid-empty {
     flex: 1 1 100%;
+    margin: 0;
+    font-family: var(--type-font-family-heading);
     font-size: 24px;
-    line-height: 1.4;
+    font-weight: var(--type-font-weight-heading);
+    line-height: 1.3;
     list-style: none;
     text-align: left;
 }
@@ -556,6 +560,7 @@ main .filters-grid .filters-grid-card-item.is-entering .filters-grid-card img {
 
 main .filters-grid .filters-grid-empty {
     color: var(--filters-grid-heading);
+    transition: color var(--filters-grid-duration) var(--filters-grid-ease-soft);
 }
 
 main .filters-grid .filters-grid-empty.is-pre {

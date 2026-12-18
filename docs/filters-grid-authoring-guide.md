@@ -64,7 +64,7 @@ Enabled cards use a 20% black image overlay, increasing to 30% on hover/focus, l
 
 Filters match the Content Fragment's location tags or associated filter tags by full tag ID, not by display title. Unrelated roots do not match merely because their child labels are the same.
 
-An empty selection displays **No matching results.** If there are no cards at all, it displays **No results are available.** These messages are the same in every mode.
+When nothing matches the selected filter, the grid shows a line in the reference copy, for example **Experiences in Taipei are coming soon.** for a destination tag or **Wellness experiences are coming soon.** for any other category. This text is built into the block; it is not an authored field.
 
 Cards fill each row from the left in the order the query returns them, so a shorter last row stays left-aligned and card 1 is always top-left. The first six matching cards show; the load-more button adds six more each time and disappears once every match is shown. Its label is the authored **Reveal More CTA Text** (the design uses **Show More**); an empty field falls back to **Show More**.
 
