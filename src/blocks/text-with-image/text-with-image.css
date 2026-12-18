@@ -34,17 +34,12 @@
         var(--dimension-layout-module-padding-block) var(--dimension-layout-module-padding-inline-s);
 }
 
-/* SEO heading: visually hidden, still exposed to crawlers and assistive tech */
-.text-with-image .text-with-image-seo-heading {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    border: 0;
-    clip-path: inset(50%);
-    white-space: nowrap;
+/* Figma desktop mirrors the inline paddings when the image is on the left (52px next to the
+   image, 80px outer edge). Tablet/mobile use symmetric padding, so this is desktop-only. */
+@media (width >= 1200px) {
+    .text-with-image.image-left .text-col {
+        padding-inline: var(--dimension-layout-module-padding-inline-xs) var(--dimension-layout-module-padding-inline-s);
+    }
 }
 
 .text-with-image .text-col .title {
@@ -53,6 +48,7 @@
     text-transform: uppercase;
     letter-spacing: 0;
     color: var(--color-text-main-heading);
+    white-space: pre-line;
     margin: 0;
     width: 100%;
     max-width: 444px;

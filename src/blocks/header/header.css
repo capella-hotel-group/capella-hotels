@@ -26,6 +26,10 @@ header {
 /* Figma's open-menu overlay uses a subtle cream surface for the whole panel,
    including the persistent top bar it sits under — not just the body below it */
 header:has(.header-menu-panel.is-open) {
+    /* The open menu always sits under the full bar, even when opened from the compact scrolled bar, so the bar
+       grows to 137px together with the panel's clip-path. Overrides `height` rather than --site-header-height so
+       the theme probe in header.ts keeps reading the closed bar height. */
+    height: var(--site-header-base-height);
     background: var(--site-header-surface);
     /* Drops `transform` so a slide-in still running when the menu opens is cancelled at once; a transformed header
        would become the containing block of the fixed panel and squeeze it into the bar. The settle curve keeps the
@@ -391,7 +395,9 @@ header:has(.header-menu-panel.is-open) .header-cta {
     bottom: 0;
     left: 0;
     z-index: 1;
-    padding-top: var(--site-header-height);
+    /* Only visible while open, i.e. always under the full bar; a fixed offset keeps the content from jumping while
+       the bar shrinks back to the compact height during the closing clip-path. */
+    padding-top: var(--site-header-base-height);
     overflow-y: auto;
     background: var(--site-header-surface);
     color: var(--site-header-text);
@@ -1022,6 +1028,7 @@ header .header-cta:focus-visible,
 }
 
 header:has(.header-menu-panel.is-open) .header-inner {
+    min-height: var(--site-header-base-height);
     background: var(--site-header-surface);
     transition-timing-function: var(--site-header-settle);
 }
@@ -1081,21 +1088,21 @@ header.is-scrolled {
     box-shadow: 0 1px 0 rgb(27 54 75 / 6%);
 }
 
-header.is-scrolled .header-inner {
+/* The compact sizing only applies while the menu is closed; opening it restores the full bar and logo. */
+header.is-scrolled:not(:has(.header-menu-panel.is-open)) .header-inner {
     padding-bottom: 12px;
 }
 
-/* Images are absolutely stacked, so this box change is invisible; it keeps the bar at 40 + 52 + 12 = 104px. */
+/* Images are absolutely stacked, so this box change is invisible; it keeps the bar at 40 + 52 + 12 = 104px. Kept
+   while the menu is open: the box does not animate, and restoring 85px would snap the bar to 137px in one frame
+   instead of letting the animated min-height grow it. */
 header.is-scrolled .header-logo {
     min-height: 52px;
 }
 
-/* Menu opened on the compact bar: full/active logo at the 52px icon height (52 / 85). */
-header.is-scrolled .header-logo img:not(.header-logo-img-scroll) {
-    scale: 0.612;
-}
-
-header.is-scrolled:not(:has(.header-menu-panel.is-open)) .header-logo img.header-logo-img-default {
+/* Default and active logos rest at the prototype's 0.9 while hidden, so opening the menu from the compact bar
+   cross-fades the full logo in growing to 1 as the scroll icon fades out shrinking to 0.8 — and back on close. */
+header.is-scrolled:not(:has(.header-menu-panel.is-open)) .header-logo img:not(.header-logo-img-scroll) {
     opacity: 0;
     scale: 0.9;
 }

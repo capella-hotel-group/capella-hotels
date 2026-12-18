@@ -39,8 +39,6 @@ export default function decorate(block: HTMLElement): void {
   const descriptionField = getField('description');
   const eyebrowSource = eyebrowField || rows[0]?.firstElementChild || null;
   const titleSource = titleField || rows[1]?.firstElementChild || null;
-  const titleParagraphs = titleSource ? [...titleSource.querySelectorAll('p')] : [];
-  const titleLines = titleParagraphs.length > 0 ? titleParagraphs : titleSource ? [titleSource] : [];
   const titleText = titleSource?.textContent?.trim() || '';
   const eyebrowText = eyebrowSource?.textContent?.trim() || '';
   const descriptionEl = descriptionField || rows[2]?.firstElementChild || null;
@@ -109,21 +107,12 @@ export default function decorate(block: HTMLElement): void {
   }
 
   if (titleText) {
-    const lines = titleLines.filter((line) => line.textContent?.trim());
-
-    const seoHeading = document.createElement('h2');
-    seoHeading.className = 'text-with-image-seo-heading';
-    seoHeading.textContent = lines.map((line) => line.textContent?.trim()).join(' ');
-    textCol.append(seoHeading);
-
-    // The SEO heading above carries the same text for assistive tech, so don't announce it twice
-    const title = document.createElement('p');
+    const title = document.createElement('h2');
     title.className = 'title';
-    title.setAttribute('aria-hidden', 'true');
-    lines.forEach((line, index) => {
-      if (index > 0) title.append(document.createElement('br'));
-      title.append(...line.childNodes);
-    });
+    const titleLines = [...(titleSource?.querySelectorAll('p') ?? [])]
+      .map((line) => line.textContent?.trim() ?? '')
+      .filter(Boolean);
+    title.textContent = (titleLines.length ? titleLines : [titleText]).join('\n');
     if (titleSource) moveInstrumentation(titleSource, title);
     textCol.append(title);
   }

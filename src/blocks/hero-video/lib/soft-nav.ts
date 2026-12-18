@@ -68,6 +68,23 @@ function adoptToggleConfig(preserved: HTMLElement, incoming: HTMLElement): void 
   });
 }
 
+function applyActiveState(inner: HTMLElement, isExperience: boolean): void {
+  const destLink = inner.querySelector<HTMLAnchorElement>('.mode-toggle-btn--dest');
+  const expLink = inner.querySelector<HTMLAnchorElement>('.mode-toggle-btn--exp');
+  const indicator = inner.querySelector<HTMLElement>('.mode-toggle-indicator');
+
+  destLink?.classList.toggle('mode-toggle-btn--active', !isExperience);
+  expLink?.classList.toggle('mode-toggle-btn--active', isExperience);
+  if (isExperience) {
+    destLink?.removeAttribute('aria-current');
+    expLink?.setAttribute('aria-current', 'page');
+  } else {
+    expLink?.removeAttribute('aria-current');
+    destLink?.setAttribute('aria-current', 'page');
+  }
+  if (indicator) indicator.style.setProperty('--toggle-indicator-x', isExperience ? TOGGLE_INDICATOR_SHIFT : '0px');
+}
+
 /** Recomputes active/aria-current state for every mode-toggle instance on the page. */
 function syncActiveState(pathname: string): void {
   document.querySelectorAll<HTMLElement>('.mode-toggle-inner[data-experience-href]').forEach((inner) => {
@@ -78,21 +95,7 @@ function syncActiveState(pathname: string): void {
         inner.dataset.experienceHref ?? '/en/experience/',
         toSiteMode(inner.dataset.activeMode),
       ) === 'experiences';
-
-    const destLink = inner.querySelector<HTMLAnchorElement>('.mode-toggle-btn--dest');
-    const expLink = inner.querySelector<HTMLAnchorElement>('.mode-toggle-btn--exp');
-    const indicator = inner.querySelector<HTMLElement>('.mode-toggle-indicator');
-
-    destLink?.classList.toggle('mode-toggle-btn--active', !isExperience);
-    expLink?.classList.toggle('mode-toggle-btn--active', isExperience);
-    if (isExperience) {
-      destLink?.removeAttribute('aria-current');
-      expLink?.setAttribute('aria-current', 'page');
-    } else {
-      expLink?.removeAttribute('aria-current');
-      destLink?.setAttribute('aria-current', 'page');
-    }
-    if (indicator) indicator.style.setProperty('--toggle-indicator-x', isExperience ? TOGGLE_INDICATOR_SHIFT : '0px');
+    applyActiveState(inner, isExperience);
   });
 }
 
@@ -228,6 +231,9 @@ export function initSoftNav(anchors: HTMLAnchorElement[]): void {
     anchor.addEventListener('click', (event) => {
       if (!shouldIntercept(event, anchor)) return;
       event.preventDefault();
+      // Slide right away; the swap below can take ~700ms and re-syncs to the incoming page's mode
+      const inner = anchor.closest<HTMLElement>('.mode-toggle-inner');
+      if (inner) applyActiveState(inner, anchor.classList.contains('mode-toggle-btn--exp'));
       navigate(anchor.href, { push: true });
     });
   });

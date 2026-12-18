@@ -99,6 +99,7 @@ function buildDOM(
   headingEl: HTMLHeadingElement | null;
   mediaEl: HTMLElement;
   mediaLinkEl: HTMLAnchorElement;
+  statusEl: HTMLElement;
   posterEl: HTMLElement;
   videoA: HTMLVideoElement;
   videoB: HTMLVideoElement;
@@ -149,11 +150,17 @@ function buildDOM(
   mediaEl.append(posterEl, videoA, videoB);
 
   // Full-bleed link; inert until the intro finishes. Selector/overlay are pointer-events: none, so
-  // only their interactive children (items, suffix, toggle) block clicks from reaching it.
+  // only their interactive children (items, suffix, toggle) block clicks from reaching it. Appended
+  // after the selector (not here) so keyboard order reaches the destination list first.
   const mediaLinkEl = document.createElement('a');
   mediaLinkEl.className = 'hero-video-media-link';
   mediaLinkEl.tabIndex = -1;
-  mediaEl.append(mediaLinkEl);
+
+  // Announces user-initiated destination changes to screen readers.
+  const statusEl = document.createElement('div');
+  statusEl.className = 'hero-video-status';
+  statusEl.setAttribute('role', 'status');
+  statusEl.setAttribute('aria-live', 'polite');
 
   // ── Contrast overlay ──────────────────────────────────────────────────────
   const overlayEl = document.createElement('div');
@@ -178,6 +185,7 @@ function buildDOM(
   // ── Selector UI ───────────────────────────────────────────────────────────
   const selectorEl = document.createElement('div');
   selectorEl.className = 'hero-video-selector';
+  selectorEl.setAttribute('role', 'group');
   selectorEl.setAttribute('aria-label', 'Destination selector');
 
   const prefixEl = document.createElement('div');
@@ -187,7 +195,8 @@ function buildDOM(
 
   const itemListEl = document.createElement('ul');
   itemListEl.className = 'hero-video-items';
-  itemListEl.setAttribute('role', 'listbox');
+  // Explicit role: Safari drops list semantics from lists styled with list-style: none.
+  itemListEl.setAttribute('role', 'list');
   itemListEl.setAttribute('aria-label', 'Select a destination');
   // Items are rendered by SelectorUI.renderItems() (single source of truth,
   // carries UE instrumentation and wires pointer/keyboard listeners).
@@ -228,7 +237,17 @@ function buildDOM(
   // reloads. It is appended last but positioned as an overlay by CSS.
   const { toggleWrapper, destLink, expLink } = buildToggle(config, isAuthoring);
 
-  fragment.append(mediaEl, overlayEl, introPhraseEl, selectorEl, controlsEl, cursorEl, toggleWrapper);
+  fragment.append(
+    mediaEl,
+    overlayEl,
+    introPhraseEl,
+    selectorEl,
+    mediaLinkEl,
+    statusEl,
+    controlsEl,
+    cursorEl,
+    toggleWrapper,
+  );
 
   // Visually hidden page H1 mirroring the selector sentence; its text follows the active item.
   const headingEl = ownsPageHeading ? document.createElement('h1') : null;
@@ -242,6 +261,7 @@ function buildDOM(
     headingEl,
     mediaEl,
     mediaLinkEl,
+    statusEl,
     posterEl,
     videoA,
     videoB,
@@ -445,8 +465,18 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     const item = items[index];
     if (item) {
       goTo(index, false);
+      dom.statusEl.textContent = `Showing ${item.label}`;
       emitItemSelect(prevItem?.label ?? '', item.label, source);
     }
+  });
+
+  // Keyboard focus left the list: apply any auto-advance held back meanwhile.
+  selectorUI.onFocusLeave(() => {
+    const queued = pendingAdvance;
+    pendingAdvance = null;
+    if (queued === null || queued === state.activeIndex) return;
+    selectorUI.activateItem(queued, true);
+    goTo(queued, true);
   });
 
   const introElements: IntroElements = {

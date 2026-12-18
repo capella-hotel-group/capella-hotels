@@ -61,6 +61,8 @@ Add `data-testid` attributes to support QA automation, scoped to:
 
 Do not add `data-testid` to layout wrappers, decorative elements, or regular content/text elements.
 
+Assign test IDs in the block's TypeScript. Never expose them to authors: block and item models must not contain a `dataTestId` / "Data Test ID" field (or any other QA/automation field).
+
 Naming convention — lowercase kebab-case, prefixed with the exact block slug:
 
 ```

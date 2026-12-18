@@ -135,6 +135,7 @@
         "offers-carousel",
         "featured-highlights",
         "content-carousel",
+        "highlight-slider",
         "image-gallery",
         "image-stepper",
         "text-with-cta",
@@ -154,8 +155,7 @@
         "room-listing",
         "booking-search",
         "separator",
-        "breadcrumb",
-        "nav-top"
+        "breadcrumb"
       ]
     },
     {

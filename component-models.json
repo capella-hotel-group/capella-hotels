@@ -281,64 +281,6 @@
     ]
   },
   {
-    "id": "nav-category",
-    "fields": [
-      {
-        "component": "text",
-        "name": "name",
-        "label": "Section Name",
-        "description": "The label shown for this section in the Content Tree",
-        "valueType": "string"
-      },
-      {
-        "component": "text",
-        "name": "title",
-        "label": "Category Title",
-        "valueType": "string",
-        "required": true
-      },
-      {
-        "component": "aem-content",
-        "name": "link",
-        "label": "Category Link — only for a category without regions",
-        "valueType": "string"
-      },
-      {
-        "component": "reference",
-        "name": "promoImage",
-        "label": "Promo Image",
-        "valueType": "string",
-        "multi": false
-      },
-      {
-        "component": "text",
-        "name": "promoImageDescription",
-        "label": "Promo Image Alt Text",
-        "valueType": "string"
-      },
-      {
-        "component": "text",
-        "name": "promoCtaLabel",
-        "label": "Promo CTA Label",
-        "valueType": "string",
-        "value": "EXPLORE MORE"
-      },
-      {
-        "component": "aem-content",
-        "name": "promoLink",
-        "label": "Promo CTA Link",
-        "valueType": "string"
-      },
-      {
-        "component": "boolean",
-        "name": "promoOpenInNewTab",
-        "label": "Promo CTA: Open in New Tab",
-        "valueType": "boolean",
-        "value": false
-      }
-    ]
-  },
-  {
     "id": "accordion",
     "fields": [
       {
@@ -484,14 +426,6 @@
       },
       {
         "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
         "name": "locationLabel",
         "label": "Location Label",
         "description": "Shown on the selector until a location is picked.",
@@ -502,11 +436,11 @@
       {
         "component": "text",
         "name": "datesLabel",
-        "label": "Arrival/Depart Label",
+        "label": "Arrival/Departure Label",
         "description": "Shown on the selector until both dates are picked.",
         "valueType": "string",
         "required": true,
-        "value": "ARRIVAL/DEPART"
+        "value": "ARRIVAL/DEPARTURE"
       },
       {
         "component": "text",
@@ -691,14 +625,6 @@
         "value": ""
       },
       {
-        "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
         "component": "richtext",
         "name": "title",
         "label": "Section Title",
@@ -735,7 +661,7 @@
         "component": "text",
         "name": "label",
         "label": "Tab Label",
-        "description": "Caption shown on the thumbnail, e.g. Manors",
+        "description": "Choose Space shows up to 3 space options. Any option after the third is not displayed on the site. Caption shown on the thumbnail, e.g. Manors",
         "valueType": "string",
         "required": true,
         "value": ""
@@ -1346,14 +1272,6 @@
       },
       {
         "component": "text",
-        "name": "testId",
-        "label": "Test ID",
-        "valueType": "string",
-        "value": "",
-        "placeholder": "e.g., destination-cards-signature"
-      },
-      {
-        "component": "text",
         "name": "eyebrow",
         "label": "Section Eyebrow",
         "valueType": "string",
@@ -1647,14 +1565,6 @@
       },
       {
         "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
         "name": "eyebrow",
         "label": "Eyebrow",
         "valueType": "string",
@@ -1904,15 +1814,6 @@
         "description": "Sets the id attribute on the block, usable as an anchor target.",
         "value": "",
         "placeholder": "e.g., experience-tiles"
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "valueType": "string",
-        "label": "Automation Key",
-        "description": "Adds a data-automation-key attribute so QA can target this instance. Leave empty to omit it.",
-        "value": "",
-        "placeholder": "e.g., homepage-experiences"
       }
     ]
   },
@@ -3112,6 +3013,134 @@
     ]
   },
   {
+    "id": "highlight-slider",
+    "fields": [
+      {
+        "component": "text",
+        "name": "id",
+        "valueType": "string",
+        "label": "Block ID",
+        "description": "Sets the id attribute on the block, usable as an anchor target.",
+        "value": "",
+        "placeholder": "e.g., highlights"
+      },
+      {
+        "component": "text",
+        "name": "dataTestId",
+        "valueType": "string",
+        "label": "Data Test ID",
+        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
+        "value": "",
+        "placeholder": "highlight-slider"
+      },
+      {
+        "component": "text",
+        "name": "eyebrow",
+        "valueType": "string",
+        "label": "Eyebrow Heading",
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "title",
+        "valueType": "string",
+        "label": "Main Heading",
+        "description": "Use a line break to control where the heading wraps.",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "highlights",
+        "valueType": "string",
+        "label": "Body Text",
+        "description": "Key accommodation features; use a bulleted list or plain paragraphs.",
+        "value": ""
+      },
+      {
+        "component": "aem-content",
+        "name": "primaryLink",
+        "valueType": "string",
+        "label": "Primary Utility Link URL",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "primaryLinkText",
+        "valueType": "string",
+        "label": "Primary Utility Link Label",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "boolean",
+        "name": "primaryLinkOpenInNewTab",
+        "valueType": "boolean",
+        "label": "Primary Link Open in new tab",
+        "value": false
+      },
+      {
+        "component": "aem-content",
+        "name": "secondaryLink",
+        "valueType": "string",
+        "label": "Secondary Utility Link URL",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "secondaryLinkText",
+        "valueType": "string",
+        "label": "Secondary Utility Link Label",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "boolean",
+        "name": "secondaryLinkOpenInNewTab",
+        "valueType": "boolean",
+        "label": "Secondary Link Open in new tab",
+        "value": false
+      }
+    ]
+  },
+  {
+    "id": "highlight-slider-item",
+    "fields": [
+      {
+        "component": "reference",
+        "name": "image",
+        "valueType": "string",
+        "label": "Card Image",
+        "description": "Recommended size: 900 x 1100 px (9:11); keep the key subject clear of the top-left text area.",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "imageAlt",
+        "valueType": "string",
+        "label": "Image Alt Text",
+        "description": "Describes the image for screen readers.",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "cardTitle",
+        "valueType": "string",
+        "label": "Card Heading",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "cardDescription",
+        "valueType": "string",
+        "label": "Card Description",
+        "value": ""
+      }
+    ]
+  },
+  {
     "id": "hotel-architect",
     "fields": [
       {
@@ -3119,14 +3148,6 @@
         "name": "id",
         "label": "Component Anchor ID",
         "description": "Sets the id attribute on the block, usable as an anchor target.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
         "valueType": "string",
         "value": ""
       }
@@ -3425,9 +3446,27 @@
     "fields": [
       {
         "component": "text",
+        "name": "id",
+        "valueType": "string",
+        "label": "Block ID",
+        "description": "Sets the id attribute on the block, usable as an anchor target.",
+        "value": "",
+        "placeholder": "e.g., image-stepper"
+      },
+      {
+        "component": "text",
+        "name": "dataTestId",
+        "valueType": "string",
+        "label": "Data Test ID",
+        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
+        "value": "",
+        "placeholder": "image-stepper"
+      },
+      {
+        "component": "text",
         "name": "eyebrow",
         "valueType": "string",
-        "label": "Eyebrow Heading",
+        "label": "Eyebrow",
         "value": ""
       },
       {
@@ -3443,8 +3482,32 @@
         "name": "introDescription",
         "valueType": "string",
         "label": "Intro Description",
+        "description": "Note: add exactly 3 Image Stepper Items to this block. Any additional items are not displayed.",
         "required": true,
         "value": ""
+      },
+      {
+        "component": "text",
+        "name": "ctaLabel",
+        "valueType": "string",
+        "label": "CTA Label",
+        "required": true,
+        "value": ""
+      },
+      {
+        "component": "aem-content",
+        "name": "ctaUrl",
+        "valueType": "string",
+        "label": "CTA URL",
+        "description": "Internal pages and external URLs are both supported.",
+        "required": true
+      },
+      {
+        "component": "boolean",
+        "name": "ctaOpenInNewTab",
+        "valueType": "boolean",
+        "label": "Open in New Tab",
+        "value": false
       }
     ]
   },
@@ -3456,7 +3519,6 @@
         "name": "stepHeading",
         "valueType": "string",
         "label": "Step Heading",
-        "description": "Title for this step.",
         "required": true,
         "value": ""
       },
@@ -3465,7 +3527,6 @@
         "name": "stepVideo",
         "valueType": "string",
         "label": "Step Video",
-        "description": "Video for this step.",
         "required": true
       },
       {
@@ -3475,23 +3536,6 @@
         "label": "Step Description",
         "required": true,
         "value": ""
-      },
-      {
-        "component": "text",
-        "name": "ctaLabel",
-        "valueType": "string",
-        "label": "CTA Label",
-        "description": "Link text for this step.",
-        "required": true,
-        "value": ""
-      },
-      {
-        "component": "aem-content",
-        "name": "ctaUrl",
-        "valueType": "string",
-        "label": "CTA URL",
-        "description": "Destination for this step's link.",
-        "required": true
       }
     ]
   },
@@ -3522,251 +3566,6 @@
         "name": "description",
         "label": "Description",
         "valueType": "string"
-      }
-    ]
-  },
-  {
-    "id": "nav-region-rte",
-    "fields": [
-      {
-        "component": "text",
-        "name": "title",
-        "label": "Region Title",
-        "valueType": "string"
-      },
-      {
-        "component": "boolean",
-        "name": "mergeColumns",
-        "label": "Merge with Next Region",
-        "valueType": "boolean",
-        "value": false
-      },
-      {
-        "component": "richtext",
-        "name": "links",
-        "label": "Links",
-        "description": "One link per list item (or paragraph). An item without a link is shown disabled.",
-        "valueType": "string"
-      }
-    ]
-  },
-  {
-    "id": "nav-region",
-    "fields": [
-      {
-        "component": "text",
-        "name": "title",
-        "label": "Region Title",
-        "valueType": "string"
-      },
-      {
-        "component": "boolean",
-        "name": "mergeColumns",
-        "label": "Merge with Next Region",
-        "valueType": "boolean",
-        "value": false
-      },
-      {
-        "component": "container",
-        "name": "links",
-        "label": "Links",
-        "multi": true,
-        "fields": [
-          {
-            "component": "text",
-            "name": "label",
-            "label": "Link Label",
-            "valueType": "string",
-            "required": true
-          },
-          {
-            "component": "aem-content",
-            "name": "link",
-            "label": "Link URL — empty shows a disabled item",
-            "valueType": "string"
-          },
-          {
-            "component": "text",
-            "name": "note",
-            "label": "Note (e.g. (2029))",
-            "valueType": "string"
-          },
-          {
-            "component": "boolean",
-            "name": "openInNewTab",
-            "label": "Open in New Tab",
-            "valueType": "boolean",
-            "value": false
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "nav-top",
-    "fields": [
-      {
-        "component": "select",
-        "name": "classes",
-        "label": "Nav Type",
-        "valueType": "string",
-        "required": true,
-        "value": "global",
-        "options": [
-          {
-            "name": "Global",
-            "value": "global"
-          },
-          {
-            "name": "Destination",
-            "value": "destination"
-          }
-        ]
-      },
-      {
-        "component": "reference",
-        "name": "logo",
-        "label": "Logo (menu closed)",
-        "valueType": "string",
-        "required": true,
-        "multi": false
-      },
-      {
-        "component": "text",
-        "name": "logoAlt",
-        "label": "Logo Alt Text (brand name)",
-        "valueType": "string",
-        "required": true
-      },
-      {
-        "component": "reference",
-        "name": "logoActive",
-        "label": "Logo (menu open) — empty uses Logo",
-        "valueType": "string",
-        "multi": false
-      },
-      {
-        "component": "reference",
-        "name": "logoSimple",
-        "label": "Logo (sticky) — empty uses Logo",
-        "valueType": "string",
-        "multi": false
-      },
-      {
-        "component": "aem-content",
-        "name": "home_link",
-        "label": "Logo Link — empty uses current language home",
-        "valueType": "string"
-      },
-      {
-        "component": "boolean",
-        "name": "home_openInNewTab",
-        "label": "Logo Link: Open in New Tab",
-        "valueType": "boolean",
-        "value": false
-      },
-      {
-        "component": "text",
-        "name": "menu_openLabel",
-        "label": "Menu Button Label",
-        "valueType": "string",
-        "required": true,
-        "value": "Menu"
-      },
-      {
-        "component": "text",
-        "name": "menu_closeLabel",
-        "label": "Close Button Label",
-        "valueType": "string",
-        "required": true,
-        "value": "Close"
-      },
-      {
-        "component": "aem-content",
-        "name": "cta_link",
-        "label": "CTA Link",
-        "valueType": "string",
-        "required": true
-      },
-      {
-        "component": "text",
-        "name": "cta_linkText",
-        "label": "CTA Label",
-        "valueType": "string",
-        "required": true,
-        "value": "Book"
-      },
-      {
-        "component": "boolean",
-        "name": "cta_openInNewTab",
-        "label": "CTA: Open in New Tab",
-        "valueType": "boolean",
-        "value": false
-      },
-      {
-        "component": "aem-content",
-        "name": "back_link",
-        "label": "Back Link",
-        "valueType": "string",
-        "required": true,
-        "condition": {
-          "===": [
-            {
-              "var": "classes"
-            },
-            "destination"
-          ]
-        }
-      },
-      {
-        "component": "text",
-        "name": "back_linkText",
-        "label": "Back Label — empty shows \"BACK\"",
-        "valueType": "string",
-        "condition": {
-          "===": [
-            {
-              "var": "classes"
-            },
-            "destination"
-          ]
-        }
-      },
-      {
-        "component": "container",
-        "name": "languages",
-        "label": "Languages",
-        "multi": true,
-        "fields": [
-          {
-            "component": "aem-content",
-            "name": "link",
-            "label": "Language URL",
-            "valueType": "string",
-            "required": true
-          },
-          {
-            "component": "text",
-            "name": "linkText",
-            "label": "Language Label",
-            "valueType": "string",
-            "required": true
-          },
-          {
-            "component": "text",
-            "name": "shortLabel",
-            "label": "Short Label (e.g. EN, JP, 中文)",
-            "description": "Shown on the language button. Empty: derived from the language in the URL.",
-            "valueType": "string"
-          },
-          {
-            "component": "boolean",
-            "name": "openInNewTab",
-            "label": "Open in New Tab",
-            "valueType": "boolean",
-            "value": false
-          }
-        ]
       }
     ]
   },
@@ -3926,6 +3725,15 @@
         "description": "Require hCaptcha verification before submitting the form.",
         "valueType": "boolean",
         "value": false
+      },
+      {
+        "component": "text",
+        "name": "formName",
+        "label": "Form Name",
+        "description": "Value sent as 'form' in the submission payload.",
+        "valueType": "string",
+        "required": true,
+        "value": "General"
       },
       {
         "component": "text",
@@ -4359,14 +4167,6 @@
         "valueType": "string",
         "label": "Block ID",
         "description": "Sets the id attribute on the block, usable as an anchor target.",
-        "value": ""
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "valueType": "string",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute for QA automation. Leave empty to omit it.",
         "value": ""
       },
       {
@@ -4808,15 +4608,8 @@
       },
       {
         "component": "boolean",
-        "name": "visibleInPublish",
-        "label": "Visible in Publish",
-        "valueType": "boolean",
-        "value": false
-      },
-      {
-        "component": "boolean",
         "name": "visibleSeparator",
-        "label": "Visible Separator",
+        "label": "Visible in Editor",
         "valueType": "boolean",
         "value": false
       }
@@ -4956,6 +4749,15 @@
         "description": "Maps the current page to the Newsletter API property code.",
         "valueType": "string",
         "required": true
+      },
+      {
+        "component": "text",
+        "name": "formName",
+        "label": "Form Name",
+        "description": "Value sent as 'form' in the submission payload.",
+        "valueType": "string",
+        "required": true,
+        "value": "General"
       },
       {
         "component": "text",

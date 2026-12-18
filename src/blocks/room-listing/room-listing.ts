@@ -1,3 +1,4 @@
+import { moveInstrumentation } from '@/app/scripts.js';
 import { applyBlockIdentity } from '@/utils/block-identity.js';
 import { getBasePathBasedOnEnv, isUniversalEditor, resolveDAMUrl } from '@/utils/env.js';
 import { fetchTagChildren, normalizeTag } from '@/utils/tags.js';
@@ -13,7 +14,12 @@ const DEFAULT_TRAY_HEADING = 'Compare rooms';
 const DEFAULT_SELECTION_COUNT_TEXT = '{selected} of {max} selected';
 const DEFAULT_CLEAR_ALL_LABEL = 'Clear all';
 const DEFAULT_COMPARE_BUTTON_LABEL = 'Compare';
+// Figma Room Comparison - Mobile 13396:42179: "On mobile, only allow to compare 2 rooms at once"
 const COMPARE_MAX = 3;
+const COMPARE_MAX_MOBILE = 2;
+// min-width queries, so environments without layout (tests) fall back to the desktop behaviour
+const TABLET_QUERY = '(width >= 768px)';
+const DESKTOP_QUERY = '(width >= 1200px)';
 const REVEAL_STAGGER_MS = 70;
 const COLUMN_OUT_MS = 320;
 const COLUMN_SLIDE_MS = 450;
@@ -88,6 +94,13 @@ interface ListingLabels {
 }
 
 const DEFAULT_ROW_HEADERS = ['Room type', 'Size', 'Guests', 'Bed', 'View', 'Living space', 'Highlights'] as const;
+// content rows after the identity rows. Pages rendered before the label fields existed carry only
+// the 7 listing fields (eyebrow through the load-more label); current pages carry all 28 fields
+// plus the comparison row headers. Identity rows are measured from the tail against this count.
+const LEGACY_CONTENT_ROW_COUNT = 7;
+const CONTENT_ROW_COUNT = 28 + DEFAULT_ROW_HEADERS.length;
+const contentRowCount = (rowCount: number): number =>
+  rowCount > LEGACY_CONTENT_ROW_COUNT + 2 ? CONTENT_ROW_COUNT : LEGACY_CONTENT_ROW_COUNT;
 
 const COMPARE_ROW_READERS: Array<(room: Room) => string> = [
   (room) => room.categoryLabel,
@@ -157,6 +170,10 @@ function iconButton(className: string, icon: string, label: string, testId: stri
 
 function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function onMediaChange(query: MediaQueryList, listener: () => void): void {
+  if (typeof query.addEventListener === 'function') query.addEventListener('change', listener);
 }
 
 /* ---------- data ---------- */
@@ -310,6 +327,25 @@ function splitOnLineBreaks(container: Element): void {
   });
 }
 
+/**
+ * Moves the title field into an `<h2>`. A heading only accepts phrasing content, so each
+ * line becomes a `<span>`; the stylesheet shows them as blocks so the stagger still applies.
+ */
+function buildHeading(field: HTMLElement, takeInstrumentation: boolean): HTMLElement {
+  const heading = el('h2', 'room-listing-title');
+  if (takeInstrumentation) moveInstrumentation(field, heading);
+  [...field.childNodes].forEach((node) => {
+    if (node.nodeName === 'P' || node.nodeName === 'DIV') {
+      const line = document.createElement('span');
+      line.append(...node.childNodes);
+      heading.append(line);
+    } else if (node.nodeType !== Node.TEXT_NODE || node.textContent?.trim()) {
+      heading.append(node);
+    }
+  });
+  return heading;
+}
+
 function prepareTitleLines(title: HTMLElement): void {
   [...title.children].forEach((line, index) => {
     const inner = el('span', 'room-listing-title-line-inner');
@@ -339,11 +375,11 @@ function buildHeader(eyebrowRow?: HTMLElement, titleRow?: HTMLElement): HTMLElem
     header.append(eyebrowRow);
   }
   if (titleRow && textOf(titleRow)) {
-    const title = resolveField(titleRow);
-    title.classList.add('room-listing-title');
-    title.setAttribute('role', 'heading');
-    title.setAttribute('aria-level', '2');
-    splitOnLineBreaks(title);
+    const field = resolveField(titleRow);
+    splitOnLineBreaks(field);
+    const title = buildHeading(field, field !== titleRow);
+    if (field === titleRow) titleRow.replaceChildren(title);
+    else field.replaceWith(title);
     header.append(titleRow);
     if (!prefersReducedMotion() && !isUniversalEditor() && 'IntersectionObserver' in window) {
       prepareTitleLines(title);
@@ -504,8 +540,13 @@ function createCompare(
   labels: CompareLabels,
 ): CompareApi {
   const byId = new Map(rooms.map((room) => [room.id, room]));
-  const boxes: Array<{ input: HTMLInputElement; label: HTMLElement; roomId: string }> = [];
+  const boxes: Array<{ input: HTMLInputElement; label: HTMLElement; roomId: string; limit: HTMLElement }> = [];
+  const tabletUp = window.matchMedia(TABLET_QUERY);
+  const desktopUp = window.matchMedia(DESKTOP_QUERY);
+  const maxRooms = (): number => (tabletUp.matches ? COMPARE_MAX : COMPARE_MAX_MOBILE);
   let picked: string[] = [];
+  // rows the visitor opened or closed in the open dialog, by row index; reset on every open
+  const rowToggles = new Map<number, boolean>();
   let justAdded = '';
   let removing = false;
   // column x positions taken just before a room leaves, so the rest can slide into place
@@ -525,6 +566,9 @@ function createCompare(
   trayTitle.append(el('span', 'room-listing-tray-eyebrow', labels.trayHeading), count);
   toggle.append(trayTitle);
   toggle.insertAdjacentHTML('beforeend', ICONS.chevron);
+  // mobile minimised bar (Figma 13396:41220): a thumbnail per picked room plus the free slots
+  const thumbs = el('ul', 'room-listing-tray-thumbs');
+  thumbs.setAttribute('aria-hidden', 'true');
   const slotsWrap = el('div', 'room-listing-tray-slots');
   slotsWrap.id = `${block.id || 'room-listing'}-tray-slots`;
   toggle.setAttribute('aria-controls', slotsWrap.id);
@@ -539,7 +583,7 @@ function createCompare(
   open.type = 'button';
   open.dataset.testid = 'room-listing-compare-open';
   trayActions.append(clear, open);
-  tray.append(toggle, slotsWrap, hint, trayActions);
+  tray.append(thumbs, toggle, slotsWrap, hint, trayActions);
 
   // full-page comparison
   const dialog = el('dialog', 'room-listing-compare');
@@ -554,18 +598,38 @@ function createCompare(
   const dialogTitle = el('h2', 'room-listing-compare-title', labels.overlayHeading);
   dialogTitle.id = dialogTitleId;
   dialogHeading.append(dialogTitle);
-  const close = el('button', 'room-listing-compare-close', labels.overlayCloseLabel);
+  const close = el('button', 'room-listing-compare-close');
   close.type = 'button';
   close.dataset.testid = 'room-listing-compare-close';
+  // mobile shows the icon only, so the button keeps the label as its name
+  close.setAttribute('aria-label', labels.overlayCloseLabel);
+  close.append(el('span', 'room-listing-compare-close-label', labels.overlayCloseLabel));
   close.insertAdjacentHTML('beforeend', ICONS.close);
   dialogHead.append(dialogHeading, close);
+
+  // mobile: once the room cards scroll away, a compact bar keeps the heading, close and the
+  // compared rooms in view (Figma 13396:41969)
+  const bar = el('div', 'room-listing-compare-bar');
+  bar.setAttribute('aria-hidden', 'true');
+  const barTop = el('div', 'room-listing-compare-bar-top');
+  barTop.append(el('p', 'room-listing-compare-bar-title', labels.overlayHeading));
+  const barClose = iconButton(
+    'room-listing-compare-bar-close',
+    ICONS.close,
+    labels.overlayCloseLabel,
+    'room-listing-compare-bar-close',
+  );
+  barClose.tabIndex = -1;
+  barTop.append(barClose);
+  const barRooms = el('ul', 'room-listing-compare-bar-rooms');
+  bar.append(barTop, barRooms);
   const scroller = el('div', 'room-listing-compare-scroll');
   const table = el('div', 'room-listing-compare-table');
   table.setAttribute('role', 'table');
   table.setAttribute('aria-label', 'Room comparison');
   scroller.append(table);
   dialogInner.append(dialogHead, scroller);
-  dialog.append(dialogInner);
+  dialog.append(bar, dialogInner);
 
   block.append(tray, dialog);
 
@@ -582,7 +646,7 @@ function createCompare(
   };
 
   const add = (roomId: string): void => {
-    if (picked.includes(roomId) || picked.length >= COMPARE_MAX || !byId.has(roomId)) return;
+    if (picked.includes(roomId) || picked.length >= maxRooms() || !byId.has(roomId)) return;
     captureColumns();
     picked.push(roomId);
     justAdded = roomId;
@@ -758,8 +822,11 @@ function createCompare(
   const buildTable = (): void => {
     closeOpenPicker = null;
     const selected = picked.map((id) => byId.get(id)).filter((room): room is Room => !!room);
-    const empty = COMPARE_MAX - selected.length;
-    table.style.setProperty('--compare-columns', String(COMPARE_MAX));
+    const columns = maxRooms();
+    const empty = Math.max(0, columns - selected.length);
+    // below desktop every spec row is an accordion (Figma 13396:40832 / 13396:41866)
+    const accordion = !desktopUp.matches;
+    table.style.setProperty('--compare-columns', String(columns));
     table.replaceChildren();
 
     const row = (className: string): HTMLElement => {
@@ -783,7 +850,7 @@ function createCompare(
     roomsRow.firstElementChild!.textContent = formatSelectionCount(
       labels.overlaySelectionCountText,
       selected.length,
-      COMPARE_MAX,
+      columns,
     );
     selected.forEach((room) => {
       const column = cell(room, 'room-listing-compare-room', 'columnheader');
@@ -822,8 +889,25 @@ function createCompare(
       const values = selected.map(read);
       const differs = values.length > 1 && new Set(values.map(normalizeCompareValue)).size > 1;
       const dataRow = row(`room-listing-compare-data${differs ? ' is-different' : ''}`);
-      dataRow.append(cell(null, 'room-listing-compare-label', 'rowheader'));
-      dataRow.lastElementChild!.textContent = label;
+      const header = cell(null, 'room-listing-compare-label', 'rowheader');
+      dataRow.append(header);
+      if (accordion) {
+        // rows whose values differ start open; the rest start closed
+        const expanded = rowToggles.get(rowIndex) ?? differs;
+        dataRow.classList.toggle('is-collapsed', !expanded);
+        const button = el('button', 'room-listing-compare-label-toggle');
+        button.type = 'button';
+        button.dataset.testid = 'room-listing-compare-row-toggle';
+        button.setAttribute('aria-expanded', String(expanded));
+        button.append(el('span', 'room-listing-compare-label-text', label));
+        button.insertAdjacentHTML('beforeend', ICONS.chevron);
+        button.addEventListener('click', () => {
+          const open = dataRow.classList.toggle('is-collapsed') === false;
+          button.setAttribute('aria-expanded', String(open));
+          rowToggles.set(rowIndex, open);
+        });
+        header.append(button);
+      } else header.textContent = label;
       selected.forEach((room, index) => {
         const value = cell(room);
         value.textContent = values[index] || '—';
@@ -840,6 +924,21 @@ function createCompare(
       actionsRow.append(actions);
     });
     for (let index = 0; index < empty; index += 1) actionsRow.append(cell(null));
+    barRooms.replaceChildren(
+      ...selected.map((room) => {
+        const item = el('li', 'room-listing-compare-bar-room');
+        if (room.images[0]) {
+          const thumb = el('img');
+          thumb.src = room.images[0].src;
+          thumb.alt = '';
+          thumb.width = 48;
+          thumb.height = 36;
+          item.append(thumb);
+        }
+        item.append(el('span', 'room-listing-compare-bar-name', room.title));
+        return item;
+      }),
+    );
     justAdded = '';
     const columnKeys = [...selected.map((room) => room.id), ...Array.from({ length: empty }, (_, k) => `empty-${k}`)];
     table.querySelectorAll('.room-listing-compare-row').forEach((tableRow) => {
@@ -854,14 +953,34 @@ function createCompare(
   };
 
   function render(): void {
-    const full = picked.length >= COMPARE_MAX;
-    boxes.forEach(({ input, label, roomId }) => {
+    const max = maxRooms();
+    const full = picked.length >= max;
+    const limitText = formatSelectionCount(labels.maxSelectedTooltip, picked.length, max);
+    boxes.forEach(({ input, label, roomId, limit }) => {
       const on = picked.includes(roomId);
       input.checked = on;
       input.disabled = full && !on;
       label.classList.toggle('is-full', full && !on);
-      label.title = full && !on ? formatSelectionCount(labels.maxSelectedTooltip, picked.length, COMPARE_MAX) : '';
+      // desktop keeps the tooltip; tablet and mobile spell the limit out next to the checkbox
+      label.title = full && !on ? limitText : '';
+      limit.textContent = full && !on ? limitText : '';
     });
+
+    thumbs.replaceChildren(
+      ...Array.from({ length: max }, (_, index) => {
+        const item = el('li', 'room-listing-tray-thumb');
+        const room = byId.get(picked[index] || '');
+        if (room?.images[0]) {
+          const thumb = el('img');
+          thumb.src = room.images[0].src;
+          thumb.alt = '';
+          thumb.width = 32;
+          thumb.height = 24;
+          item.append(thumb);
+        } else item.classList.add('is-empty');
+        return item;
+      }),
+    );
 
     slots.replaceChildren(
       ...picked
@@ -891,18 +1010,38 @@ function createCompare(
         }),
     );
 
-    count.textContent = formatSelectionCount(labels.selectionCountText, picked.length, COMPARE_MAX);
+    count.textContent = formatSelectionCount(labels.selectionCountText, picked.length, max);
     open.textContent = `${labels.compareButtonLabel} (${picked.length})`;
     open.disabled = picked.length < 2;
     hint.hidden = picked.length !== 1;
+    // the tray opens as the minimised bar on mobile (Figma 13396:41205) and expanded above it
+    if (picked.length && !tray.classList.contains('is-visible')) setMinimised(!tabletUp.matches);
     tray.classList.toggle('is-visible', picked.length > 0);
     tray.inert = picked.length === 0;
     if (dialog.open) buildTable();
   }
 
+  // the compact header takes over once the heading has scrolled out of view
+  let barFrame = 0;
+  const syncBar = (): void => {
+    barFrame = 0;
+    const condensed = !tabletUp.matches && dialogTitle.getBoundingClientRect().bottom < 0;
+    dialog.classList.toggle('is-condensed', condensed);
+    bar.setAttribute('aria-hidden', String(!condensed));
+    barClose.tabIndex = condensed ? 0 : -1;
+  };
+  dialog.addEventListener(
+    'scroll',
+    () => {
+      if (!barFrame) barFrame = requestAnimationFrame(syncBar);
+    },
+    { passive: true },
+  );
+
   let lastFocus: HTMLElement | null = null;
   const openDialog = (): void => {
     if (picked.length < 2) return;
+    rowToggles.clear();
     buildTable();
     lastFocus = document.activeElement as HTMLElement | null;
     dialog.showModal();
@@ -913,7 +1052,7 @@ function createCompare(
   };
   const closeDialog = (): void => {
     if (!dialog.open) return;
-    dialog.classList.remove('is-open');
+    dialog.classList.remove('is-open', 'is-condensed');
     window.setTimeout(
       () => {
         dialog.close();
@@ -924,16 +1063,18 @@ function createCompare(
     );
   };
 
-  toggle.addEventListener('click', () => {
-    const minimised = tray.classList.toggle('is-minimised');
+  function setMinimised(minimised: boolean): void {
+    tray.classList.toggle('is-minimised', minimised);
     toggle.setAttribute('aria-expanded', String(!minimised));
-  });
+  }
+  toggle.addEventListener('click', () => setMinimised(!tray.classList.contains('is-minimised')));
   clear.addEventListener('click', () => {
     picked = [];
     render();
   });
   open.addEventListener('click', openDialog);
   close.addEventListener('click', closeDialog);
+  barClose.addEventListener('click', closeDialog);
   dialog.addEventListener('cancel', (event) => {
     event.preventDefault();
     closeDialog();
@@ -948,11 +1089,24 @@ function createCompare(
     closeDialog();
   });
 
+  // narrowing to mobile drops the rooms past its limit for good, so they are no longer
+  // compared rather than just hidden; widening never brings them back
+  onMediaChange(tabletUp, () => {
+    if (picked.length > maxRooms()) picked = picked.slice(0, maxRooms());
+    render();
+  });
+  onMediaChange(desktopUp, () => {
+    if (dialog.open) buildTable();
+  });
+
   render();
 
   return {
     register(input, label, roomId) {
-      boxes.push({ input, label, roomId });
+      const limit = el('span', 'room-listing-compare-limit');
+      limit.setAttribute('aria-live', 'polite');
+      label.append(limit);
+      boxes.push({ input, label, roomId, limit });
       input.addEventListener('change', () => {
         if (input.checked) add(roomId);
         else remove(roomId);
@@ -1197,7 +1351,10 @@ export default function decorate(block: HTMLElement): void {
     overlaySelectRow,
     overlayRemoveRow,
     ...afterOverlayRows
-  ] = applyBlockIdentity(block, rows, { contentRows: 7, hiddenClass: 'room-listing-config' });
+  ] = applyBlockIdentity(block, rows, {
+    contentRows: contentRowCount(rows.length),
+    hiddenClass: 'room-listing-config',
+  });
   const rowHeaderRows = afterOverlayRows.slice(0, DEFAULT_ROW_HEADERS.length);
   [
     filterRow,
