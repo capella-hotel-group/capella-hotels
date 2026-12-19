@@ -398,11 +398,12 @@ body.filters-grid-modal-open {
         opacity: 0;
     }
 
-    .filters-grid-modal-anchored .filters-grid-modal-body {
+    /* Category + description span 70% of the body; applies to every grid's modal (CAP-202). */
+    .filters-grid-modal-body {
         grid-template-columns: 120px minmax(0, calc(70% - 140px)) minmax(0, 1fr);
     }
 
-    .filters-grid-modal-anchored .filters-grid-modal-body-no-category {
+    .filters-grid-modal-body-no-category {
         grid-template-columns: minmax(0, 70%) minmax(0, 1fr);
     }
 }
