@@ -1,6 +1,7 @@
 import { createExperienceModal } from '@/components/experience-modal.js';
 import { applyBlockIdentity } from '@/utils/block-identity.js';
 import { getPublishBaseUrl, resolveDAMUrl } from '@/utils/env.js';
+import { toSectionHeading } from '@/utils/section-heading.js';
 import { cardMatchesFilter, resolvePickerPath } from '@/blocks/filters-grid/filters-grid.js';
 import { buildCalendar } from './lib/calendar';
 import { fromIso, toIso } from './lib/dates';
@@ -356,10 +357,8 @@ export default async function decorate(block: HTMLElement): Promise<void> {
       heading.append(config.eyebrow);
     }
     if (config.title) {
-      config.title.classList.add(`${PREFIX}-title`);
-      config.title.setAttribute('role', 'heading');
-      config.title.setAttribute('aria-level', '2');
       heading.append(config.title);
+      toSectionHeading(config.title, `${PREFIX}-title-line`).classList.add(`${PREFIX}-title`);
     }
     const list = element('ul', 'list');
     const tabs = element('div', 'tabs');
