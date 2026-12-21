@@ -149,7 +149,9 @@ export function parseItems(itemRows: HTMLElement[]): HeroVideoItem[] {
     const focalMobile = cellText(focalMobileCell) || 'center';
     const videoAltCell =
       videoAltField ?? (slots ? slots.videoAlt : textCells.find((cell) => !focalCells.includes(cell)));
-    const videoAlt = cellText(videoAltCell);
+    // Published AEM markup folds videoAlt into the video link, using the URL when unauthored.
+    const videoLabel = cellText(videoCell?.querySelector('a'));
+    const videoAlt = cellText(videoAltCell) || (videoLabel === rawVideo || videoLabel === videoUrl ? '' : videoLabel);
 
     return {
       label,

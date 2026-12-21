@@ -150,11 +150,21 @@ describe('hero-video parseItems', () => {
     });
   });
 
-  it('defaults alt text to empty when not authored', () => {
-    const [item] = parseItems([row('Kyoto', VIDEO, PICTURE, '', 'center', 'center')]);
+  it('reads the video alt from the published AEM video link', () => {
+    const video = '<a href="/content/dam/capella-hotels/videos/capella_kyoto.mp4">kyoto vid alt</a>';
+    const [item] = parseItems([row('Kyoto', video, PICTURE, LINK, 'true', 'right', 'right')]);
 
-    expect(item).toMatchObject({ posterAlt: '', videoAlt: '' });
+    expect(item).toMatchObject({ videoAlt: 'kyoto vid alt', focalDesktop: 'right', focalMobile: 'right' });
   });
+
+  it.each(['<a href="/clip.mp4">/clip.mp4</a>', '/clip.mp4', '<a href="/clip.mp4"></a>'])(
+    'defaults alt text to empty for an unlabeled video (%s)',
+    (video) => {
+      const [item] = parseItems([row('Kyoto', video, PICTURE, '', 'center', 'center')]);
+
+      expect(item).toMatchObject({ posterAlt: '', videoAlt: '' });
+    },
+  );
 
   it('reads the video alt by Universal Editor instrumentation', () => {
     const [item] = parseItems([
