@@ -13,12 +13,6 @@
     color: var(--breadcrumb-current);
 }
 
-.breadcrumb.inverse {
-    --breadcrumb-current: #fff;
-    --breadcrumb-parent: #ebebeb80;
-    --breadcrumb-chevron: #d4d4d4;
-}
-
 .breadcrumb ol {
     display: flex;
     align-items: center;
