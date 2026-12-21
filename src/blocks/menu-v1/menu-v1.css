@@ -1,0 +1,406 @@
+/* menu-v1 (CAP-207)
+   Figma "intro (option D - editorial with photos)": desktop 12730:19670 (1440),
+   tablet 12730:20453 (834), mobile 12730:20691 (393).
+   The heading spans the module; below it the overview (description, accolades, booking
+   CTA) and the details list sit side by side from desktop and stack below it.
+   Spacing the design sets off the token scale (module padding 64, heading-to-content
+   32/32/36, overview gaps 36, details gap 48) is written as measured on those frames. */
+.menu-v1 {
+    /* the frames resolve color/stroke/main/secondary to #e0d3d1; tokens.css still
+       carries an older #b8b8b7 for that variable */
+    --menu-v1-divider: #e0d3d1;
+    --menu-v1-indent: var(--dimension-spacing-general-2xl);
+    --menu-v1-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    padding-block: 64px;
+    padding-inline: var(--dimension-layout-module-padding-inline-s);
+    background-color: var(--color-surface-general-subtle);
+    color: var(--color-text-main-body);
+
+    @media (width >= 1200px) {
+        gap: 36px;
+        padding-block: var(--dimension-layout-module-padding-top);
+    }
+
+    /* ---------- heading ---------- */
+
+    .menu-v1-header {
+        display: flex;
+        flex-direction: column;
+        gap: var(--dimension-spacing-eyebrow-to-title);
+
+        @media (width >= 1200px) {
+            max-width: calc(600 * var(--fluid-unit));
+        }
+    }
+
+    .menu-v1-eyebrow {
+        padding-inline-start: var(--menu-v1-indent);
+        font-family: var(--type-font-family-body);
+        font-size: var(--typography-fontsize-body-eyebrow);
+        font-weight: var(--type-font-weight-body-reg);
+        line-height: var(--typography-line-height-body-eyebrow);
+        letter-spacing: var(--typography-letter-spacing-body-eyebrow);
+        color: var(--color-text-main-heading);
+        text-transform: uppercase;
+        text-box-trim: trim-both;
+        text-box-edge: cap alphabetic;
+    }
+
+    .menu-v1-title {
+        margin: 0;
+        font-family: var(--type-font-family-heading);
+        font-size: var(--typography-fontsize-heading-h1);
+        font-weight: var(--type-font-weight-heading);
+        line-height: var(--typography-line-height-heading-h1);
+        color: var(--color-text-main-heading);
+        text-transform: uppercase;
+
+        /* each authored line is a span; every second one is indented */
+        > * {
+            display: block;
+        }
+
+        > :nth-child(even) {
+            padding-inline-start: var(--menu-v1-indent);
+        }
+    }
+
+    /* ---------- body ---------- */
+
+    .menu-v1-body {
+        display: flex;
+        flex-direction: column;
+        gap: 48px;
+
+        /* Figma: overview 560 and details 522 inside the 1280 content box, pushed apart */
+        @media (width >= 1200px) {
+            display: grid;
+            grid-template-columns: minmax(0, 560fr) minmax(0, 522fr);
+            column-gap: calc(198 / 1280 * 100%);
+            align-items: start;
+        }
+    }
+
+    .menu-v1-overview {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 36px;
+        min-width: 0;
+    }
+
+    .menu-v1-description {
+        width: 100%;
+        font-family: var(--type-font-family-subtitle);
+        font-size: var(--typography-fontsize-heading-subtitle);
+        font-weight: var(--type-font-weight-subtitle);
+        line-height: var(--typography-line-height-heading-subtitle);
+        color: var(--color-text-main-body);
+
+        > * {
+            margin: 0;
+        }
+
+        > * + * {
+            margin-block-start: var(--dimension-spacing-general-m);
+        }
+
+        @media (width >= 768px) {
+            padding-inline: var(--menu-v1-indent);
+        }
+
+        @media (width >= 1200px) {
+            padding-inline-end: 0;
+        }
+    }
+
+    /* ---------- accolades ---------- */
+
+    .menu-v1-accolades {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        width: 100%;
+        list-style: none;
+
+        @media (width >= 768px) {
+            gap: 20px;
+            padding-inline-start: 27px;
+        }
+    }
+
+    .menu-v1-accolade {
+        display: flex;
+        flex: 0 0 calc((100% - 16px) / 2);
+        align-items: center;
+        gap: var(--dimension-spacing-general-m);
+        min-width: 0;
+
+        @media (width >= 768px) {
+            flex-basis: 200px;
+        }
+    }
+
+    .menu-v1-accolade-badge {
+        flex: none;
+        width: 60px;
+        height: 60px;
+
+        picture {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+    }
+
+    .menu-v1-accolade-text {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        text-align: center;
+    }
+
+    .menu-v1-accolade-title {
+        font-family: var(--type-font-family-body);
+        font-size: var(--typography-fontsize-body-eyebrow);
+        font-weight: var(--type-font-weight-body-reg);
+        line-height: var(--typography-line-height-body-eyebrow);
+        letter-spacing: var(--typography-letter-spacing-body-eyebrow);
+        color: var(--color-text-main-heading);
+        text-transform: uppercase;
+        text-box-trim: trim-both;
+        text-box-edge: cap alphabetic;
+    }
+
+    .menu-v1-accolade-subtitle {
+        font-family: var(--type-font-family-body);
+        font-size: var(--typography-fontsize-body-s);
+        font-weight: var(--type-font-weight-body-light);
+        line-height: normal;
+        color: var(--color-text-main-body);
+        text-box-trim: trim-both;
+        text-box-edge: cap alphabetic;
+    }
+
+    /* ---------- booking CTA (Button/text-standard) ---------- */
+
+    .menu-v1-cta {
+        width: 100%;
+
+        @media (width >= 768px) {
+            width: auto;
+            padding-inline-start: var(--menu-v1-indent);
+        }
+    }
+
+    .menu-v1-cta-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: var(--component-button-height);
+        padding-inline: var(--component-button-padding-inline);
+        border: var(--stroke-weight-s) solid var(--color-stroke-action-default);
+        border-radius: var(--component-button-corner-standard);
+        font-family: var(--type-font-family-cta);
+        font-size: var(--typography-fontsize-body-m);
+        font-weight: var(--type-font-weight-body-light);
+        line-height: var(--typography-line-height-body-md);
+        color: var(--color-text-action-default);
+        text-decoration: none;
+        text-transform: uppercase;
+        white-space: nowrap;
+        transition:
+            background-color 0.35s var(--menu-v1-ease),
+            color 0.35s var(--menu-v1-ease);
+
+        &:hover,
+        &:focus-visible {
+            background-color: var(--color-surface-action-default);
+            color: var(--color-text-action-inverse-default);
+        }
+
+        &:focus-visible {
+            outline: var(--stroke-weight-m) solid var(--color-stroke-action-default);
+            outline-offset: 2px;
+        }
+
+        @media (width >= 768px) {
+            display: inline-flex;
+            width: auto;
+        }
+    }
+
+    /* ---------- details ---------- */
+
+    .menu-v1-details {
+        min-width: 0;
+
+        @media (width >= 768px) and (width < 1200px) {
+            padding-inline: var(--menu-v1-indent);
+        }
+    }
+
+    .menu-v1-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--dimension-spacing-general-xl);
+        min-height: 48px;
+        padding-block: 14px;
+        border-block-end: var(--stroke-weight-s) solid var(--menu-v1-divider);
+
+        dt {
+            flex: none;
+            font-family: var(--type-font-family-body);
+            font-size: var(--typography-fontsize-body-eyebrow);
+            font-weight: var(--type-font-weight-body-reg);
+            line-height: var(--typography-line-height-body-eyebrow);
+            letter-spacing: var(--typography-letter-spacing-body-eyebrow);
+            color: var(--color-text-main-body);
+            text-transform: uppercase;
+            text-box-trim: trim-both;
+            text-box-edge: cap alphabetic;
+        }
+
+        dd {
+            min-width: 0;
+            margin: 0;
+            font-family: var(--type-font-family-subtitle);
+            font-size: var(--typography-fontsize-body-m);
+            font-weight: var(--type-font-weight-subtitle);
+            line-height: var(--typography-line-height-body-md);
+            color: var(--color-text-main-heading);
+            text-align: end;
+        }
+    }
+
+    /* Figma sets each 24px icon in a 40px wide slot, 12px apart */
+    .menu-v1-social {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--dimension-spacing-general-s);
+        list-style: none;
+
+        li,
+        a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 24px;
+        }
+
+        a:focus-visible {
+            outline: var(--stroke-weight-m) solid var(--color-stroke-action-default);
+            outline-offset: 2px;
+        }
+
+        picture {
+            display: block;
+            width: 24px;
+            height: 24px;
+        }
+
+        img {
+            display: block;
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+        }
+    }
+
+    .menu-v1-social-placeholder {
+        width: 24px;
+        height: 24px;
+        border: var(--stroke-weight-s) dashed var(--color-stroke-main-primary);
+    }
+
+    .menu-v1-menus {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--dimension-spacing-general-xl);
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--dimension-spacing-general-xl);
+        }
+
+        li + li::before {
+            content: '';
+            width: var(--stroke-weight-s);
+            height: 11px;
+            background-color: var(--color-stroke-main-primary);
+        }
+    }
+
+    .menu-v1-menu-link {
+        font-family: var(--type-font-family-cta);
+        font-size: var(--typography-fontsize-body-m);
+        font-weight: var(--type-font-weight-text-link);
+        line-height: var(--typography-line-height-body-md);
+        color: var(--color-text-main-heading);
+        text-transform: uppercase;
+        text-decoration-line: underline;
+        text-decoration-thickness: 4%;
+        text-underline-offset: 20.5%;
+        white-space: nowrap;
+
+        &:focus-visible {
+            outline: var(--stroke-weight-m) solid var(--color-stroke-action-default);
+            outline-offset: 2px;
+        }
+    }
+}
+
+/* ---------- entrance animation ----------
+   The hidden start state only exists once JS has added .is-animated, so the block reads
+   in full without JS, under reduced motion and in the Universal Editor. */
+
+.menu-v1.is-animated {
+    .menu-v1-header,
+    .menu-v1-overview,
+    .menu-v1-details {
+        opacity: 0;
+        translate: 0 24px;
+        transition:
+            opacity 0.9s var(--menu-v1-ease),
+            translate 0.9s var(--menu-v1-ease);
+    }
+
+    .menu-v1-row {
+        opacity: 0;
+        translate: 0 10px;
+    }
+
+    .is-revealed {
+        opacity: 1;
+        translate: none;
+    }
+
+    .menu-v1-details.is-revealed .menu-v1-row {
+        opacity: 1;
+        translate: none;
+        transition:
+            opacity 0.7s var(--menu-v1-ease),
+            translate 0.7s var(--menu-v1-ease);
+        transition-delay: calc(0.15s + var(--menu-v1-row-index, 0) * 0.08s);
+    }
+}

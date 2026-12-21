@@ -916,6 +916,82 @@
           }
         },
         {
+          "title": "Menu v1",
+          "id": "menu-v1",
+          "plugins": {
+            "xwalk": {
+              "page": {
+                "resourceType": "core/franklin/components/block/v1/block",
+                "template": {
+                  "name": "Menu v1",
+                  "model": "menu-v1",
+                  "filter": "menu-v1"
+                }
+              }
+            }
+          }
+        },
+        {
+          "title": "Menu v1 Accolade",
+          "id": "menu-v1-accolade",
+          "plugins": {
+            "xwalk": {
+              "page": {
+                "resourceType": "core/franklin/components/block/v1/block/item",
+                "template": {
+                  "name": "Menu v1 Accolade",
+                  "model": "menu-v1-accolade"
+                }
+              }
+            }
+          }
+        },
+        {
+          "title": "Menu v1 Information Row",
+          "id": "menu-v1-info",
+          "plugins": {
+            "xwalk": {
+              "page": {
+                "resourceType": "core/franklin/components/block/v1/block/item",
+                "template": {
+                  "name": "Menu v1 Information Row",
+                  "model": "menu-v1-info"
+                }
+              }
+            }
+          }
+        },
+        {
+          "title": "Menu v1 Social Link",
+          "id": "menu-v1-social",
+          "plugins": {
+            "xwalk": {
+              "page": {
+                "resourceType": "core/franklin/components/block/v1/block/item",
+                "template": {
+                  "name": "Menu v1 Social Link",
+                  "model": "menu-v1-social"
+                }
+              }
+            }
+          }
+        },
+        {
+          "title": "Menu v1 Menu Link",
+          "id": "menu-v1-menu-link",
+          "plugins": {
+            "xwalk": {
+              "page": {
+                "resourceType": "core/franklin/components/block/v1/block/item",
+                "template": {
+                  "name": "Menu v1 Menu Link",
+                  "model": "menu-v1-menu-link"
+                }
+              }
+            }
+          }
+        },
+        {
           "title": "Nav Region RTE (Demo)",
           "id": "nav-region-rte",
           "plugins": {

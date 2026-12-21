@@ -32,6 +32,7 @@
       "experience-tiles",
       "destination-introduction",
       "hotel-architect",
+      "menu-v1",
       "interactive-asset",
       "filters-grid",
       "experience-events-grid",
@@ -211,6 +212,15 @@
     "components": [
       "hotel-architect-ritual",
       "hotel-architect-card"
+    ]
+  },
+  {
+    "id": "menu-v1",
+    "components": [
+      "menu-v1-accolade",
+      "menu-v1-info",
+      "menu-v1-social",
+      "menu-v1-menu-link"
     ]
   },
   {
