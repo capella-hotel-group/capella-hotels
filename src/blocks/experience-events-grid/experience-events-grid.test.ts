@@ -7,6 +7,7 @@ jest.mock('@/app/scripts.js', () => ({ moveInstrumentation: jest.fn() }));
 jest.mock('@/utils/env.js', () => ({
   getPublishBaseUrl: () => 'https://publish.example.com',
   resolveDAMUrl: (path: string) => (path.startsWith('http') ? path : `https://publish.example.com${path}`),
+  isUniversalEditor: () => false,
 }));
 
 const fetchMock = jest.fn();
@@ -109,6 +110,19 @@ describe('Experience Events Grid', () => {
       expect(root.getAttribute('aria-busy')).toBe('false');
     },
   );
+
+  it('renders the section title as a real h2 with one span per authored line', async () => {
+    fetchMock.mockResolvedValueOnce(response([card(1)]));
+    const root = block();
+    await decorate(root);
+    const title = root.querySelector('.experience-events-grid-title');
+    expect(title?.tagName).toBe('H2');
+    expect(title?.hasAttribute('role')).toBe(false);
+    expect([...title!.children].map((line) => [line.tagName, line.textContent])).toEqual([
+      ['SPAN', 'EXPLORE'],
+      ['SPAN', 'CAPELLA EXPERIENCES'],
+    ]);
+  });
 
   it('appends four cards without rebuilding existing cards and hides Reveal More at the end', async () => {
     fetchMock.mockResolvedValueOnce(response(Array.from({ length: 14 }, (_, index) => card(index))));
