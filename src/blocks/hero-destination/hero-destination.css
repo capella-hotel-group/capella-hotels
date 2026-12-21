@@ -27,11 +27,6 @@
     background: #000;
 }
 
-/* Reserve the slide height without showing the authored rows before activation. */
-.hero-destination.hero-destination-pending > * {
-    display: none;
-}
-
 /* Authoring: cap height to prevent layout issues in the Universal Editor */
 .adobe-ue-edit .hero-destination {
     max-height: 1080px;

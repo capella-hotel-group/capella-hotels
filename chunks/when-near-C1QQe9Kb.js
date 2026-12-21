@@ -1,2 +1,0 @@
-/*! v0.1.0 | h06da4a33 */
-function e(e,t){if(typeof IntersectionObserver>`u`||e.ownerDocument!==document)return t(),()=>{};let n=new IntersectionObserver(e=>{e.some(e=>e.isIntersecting)&&(n.disconnect(),t())},{rootMargin:`100% 0px`});return n.observe(e),()=>n.disconnect()}export{e as t};

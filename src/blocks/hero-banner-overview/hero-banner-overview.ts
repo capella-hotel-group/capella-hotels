@@ -1,4 +1,3 @@
-import { whenNear } from '@/utils/when-near';
 import { moveInstrumentation } from '@/app/scripts.js';
 import { applyBlockIdentity } from '@/utils/block-identity.js';
 import { resolveDAMUrl } from '@/utils/env.js';
@@ -103,7 +102,7 @@ function buildBackgroundVideo(desktopSrc: string, mobileSrc: string, alt: string
   const video = document.createElement('video');
   video.muted = true;
   video.loop = true;
-  video.preload = 'none';
+  video.preload = 'metadata';
   // iOS only allows muted inline autoplay when these exist as attributes
   video.setAttribute('muted', '');
   video.setAttribute('playsinline', '');
@@ -155,7 +154,6 @@ function buildBackgroundVideo(desktopSrc: string, mobileSrc: string, alt: string
     video,
     toggle,
     start: () => {
-      video.preload = 'metadata';
       if (!reducedMotion) play();
     },
   };
@@ -302,6 +300,6 @@ export default function decorate(block: HTMLElement): void {
   block.setAttribute('data-testid', BLOCK);
   block.classList.toggle('no-overlay', !showOverlay);
   block.replaceChildren(media, content, ...(background ? [background.toggle] : []));
-  if (background) whenNear(block, background.start);
+  background?.start();
   if (!shouldSkipEntrance()) animateEntrance(block, media.querySelector('img, video'));
 }

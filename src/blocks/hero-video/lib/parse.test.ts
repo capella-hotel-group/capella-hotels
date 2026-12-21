@@ -54,28 +54,6 @@ describe('hero-video parseConfig', () => {
 });
 
 describe('hero-video parseItems', () => {
-  it('reuses the responsive poster selected by the browser', () => {
-    const itemRow = row('Kyoto', VIDEO, PICTURE);
-    Object.defineProperty(itemRow.querySelector('img'), 'currentSrc', { value: 'https://example.com/poster.webp' });
-    expect(parseItems([itemRow])[0]?.posterUrl).toBe('https://example.com/poster.webp');
-  });
-
-  it.each([
-    [true, 'desktop'],
-    [false, 'mobile'],
-  ])('uses the matching WebP while currentSrc is pending (wide: %s)', (matches, variant) => {
-    const original = window.matchMedia;
-    window.matchMedia = jest.fn().mockReturnValue({ matches });
-    try {
-      const picture =
-        '<picture><source type="image/webp" media="(min-width: 600px)" srcset="/desktop.webp">' +
-        '<source type="image/webp" srcset="/mobile.webp"><img src="/fallback.png"></picture>';
-      expect(parseItems([row('Kyoto', VIDEO, picture)])[0]?.posterUrl).toBe(`http://localhost/${variant}.webp`);
-    } finally {
-      window.matchMedia = original;
-    }
-  });
-
   it('parses the new-tab field without shifting focal points', () => {
     const [item] = parseItems([row('Ubud', VIDEO, PICTURE, LINK, 'true', 'center 30%', 'center')]);
 

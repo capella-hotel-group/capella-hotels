@@ -34,33 +34,6 @@ describe('culturist-carousel overlay toggle', () => {
     }) as jest.Mock;
   });
 
-  it('shares one tab request and defers DAM images until the carousel approaches the viewport', async () => {
-    const original = window.IntersectionObserver;
-    let notify: IntersectionObserverCallback;
-    const disconnect = jest.fn();
-    const observer = { observe: jest.fn(), disconnect } as unknown as IntersectionObserver;
-    window.IntersectionObserver = jest.fn((callback) => {
-      notify = callback;
-      return observer;
-    }) as unknown as typeof IntersectionObserver;
-    try {
-      const block = buildBlock([['Tab', '/cf/a']]);
-      await decorate(block);
-      expect(global.fetch).toHaveBeenCalledTimes(1);
-      const img = block.querySelector('.culturist-carousel-card-slot-img')!;
-      const intersect = (isIntersecting: boolean) =>
-        notify([{ isIntersecting } as IntersectionObserverEntry], observer);
-      intersect(false);
-      expect(img.hasAttribute('src')).toBe(false);
-      intersect(true);
-      expect(img.getAttribute('src')).toBe('https://publish.example/content/dam/a.jpg');
-      expect(disconnect).toHaveBeenCalled();
-    } finally {
-      if (original) window.IntersectionObserver = original;
-      else Reflect.deleteProperty(window, 'IntersectionObserver');
-    }
-  });
-
   it.each([
     [['Tab', '/cf/a'], false],
     [['Tab', '/cf/a', 'true'], false],

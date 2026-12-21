@@ -1,5 +1,5 @@
 jest.mock('@/app/scripts.js', () => ({ moveInstrumentation: () => {} }));
-jest.mock('@/utils/env.js', () => ({ isUniversalEditor: () => false, resolveDAMUrl: (url: string) => url }));
+jest.mock('@/utils/env.js', () => ({ resolveDAMUrl: (url: string) => url }));
 
 type Decorate = (block: HTMLElement) => void;
 
@@ -55,29 +55,6 @@ describe('hero-destination pause mechanism', () => {
       (slide) => slide.getAttribute('aria-hidden') === 'false',
     );
   }
-
-  it('holds offscreen video slides until the carousel approaches the viewport', () => {
-    const block = buildBlock(['true', '5'], 3);
-    const main = document.createElement('main');
-    main.innerHTML = '<div class="block"></div>';
-    main.append(block);
-    document.body.append(main);
-    const disconnect = jest.fn();
-    const observer = jest.fn().mockReturnValue({ observe: jest.fn(), disconnect });
-    window.IntersectionObserver = observer;
-    try {
-      decorate(block);
-      const notify = observer.mock.calls[0][0];
-      notify([{ isIntersecting: false }]);
-      expect(block.querySelector('video')).toBeNull();
-      notify([{ isIntersecting: true }]);
-      expect(disconnect).toHaveBeenCalledTimes(1);
-      expect(block.querySelector('video')).not.toBeNull();
-      expect(block.classList.contains('hero-destination-pending')).toBe(false);
-    } finally {
-      Reflect.deleteProperty(window, 'IntersectionObserver');
-    }
-  });
 
   it('renders a pause toggle when autoplay is on', () => {
     const block = buildBlock(['true', '5'], 3);
