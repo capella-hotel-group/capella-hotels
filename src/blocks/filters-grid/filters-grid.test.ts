@@ -1,4 +1,5 @@
 import decorate, { resolveCardHref, resolvePickerPath } from './filters-grid';
+import { isUniversalEditor } from '@/utils/env.js';
 
 jest.mock('@/app/scripts.js', () => ({
   moveInstrumentation: (from: Element, to: Element) => {
@@ -15,7 +16,7 @@ jest.mock('@/app/aem.js', () => ({ loadCSS: jest.fn().mockResolvedValue(undefine
 jest.mock('@/utils/env.js', () => ({
   getPublishBaseUrl: () => 'https://publish.example.com',
   resolveDAMUrl: (value: string) => value,
-  isUniversalEditor: () => false,
+  isUniversalEditor: jest.fn(() => false),
 }));
 
 const flushModalOpen = async () => {
@@ -702,6 +703,27 @@ describe('filters-grid authored filters', () => {
     expect(titles[0]?.tagName).toBe('H2');
     expect(titles[0]?.hasAttribute('role')).toBe(false);
     expect(titles[0]?.textContent).toBe('Experiences');
+  });
+
+  it('keeps an authored heading in the title instead of nesting a second one', async () => {
+    const block = createItemBlock(false);
+    block.children[3]!.firstElementChild!.innerHTML = '<h2>Experiences</h2>';
+    await decorate(block);
+    const title = block.querySelector('.filters-grid-title');
+    expect(title?.tagName).toBe('DIV');
+    expect(title?.hasAttribute('role')).toBe(false);
+    expect(block.querySelectorAll('.filters-grid-heading h2')).toHaveLength(1);
+  });
+
+  it('keeps the title markup in Universal Editor and exposes it as a level 2 heading', async () => {
+    jest.mocked(isUniversalEditor).mockReturnValue(true);
+    const block = createItemBlock(false);
+    await decorate(block);
+    jest.mocked(isUniversalEditor).mockReturnValue(false);
+    const title = block.querySelector('.filters-grid-title');
+    expect(title?.tagName).toBe('DIV');
+    expect(title?.getAttribute('role')).toBe('heading');
+    expect(title?.getAttribute('aria-level')).toBe('2');
   });
 
   it('keeps new empty child items and activates an item selected in Universal Editor', async () => {

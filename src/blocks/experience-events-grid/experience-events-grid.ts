@@ -1,7 +1,6 @@
 import { createExperienceModal } from '@/components/experience-modal.js';
 import { applyBlockIdentity } from '@/utils/block-identity.js';
-import { getPublishBaseUrl, resolveDAMUrl } from '@/utils/env.js';
-import { toSectionHeading } from '@/utils/section-heading.js';
+import { getPublishBaseUrl, isUniversalEditor, resolveDAMUrl } from '@/utils/env.js';
 import { cardMatchesFilter, resolvePickerPath } from '@/blocks/filters-grid/filters-grid.js';
 import { buildCalendar } from './lib/calendar';
 import { fromIso, toIso } from './lib/dates';
@@ -55,6 +54,35 @@ function element<K extends keyof HTMLElementTagNameMap>(
   node.className = `${PREFIX}-${name}`;
   if (value) node.textContent = value;
   return node;
+}
+
+/**
+ * Promotes the title field to a real `<h2>`, turning each authored `<p>` into a `<span>` line since a
+ * heading only accepts phrasing content. An authored heading is kept as is. In Universal Editor the
+ * field keeps its markup and gets the heading role instead, because the editor rewrites richtext from
+ * the DOM.
+ */
+function toTitleHeading(field: Element): Element {
+  if (field.querySelector('h1, h2, h3, h4, h5, h6')) return field;
+  if (isUniversalEditor()) {
+    field.setAttribute('role', 'heading');
+    field.setAttribute('aria-level', '2');
+    return field;
+  }
+  const heading = document.createElement('h2');
+  [...field.attributes].forEach(({ name, value }) => heading.setAttribute(name, value));
+  [...field.childNodes].forEach((node) => {
+    if (!(node instanceof HTMLParagraphElement)) {
+      heading.append(node);
+      return;
+    }
+    const line = document.createElement('span');
+    line.className = `${PREFIX}-title-line`;
+    line.append(...node.childNodes);
+    heading.append(line);
+  });
+  field.replaceWith(heading);
+  return heading;
 }
 
 function button(name: string, value: string): HTMLButtonElement {
@@ -358,7 +386,7 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     }
     if (config.title) {
       heading.append(config.title);
-      toSectionHeading(config.title, `${PREFIX}-title-line`).classList.add(`${PREFIX}-title`);
+      toTitleHeading(config.title).classList.add(`${PREFIX}-title`);
     }
     const list = element('ul', 'list');
     const tabs = element('div', 'tabs');
