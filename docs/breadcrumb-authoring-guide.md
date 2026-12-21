@@ -8,11 +8,7 @@ automatically from the page path, so authors never type the items.
 
 Add a **Breadcrumb** component to the section directly below the hero banner.
 
-## Block fields
-
-- **Style**: `Default` (dark text for light backgrounds) or `Inverse` (white
-  text for dark backgrounds). Inverse has no background of its own, so only
-  use it on a dark section.
+The block has no fields to fill in.
 
 ## Where the labels come from
 
