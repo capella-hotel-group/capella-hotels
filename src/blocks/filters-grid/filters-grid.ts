@@ -4,7 +4,7 @@ import { setTagTitle } from '@/utils/tag-title.js';
 import type { ExperienceCard } from '@/types/experience.js';
 import { applyBlockIdentity } from '@/utils/block-identity.js';
 import { normalizeChoice, resolveCardHref } from '@/utils/experience-url.js';
-import { getPublishBaseUrl, resolveDAMUrl } from '@/utils/env.js';
+import { getPublishBaseUrl, isUniversalEditor, resolveDAMUrl } from '@/utils/env.js';
 
 export type FilterGridCard = ExperienceCard;
 export { normalizeChoice, resolveCardHref };
@@ -594,14 +594,42 @@ function sanitizeRichText(html: string): DocumentFragment {
   return fragment;
 }
 
+/**
+ * Promotes the title field to a real `<h2>`, turning each authored `<p>` into a `<span>` line since a
+ * heading only accepts phrasing content. An authored heading is kept as is. In Universal Editor the
+ * field keeps its markup and gets the heading role instead, because the editor rewrites richtext from
+ * the DOM.
+ */
+function toTitleHeading(field: Element): Element {
+  if (field.querySelector('h1, h2, h3, h4, h5, h6')) return field;
+  if (isUniversalEditor()) {
+    field.setAttribute('role', 'heading');
+    field.setAttribute('aria-level', '2');
+    return field;
+  }
+  const heading = document.createElement('h2');
+  [...field.attributes].forEach(({ name, value }) => heading.setAttribute(name, value));
+  [...field.childNodes].forEach((node) => {
+    if (!(node instanceof HTMLParagraphElement)) {
+      heading.append(node);
+      return;
+    }
+    const line = document.createElement('span');
+    line.className = 'filters-grid-title-line';
+    line.append(...node.childNodes);
+    heading.append(line);
+  });
+  field.replaceWith(heading);
+  return heading;
+}
+
 function appendRichTitle(parent: HTMLElement, html: string): void {
   if (!html) return;
   const title = document.createElement('div');
   title.className = 'filters-grid-title';
-  title.setAttribute('role', 'heading');
-  title.setAttribute('aria-level', '2');
   title.append(sanitizeRichText(html));
   parent.append(title);
+  toTitleHeading(title);
 }
 
 function createImage(reference: Reference | null | undefined, alt: string): HTMLImageElement | null {
@@ -741,12 +769,10 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
   heading.className = 'filters-grid-heading';
   if (config.headingElements) {
     config.headingElements.forEach((element, index) => {
-      element.classList.add(index === 0 ? 'filters-grid-eyebrow' : 'filters-grid-title');
-      if (index === 1) {
-        element.setAttribute('role', 'heading');
-        element.setAttribute('aria-level', '2');
-      }
-      if (textOf(element) || element.hasAttribute('data-aue-prop')) heading.append(element);
+      if (!textOf(element) && !element.hasAttribute('data-aue-prop')) return;
+      heading.append(element);
+      if (index === 0) element.classList.add('filters-grid-eyebrow');
+      else toTitleHeading(element).classList.add('filters-grid-title');
     });
   } else {
     appendText(heading, 'p', 'filters-grid-eyebrow', config.eyebrow);

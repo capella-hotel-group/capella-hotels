@@ -167,6 +167,14 @@ main .filters-grid .filters-grid-title > * {
     margin: 0;
 }
 
+main .filters-grid .filters-grid-title-line {
+    display: block;
+}
+
+main .filters-grid .filters-grid-title :is(h1, h2, h3, h4, h5, h6) {
+    font: inherit;
+}
+
 main .filters-grid .filters-grid-title > * + * {
     margin-top: 0;
 }

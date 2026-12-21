@@ -1,12 +1,14 @@
 import decorate from './experience-events-grid';
 import type { EventCard } from './schedule';
 import { loadCSS } from '@/app/aem.js';
+import { isUniversalEditor } from '@/utils/env.js';
 
 jest.mock('@/app/aem.js', () => ({ loadCSS: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('@/app/scripts.js', () => ({ moveInstrumentation: jest.fn() }));
 jest.mock('@/utils/env.js', () => ({
   getPublishBaseUrl: () => 'https://publish.example.com',
   resolveDAMUrl: (path: string) => (path.startsWith('http') ? path : `https://publish.example.com${path}`),
+  isUniversalEditor: jest.fn(() => false),
 }));
 
 const fetchMock = jest.fn();
@@ -109,6 +111,43 @@ describe('Experience Events Grid', () => {
       expect(root.getAttribute('aria-busy')).toBe('false');
     },
   );
+
+  it('renders the section title as a real h2 with one span per authored line', async () => {
+    fetchMock.mockResolvedValueOnce(response([card(1)]));
+    const root = block();
+    await decorate(root);
+    const title = root.querySelector('.experience-events-grid-title');
+    expect(title?.tagName).toBe('H2');
+    expect(title?.hasAttribute('role')).toBe(false);
+    expect([...title!.children].map((line) => [line.tagName, line.textContent])).toEqual([
+      ['SPAN', 'EXPLORE'],
+      ['SPAN', 'CAPELLA EXPERIENCES'],
+    ]);
+  });
+
+  it('keeps an authored heading in the title instead of nesting a second one', async () => {
+    fetchMock.mockResolvedValueOnce(response([card(1)]));
+    const root = block();
+    root.children[3]!.firstElementChild!.innerHTML = '<h2>Capella Experiences</h2>';
+    await decorate(root);
+    const title = root.querySelector('.experience-events-grid-title');
+    expect(title?.tagName).toBe('DIV');
+    expect(title?.hasAttribute('role')).toBe(false);
+    expect(root.querySelectorAll('.experience-events-grid-heading h2')).toHaveLength(1);
+  });
+
+  it('keeps the authored title paragraphs in Universal Editor and exposes them as a level 2 heading', async () => {
+    jest.mocked(isUniversalEditor).mockReturnValue(true);
+    fetchMock.mockResolvedValueOnce(response([card(1)]));
+    const root = block();
+    await decorate(root);
+    jest.mocked(isUniversalEditor).mockReturnValue(false);
+    const title = root.querySelector('.experience-events-grid-title');
+    expect(title?.tagName).toBe('DIV');
+    expect(title?.getAttribute('role')).toBe('heading');
+    expect(title?.getAttribute('aria-level')).toBe('2');
+    expect(title?.innerHTML).toBe('<p>EXPLORE</p><p>CAPELLA EXPERIENCES</p>');
+  });
 
   it('appends four cards without rebuilding existing cards and hides Reveal More at the end', async () => {
     fetchMock.mockResolvedValueOnce(response(Array.from({ length: 14 }, (_, index) => card(index))));
