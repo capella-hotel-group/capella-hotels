@@ -123,3 +123,80 @@ it('keeps editor metadata while removing spent wrappers and showing the image ro
   expect(imageRow.hasAttribute('hidden')).toBe(false);
   expect(block.querySelector('h2[data-aue-prop="title"]')?.textContent).toBe('Title');
 });
+
+describe('scroll reveal', () => {
+  const { IntersectionObserver, matchMedia } = window;
+  let intersect: (target: Element, ratio: number) => Promise<void>;
+  const unobserve = jest.fn();
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    window.matchMedia = jest.fn().mockReturnValue({ matches: true });
+    window.IntersectionObserver = jest.fn().mockImplementation((callback) => {
+      intersect = (target, ratio) => callback([{ target, isIntersecting: true, intersectionRatio: ratio }]);
+      return { observe: jest.fn(), unobserve };
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+    window.IntersectionObserver = IntersectionObserver;
+    window.matchMedia = matchMedia;
+    unobserve.mockClear();
+  });
+
+  it('reveals only the elements that have entered the viewport', async () => {
+    // jsdom does not lay out text ranges.
+    const range = document.createRange();
+    range.getBoundingClientRect = jest.fn().mockReturnValue({ top: 0 });
+    jest.spyOn(document, 'createRange').mockReturnValue(range);
+    const block = buildBlock('Families', 'Title', 'Copy', cta, picture);
+    decorate(block);
+    const targets = block.querySelectorAll(
+      '.text-image-visual, .text-image-eyebrow, h2, .text-image-description, .text-image-cta',
+    );
+    expect(targets).toHaveLength(5);
+    for (const [index, target] of targets.entries()) {
+      expect(target.classList.contains('is-in')).toBe(false);
+      await intersect(target, 0.2);
+      expect(unobserve).toHaveBeenCalledWith(target);
+      expect(block.querySelectorAll('.is-in')).toHaveLength(index + 1);
+    }
+  });
+
+  it('waits for 20% visibility and caps the image decode wait at 600ms', async () => {
+    const block = buildBlock(picture);
+    const image = block.querySelector('img')!;
+    image.decode = jest.fn(() => new Promise<void>(() => {}));
+    decorate(block);
+    const visual = block.querySelector('.text-image-visual')!;
+    await intersect(visual, 0.1);
+    expect(image.decode).not.toHaveBeenCalled();
+    const reveal = intersect(visual, 0.2);
+    expect(unobserve).toHaveBeenCalledTimes(1);
+    expect(image.decode).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(599);
+    expect(visual.classList.contains('is-in')).toBe(false);
+    await jest.advanceTimersByTimeAsync(1);
+    await reveal;
+    expect(visual.classList.contains('is-in')).toBe(true);
+  });
+
+  it('shows the block without waiting out the timeout if decoding fails', async () => {
+    const block = buildBlock(picture);
+    block.querySelector('img')!.decode = jest.fn().mockRejectedValue(new Error('Image unavailable'));
+    decorate(block);
+    const visual = block.querySelector('.text-image-visual')!;
+    await intersect(visual, 0.2);
+    expect(visual.classList.contains('is-in')).toBe(true);
+  });
+
+  it('keeps content visible immediately for reduced motion', () => {
+    window.matchMedia = jest.fn().mockReturnValue({ matches: false });
+    const block = buildBlock('Title', picture);
+    decorate(block);
+    expect(block.classList.contains('is-animated')).toBe(false);
+    expect(window.IntersectionObserver).not.toHaveBeenCalled();
+  });
+});

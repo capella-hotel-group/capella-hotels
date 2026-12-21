@@ -54,6 +54,77 @@ function hasEditorData(element: Element): boolean {
   );
 }
 
+// Measure the rendered lines at entry, including soft wraps. Restore the plain
+// heading afterwards so resizing and inline editing keep native text flow.
+function maskHeading(heading: HTMLElement): void {
+  const node = heading.firstChild;
+  if (!(node instanceof Text)) return;
+
+  const range = document.createRange();
+  const starts = [0];
+  let previousTop: number | undefined;
+  for (const word of node.data.matchAll(/\S+/g)) {
+    range.setStart(node, word.index);
+    range.setEnd(node, word.index + 1);
+    const { top } = range.getBoundingClientRect();
+    if (previousTop !== undefined && top !== previousTop) starts.push(word.index);
+    previousTop = top;
+  }
+
+  const masks = starts.map((start, index) => {
+    const mask = document.createElement('span');
+    mask.className = 'text-image-line';
+    const line = document.createElement('span');
+    line.textContent = node.data.slice(start, starts[index + 1]);
+    line.style.setProperty('--text-image-delay', `${index * 100}ms`);
+    mask.append(line);
+    return mask;
+  });
+  heading.replaceChildren(...masks);
+  window.setTimeout(
+    () => {
+      if (heading.firstChild === masks[0] && heading.textContent === node.data) heading.replaceChildren(node);
+    },
+    1200 + starts.length * 100,
+  );
+}
+
+function revealOnScroll(block: HTMLElement): void {
+  if (!window.IntersectionObserver || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+
+  const threshold = 0.2;
+  const observer = new IntersectionObserver(
+    async (entries) => {
+      const entering = entries
+        .filter((entry) => entry.isIntersecting && entry.intersectionRatio >= threshold)
+        .map((entry) => entry.target as HTMLElement);
+      if (!entering.length) return;
+      entering.forEach((target) => observer.unobserve(target));
+
+      // Keep simultaneous entries in sync without holding later copy behind an offscreen image.
+      const image = entering.find((target) => target.classList.contains('text-image-visual'))?.querySelector('img');
+      if (image?.decode) {
+        await Promise.race([image.decode().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 600))]);
+      }
+
+      const heading = entering.find((target) => target.matches('h2'));
+      if (heading) {
+        maskHeading(heading);
+        // Commit the initial positions of the newly inserted lines before transitioning.
+        void heading.offsetHeight;
+      }
+      entering.forEach((target) => target.classList.add('is-in'));
+    },
+    { threshold },
+  );
+  block.classList.add('is-animated');
+  block
+    .querySelectorAll(
+      '.text-image-visual, .text-image-eyebrow, .text-image-copy h2, .text-image-description, .text-image-cta',
+    )
+    .forEach((target) => observer.observe(target));
+}
+
 export default function decorate(block: HTMLElement): void {
   block.dataset.testid = 'text-image';
   const position = textOf(propertyOf(block, 'classes'));
@@ -72,6 +143,11 @@ export default function decorate(block: HTMLElement): void {
   if (title && textOf(title)) {
     const heading = document.createElement('h2');
     heading.textContent = textFromCell(title);
+    // The CMS has one title for both breakpoints. Keep short authored lines intact.
+    const lines = heading.textContent.split('\n');
+    if (lines.length === 2 && lines.every((line) => line.split(/\s+/).length >= 3)) {
+      heading.classList.add('text-image-balance');
+    }
     moveInstrumentation(title, heading);
     header.append(heading);
   }
@@ -110,4 +186,5 @@ export default function decorate(block: HTMLElement): void {
     if (hasEditorData(row)) row.hidden = true;
     else row.remove();
   });
+  revealOnScroll(block);
 }
