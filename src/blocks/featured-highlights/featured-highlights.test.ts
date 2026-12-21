@@ -56,8 +56,7 @@ function createBlock(cardCount: number, eyebrow = 'Guest privileges'): HTMLEleme
   const block = document.createElement('div');
   block.className = 'featured-highlights';
   block.innerHTML = `
-    <div><div></div></div>
-    <div><div></div></div>
+    <div><div>guest-privileges</div></div>
     <div><div><p>${eyebrow}</p></div></div>
     <div><div><h2>What every<br>stay includes</h2></div></div>
     <div><div><p>Every stay comes with a Culturist.</p></div></div>
@@ -97,6 +96,8 @@ describe('featured-highlights', () => {
     decorate(block);
     decorate(block);
 
+    expect(block.id).toBe('guest-privileges');
+    expect(block.dataset.testid).toBe('featured-highlights');
     expect(block.querySelectorAll('.featured-highlights-intro')).toHaveLength(1);
     expect(block.querySelector('.featured-highlights-eyebrow')).toBeNull();
     expect(block.querySelector('.featured-highlights-title h2')).not.toBeNull();
@@ -114,9 +115,18 @@ describe('featured-highlights', () => {
     expect(block.querySelector('.featured-highlights-card-title')?.getAttribute('aria-level')).toBe('3');
   });
 
+  it('keeps the intro aligned on pages with a legacy Data Test ID row', () => {
+    const block = createBlock(4);
+    block.firstElementChild!.insertAdjacentHTML('afterend', '<div><div>legacy-id</div></div>');
+    decorate(block);
+
+    expect(block.dataset.testid).toBe('featured-highlights');
+    expect(block.querySelector('.featured-highlights-eyebrow')?.textContent).toBe('Guest privileges');
+  });
+
   it('turns a paragraph title into an h2 with one block line per paragraph', () => {
     const block = createBlock(4);
-    const field = block.children[3].firstElementChild as HTMLElement;
+    const field = block.querySelector('h2')!.parentElement!;
     field.innerHTML = '<p>WHAT EVERY</p><p>STAY INCLUDES</p>';
     decorate(block);
 
