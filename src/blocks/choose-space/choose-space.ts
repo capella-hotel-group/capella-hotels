@@ -5,6 +5,7 @@ import { applyBlockIdentity } from '@/utils/block-identity.js';
 /*
  * choose-space
  * Figma: desktop 6047:27021 (1440), tablet 6048:28586 (834), mobile 6048:30207 (393).
+ * Space option row (CAP-219): 12632:98967 (1024 / 1440 / 1920).
  *
  * Cell indices below mirror the field order of the `space-option` model. That order
  * is the contract between author and code: changing the model field list must
@@ -36,6 +37,8 @@ const LEGACY_CELL_COUNT = Object.keys(ITEM).length - OVERLAY_FIELDS.length;
 
 const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
 
+// xwalk cannot cap the item count, so the block renders only the first three spaces
+const MAX_SPACES = 3;
 // how long an image space stays on screen while autoplaying
 const IMAGE_DURATION = 6000;
 
@@ -365,15 +368,23 @@ export default function decorate(block: HTMLElement): void {
     { contentRows: Object.keys(BLOCK_ROWS).length },
   );
 
-  // the editor stamps the item model on every item row; autoplay stays off there
   const editing = itemRows.some((row) => row.dataset.aueModel === ITEM_MODEL);
-  const spaces = itemRows
+  const built = itemRows
     .map((row, index) => buildSpace(row, blockId, index))
     .filter((space): space is Space => space !== null);
+  const spaces = built.slice(0, MAX_SPACES);
+  // the editor keeps the extra spaces in the DOM, hidden, so their instrumentation
+  // still lists them in the content tree for the author to remove
+  const extras = editing ? built.slice(MAX_SPACES) : [];
 
   const stage = document.createElement('div');
   stage.className = 'choose-space-stage';
   spaces.forEach((space) => stage.append(space.panel));
+  extras.forEach((space) => {
+    space.panel.hidden = true;
+    space.panel.inert = true;
+    stage.append(space.panel);
+  });
 
   const head = document.createElement('div');
   head.className = 'choose-space-head';

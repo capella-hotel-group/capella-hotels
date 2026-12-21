@@ -660,7 +660,7 @@
       {
         "component": "text",
         "name": "label",
-        "label": "Tab Label",
+        "label": "Tab Label (Max 3 Space Options displayed)",
         "description": "Caption shown on the thumbnail, e.g. Manors",
         "valueType": "string",
         "required": true,
