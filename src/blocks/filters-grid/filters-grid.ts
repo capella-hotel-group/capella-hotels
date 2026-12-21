@@ -5,6 +5,7 @@ import type { ExperienceCard } from '@/types/experience.js';
 import { applyBlockIdentity } from '@/utils/block-identity.js';
 import { normalizeChoice, resolveCardHref } from '@/utils/experience-url.js';
 import { getPublishBaseUrl, resolveDAMUrl } from '@/utils/env.js';
+import { toSectionHeading } from '@/utils/section-heading.js';
 
 export type FilterGridCard = ExperienceCard;
 export { normalizeChoice, resolveCardHref };
@@ -598,10 +599,9 @@ function appendRichTitle(parent: HTMLElement, html: string): void {
   if (!html) return;
   const title = document.createElement('div');
   title.className = 'filters-grid-title';
-  title.setAttribute('role', 'heading');
-  title.setAttribute('aria-level', '2');
   title.append(sanitizeRichText(html));
   parent.append(title);
+  toSectionHeading(title, 'filters-grid-title-line');
 }
 
 function createImage(reference: Reference | null | undefined, alt: string): HTMLImageElement | null {
@@ -741,12 +741,10 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
   heading.className = 'filters-grid-heading';
   if (config.headingElements) {
     config.headingElements.forEach((element, index) => {
-      element.classList.add(index === 0 ? 'filters-grid-eyebrow' : 'filters-grid-title');
-      if (index === 1) {
-        element.setAttribute('role', 'heading');
-        element.setAttribute('aria-level', '2');
-      }
-      if (textOf(element) || element.hasAttribute('data-aue-prop')) heading.append(element);
+      if (!textOf(element) && !element.hasAttribute('data-aue-prop')) return;
+      heading.append(element);
+      if (index === 0) element.classList.add('filters-grid-eyebrow');
+      else toSectionHeading(element, 'filters-grid-title-line').classList.add('filters-grid-title');
     });
   } else {
     appendText(heading, 'p', 'filters-grid-eyebrow', config.eyebrow);
