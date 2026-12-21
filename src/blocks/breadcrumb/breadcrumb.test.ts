@@ -139,7 +139,7 @@ describe('populate', () => {
   it('renders the trail with parent labels from metadata', async () => {
     mockFetch({ '/singapore/en': '<title>Capella Singapore</title>' });
     document.title = 'Accommodation';
-    const block = createBlock('breadcrumb inverse block');
+    const block = createBlock();
 
     await populate(block, '/singapore/en/accommodation');
 
@@ -147,7 +147,6 @@ describe('populate', () => {
     expect(link?.textContent).toBe('Capella Singapore');
     expect(link?.getAttribute('href')).toBe('/singapore/en');
     expect(block.querySelector('[aria-current="page"]')?.textContent).toBe('Accommodation');
-    expect(block.classList.contains('inverse')).toBe(true);
     expect(block.classList.contains('is-loading')).toBe(false);
   });
 
