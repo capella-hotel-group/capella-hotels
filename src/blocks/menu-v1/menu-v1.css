@@ -323,12 +323,6 @@
         }
     }
 
-    .menu-v1-social-placeholder {
-        width: 24px;
-        height: 24px;
-        border: var(--stroke-weight-s) dashed var(--color-stroke-main-primary);
-    }
-
     .menu-v1-menus {
         display: flex;
         flex-wrap: wrap;
