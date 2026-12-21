@@ -35,6 +35,7 @@ main .experience-events-grid .experience-events-grid-schedule {
 }
 
 main .experience-events-grid .experience-events-grid-title {
+    margin: 0;
     font-family: var(--type-font-family-heading);
     font-size: 36px;
     font-weight: 400;
@@ -43,6 +44,15 @@ main .experience-events-grid .experience-events-grid-title {
 
 main .experience-events-grid :is(.experience-events-grid-title, .experience-events-grid-eyebrow) p {
     margin: 0;
+}
+
+main .experience-events-grid .experience-events-grid-title-line {
+    display: block;
+}
+
+main .experience-events-grid .experience-events-grid-title :is(h1, h2, h3, h4, h5, h6) {
+    margin: 0;
+    font: inherit;
 }
 
 main .experience-events-grid .experience-events-grid-heading > :empty {
@@ -524,7 +534,7 @@ main .experience-events-grid :is(button, a, input):focus-visible {
         line-height: 44px;
     }
 
-    main .experience-events-grid .experience-events-grid-title > p + p {
+    main .experience-events-grid .experience-events-grid-title > :is(p, .experience-events-grid-title-line) + * {
         padding-inline-start: 32px;
     }
 

@@ -15,6 +15,7 @@ jest.mock('@/app/aem.js', () => ({ loadCSS: jest.fn().mockResolvedValue(undefine
 jest.mock('@/utils/env.js', () => ({
   getPublishBaseUrl: () => 'https://publish.example.com',
   resolveDAMUrl: (value: string) => value,
+  isUniversalEditor: () => false,
 }));
 
 const flushModalOpen = async () => {
@@ -689,6 +690,19 @@ describe('filters-grid authored filters', () => {
       if (instrumented) expect(block.querySelectorAll('[data-aue-model="filters-grid-tab"]')).toHaveLength(2);
     },
   );
+
+  it.each([
+    ['tab items', () => createItemBlock(false)],
+    ['legacy rows', () => createBlock()],
+  ])('renders the title of a grid with %s as a real h2', async (_, create) => {
+    const block = create();
+    await decorate(block);
+    const titles = block.querySelectorAll('.filters-grid-title');
+    expect(titles).toHaveLength(1);
+    expect(titles[0]?.tagName).toBe('H2');
+    expect(titles[0]?.hasAttribute('role')).toBe(false);
+    expect(titles[0]?.textContent).toBe('Experiences');
+  });
 
   it('keeps new empty child items and activates an item selected in Universal Editor', async () => {
     const block = createItemBlock(true, false);

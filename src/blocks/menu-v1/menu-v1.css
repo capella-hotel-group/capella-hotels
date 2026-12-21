@@ -31,10 +31,6 @@
         display: flex;
         flex-direction: column;
         gap: var(--dimension-spacing-eyebrow-to-title);
-
-        @media (width >= 1200px) {
-            max-width: calc(600 * var(--fluid-unit));
-        }
     }
 
     .menu-v1-eyebrow {
@@ -321,12 +317,6 @@
             height: 24px;
             object-fit: contain;
         }
-    }
-
-    .menu-v1-social-placeholder {
-        width: 24px;
-        height: 24px;
-        border: var(--stroke-weight-s) dashed var(--color-stroke-main-primary);
     }
 
     .menu-v1-menus {
