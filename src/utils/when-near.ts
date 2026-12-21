@@ -1,5 +1,6 @@
 export function whenNear(block: HTMLElement, callback: () => void): () => void {
-  if (typeof IntersectionObserver === 'undefined') {
+  // Soft navigation decorates the incoming page in a DOMParser document, which has no viewport to observe.
+  if (typeof IntersectionObserver === 'undefined' || block.ownerDocument !== document) {
     callback();
     return () => {};
   }
