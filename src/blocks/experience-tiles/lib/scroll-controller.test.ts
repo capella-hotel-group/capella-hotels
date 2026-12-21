@@ -66,6 +66,10 @@ function swipe(target: Element, distance: number, steps = 4, gap = 16) {
 function settled() {
   jest.advanceTimersByTime(600);
 }
+// A lerp settle (0.1 per 60Hz frame) needs about 1.2s to close the last 0.5px from a few hundred px.
+function glided() {
+  jest.advanceTimersByTime(1500);
+}
 beforeEach(() => {
   jest.useFakeTimers();
   cleanups = [];
@@ -179,6 +183,217 @@ it('catches a block that a fast scroll carried past the alignment point', () => 
   wheel(40);
   expect(controller.index).toBe(1);
 });
+it('claims a block that a single large wheel delta would carry past the alignment point', () => {
+  const { controller } = setup(600);
+  expect(wheel(1200).defaultPrevented).toBe(true);
+  settled();
+  expect(y).toBe(600);
+  expect(controller.index).toBe(0);
+});
+it('pulls a block back when a non-cancelable wheel carried the page far past it', () => {
+  const { controller } = setup(600);
+  expect(wheel(1200, document.body, { cancelable: false }).defaultPrevented).toBe(false);
+  expect(y).toBe(1200);
+  window.dispatchEvent(new Event('scroll'));
+  settled();
+  expect(y).toBe(600);
+  expect(controller.index).toBe(0);
+});
+it('leaves a block far behind alone when no wheel carried the page there', () => {
+  setup(600);
+  y = 1200;
+  window.dispatchEvent(new Event('scroll'));
+  settled();
+  expect(y).toBe(1200);
+});
+function carry(delta: number) {
+  wheel(delta, document.body, { cancelable: false });
+  window.dispatchEvent(new Event('scroll'));
+}
+function momentumTail(deltas: number[], gap = 50) {
+  deltas.forEach((delta) => {
+    jest.advanceTimersByTime(gap);
+    carry(delta);
+    expect(y).toBe(600);
+  });
+}
+it('holds a caught block while the momentum tail it cannot cancel keeps carrying the page', () => {
+  const { controller } = setup(600);
+  carry(1200);
+  settled();
+  expect(y).toBe(600);
+  momentumTail([80, 60, 40, 30, 20, 10, 5]);
+  // the block is still the reader's: the next gesture steps the slides
+  fresh();
+  wheel(40);
+  expect(controller.index).toBe(1);
+});
+it('holds a block entered from below while an upward momentum tail keeps carrying the page', () => {
+  setup(600);
+  y = 1000;
+  window.dispatchEvent(new Event('scroll'));
+  carry(-800);
+  settled();
+  expect(y).toBe(600);
+  momentumTail([-80, -60, -40, -20]);
+});
+it('holds the block through a long tail with uneven gaps between its events', () => {
+  setup(600);
+  carry(1200);
+  settled();
+  [16, 33, 120, 16, 250, 400].forEach((gap) => momentumTail([30], gap));
+});
+it('keeps the settle animation while the tail carries the page, then pins the block without animating', () => {
+  window.matchMedia = jest
+    .fn()
+    .mockReturnValue({ matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() });
+  setup(600);
+  carry(1200);
+  jest.advanceTimersByTime(100);
+  carry(80);
+  expect(y).toBeGreaterThan(600);
+  expect(y).toBeLessThan(1280);
+  jest.advanceTimersByTime(1500);
+  expect(y).toBe(600);
+  carry(40);
+  expect(y).toBe(600);
+});
+it('lets the page move on once the wheel has been quiet', () => {
+  setup(600);
+  carry(1200);
+  settled();
+  fresh();
+  // e.g. the keyboard or the scrollbar
+  y = 900;
+  window.dispatchEvent(new Event('scroll'));
+  settled();
+  expect(y).toBe(900);
+});
+it('does not hold the page after a cancelable wheel once the burst has ended', () => {
+  const { controller } = setup(0);
+  wheel(40);
+  expect(controller.index).toBe(1);
+  fresh();
+  y = 300;
+  window.dispatchEvent(new Event('scroll'));
+  settled();
+  expect(y).toBe(300);
+});
+it('lets a momentum tail carry the page on once a modal has opened', () => {
+  setup(600);
+  carry(1200);
+  settled();
+  const dialog = document.createElement('dialog');
+  dialog.open = true;
+  document.body.append(dialog);
+  jest.advanceTimersByTime(50);
+  carry(80);
+  expect(y).toBe(680);
+  dialog.remove();
+});
+it('does not hold a block the reader left at its last slide while momentum carries the page on', () => {
+  const { controller } = setup(0, 2);
+  wheel(40);
+  expect(controller.index).toBe(1);
+  fresh();
+  expect(wheel(40).defaultPrevented).toBe(false);
+  [60, 40, 20].forEach((delta) => {
+    jest.advanceTimersByTime(30);
+    carry(delta);
+  });
+  settled();
+  expect(y).toBe(160);
+});
+const root = () => document.documentElement.style;
+it('stops the page itself scrolling while uncancelable momentum pushes on the block it caught', () => {
+  setup(600);
+  carry(1200);
+  expect(y).toBe(600);
+  // the compositor would otherwise paint every momentum frame before the block can pull the page back
+  expect(root().overflow).toBe('hidden');
+  expect(root().scrollbarGutter).toBe('stable');
+  jest.advanceTimersByTime(199);
+  expect(root().overflow).toBe('hidden');
+  jest.advanceTimersByTime(1);
+  expect(root().overflow).toBe('');
+  expect(root().scrollbarGutter).toBe('');
+});
+it('keeps the page still for as long as the momentum tail keeps arriving', () => {
+  setup(600);
+  carry(1200);
+  [50, 50, 120, 16, 180].forEach((gap) => {
+    jest.advanceTimersByTime(gap);
+    wheel(20, document.body, { cancelable: false });
+    expect(root().overflow).toBe('hidden');
+  });
+  jest.advanceTimersByTime(200);
+  expect(root().overflow).toBe('');
+});
+it('restores whatever the page had set on the root before locking it', () => {
+  root().overflow = 'clip';
+  root().scrollbarGutter = 'auto';
+  setup(600);
+  carry(1200);
+  expect(root().overflow).toBe('hidden');
+  jest.advanceTimersByTime(200);
+  expect(root().overflow).toBe('clip');
+  expect(root().scrollbarGutter).toBe('auto');
+  root().overflow = '';
+  root().scrollbarGutter = '';
+});
+it('frees the page the moment the reader leaves the block during the momentum tail', () => {
+  setup(600);
+  carry(1200);
+  expect(root().overflow).toBe('hidden');
+  // first slide, scrolling back up: a fresh gesture leaves the block
+  expect(wheel(-40).defaultPrevented).toBe(false);
+  expect(root().overflow).toBe('');
+  expect(y).toBe(560);
+});
+it('does not lock the page for a block it did not catch', () => {
+  setup(600);
+  y = 1200;
+  window.dispatchEvent(new Event('scroll'));
+  wheel(40, document.body, { cancelable: false });
+  expect(root().overflow).toBe('');
+});
+it('frees the page when the window loses focus or the block goes away mid-tail', () => {
+  setup(600);
+  carry(1200);
+  window.dispatchEvent(new Event('blur'));
+  expect(root().overflow).toBe('');
+  carry(-40);
+  carry(40);
+  cleanups.forEach((clean) => clean());
+  cleanups = [];
+  expect(root().overflow).toBe('');
+});
+it('stops the page itself scrolling while a finger holds the block it caught', () => {
+  setup(100);
+  touch(document.body, 'touchstart', 400);
+  y = 60;
+  window.dispatchEvent(new Event('scroll'));
+  y = 130;
+  window.dispatchEvent(new Event('scroll'));
+  expect(y).toBe(100);
+  expect(root().overflow).toBe('hidden');
+  jest.advanceTimersByTime(1000);
+  expect(root().overflow).toBe('hidden');
+  touch(document.body, 'touchend', 100);
+  jest.advanceTimersByTime(50);
+  expect(root().overflow).toBe('');
+});
+it('frees the page when the touch holding the block is cancelled', () => {
+  setup(100);
+  touch(document.body, 'touchstart', 400);
+  y = 60;
+  window.dispatchEvent(new Event('scroll'));
+  y = 130;
+  window.dispatchEvent(new Event('scroll'));
+  expect(root().overflow).toBe('hidden');
+  touch(document.body, 'touchcancel', 100);
+  expect(root().overflow).toBe('');
+});
 it('does not grab back a block you just left downwards', () => {
   const { controller } = setup(0, 2);
   controller.select(1);
@@ -198,8 +413,50 @@ it('settles onto the alignment point with an animation instead of jumping', () =
   jest.advanceTimersByTime(150);
   expect(y).toBeGreaterThan(0);
   expect(y).toBeLessThan(100);
-  settled();
+  glided();
   expect(y).toBe(100);
+  expect(controller.index).toBe(0);
+});
+it('slows down every frame of a settle instead of stopping dead', () => {
+  window.matchMedia = jest
+    .fn()
+    .mockReturnValue({ matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() });
+  setup(300);
+  wheel(400);
+  const steps: number[] = [];
+  let last = y;
+  for (let frame = 0; frame < 90; frame += 1) {
+    jest.advanceTimersByTime(16);
+    steps.push(y - last);
+    last = y;
+  }
+  // the first frame covers a partial interval and the last one closes the final half pixel
+  const moving = steps.filter((step) => step > 0).slice(1, -1);
+  expect(Math.max(...steps)).toBeLessThan(40);
+  expect(moving.every((step, index) => index === 0 || step <= moving[index - 1]! + 0.01)).toBe(true);
+  expect(y).toBe(300);
+});
+it('catches uncancelable momentum as the block enters the snap band and glides it in without overshoot', () => {
+  window.matchMedia = jest
+    .fn()
+    .mockReturnValue({ matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() });
+  const { controller } = setup(1000);
+  const band = window.innerHeight * SNAP_DISTANCE;
+  while (1000 - y >= band) {
+    jest.advanceTimersByTime(16);
+    y += 40;
+    carry(40);
+  }
+  expect(y).toBeLessThan(1000);
+  const positions: number[] = [];
+  for (let frame = 0; frame < 150; frame += 1) {
+    jest.advanceTimersByTime(16);
+    positions.push(y);
+  }
+  expect(Math.max(...positions)).toBeLessThanOrEqual(1000);
+  expect(positions.every((position, index) => index === 0 || position >= positions[index - 1]!)).toBe(true);
+  expect(positions[0]).toBeLessThan(1000);
+  expect(y).toBe(1000);
   expect(controller.index).toBe(0);
 });
 it('captures the block on approach even with small trackpad deltas', () => {
@@ -534,6 +791,84 @@ it('leaves page scrolling alone when no touch is carrying the page', () => {
   window.dispatchEvent(new Event('scroll'));
   expect(document.documentElement.style.overflow).toBe('');
 });
+it('holds a caught block against a finger that keeps dragging the page', () => {
+  const { controller } = setup(100);
+  touch(document.body, 'touchstart', 400);
+  y = 60;
+  window.dispatchEvent(new Event('scroll'));
+  y = 130;
+  window.dispatchEvent(new Event('scroll'));
+  expect(y).toBe(100);
+  y = 500;
+  window.dispatchEvent(new Event('scroll'));
+  settled();
+  expect(y).toBe(100);
+  expect(controller.index).toBe(0);
+});
+it('stops the fling that starts when the finger lifts off a block it had caught', () => {
+  setup(100);
+  touch(document.body, 'touchstart', 400);
+  y = 60;
+  window.dispatchEvent(new Event('scroll'));
+  y = 130;
+  window.dispatchEvent(new Event('scroll'));
+  y = 500;
+  touch(document.body, 'touchend', 100);
+  expect(document.documentElement.style.overflow).toBe('hidden');
+  settled();
+  expect(y).toBe(100);
+  expect(document.documentElement.style.overflow).toBe('');
+});
+it('stops the fling at lift-off even when the held block is lined up at that moment', () => {
+  setup(100);
+  touch(document.body, 'touchstart', 400);
+  y = 60;
+  window.dispatchEvent(new Event('scroll'));
+  y = 130;
+  window.dispatchEvent(new Event('scroll'));
+  expect(y).toBe(100);
+  touch(document.body, 'touchend', 100);
+  expect(document.documentElement.style.overflow).toBe('hidden');
+  jest.advanceTimersByTime(50);
+  expect(document.documentElement.style.overflow).toBe('');
+});
+it('lines the block back up when the halted fling still delivers a queued scroll after lift-off', () => {
+  setup(100);
+  touch(document.body, 'touchstart', 400);
+  y = 60;
+  window.dispatchEvent(new Event('scroll'));
+  y = 130;
+  window.dispatchEvent(new Event('scroll'));
+  touch(document.body, 'touchend', 100);
+  y = 148;
+  window.dispatchEvent(new Event('scroll'));
+  settled();
+  expect(y).toBe(100);
+  jest.advanceTimersByTime(400);
+  y = 500;
+  window.dispatchEvent(new Event('scroll'));
+  expect(y).toBe(500);
+});
+it('leaves the fling alone when the finger lifts without having caught a block', () => {
+  setup(2000);
+  touch(document.body, 'touchstart', 400);
+  touch(document.body, 'touchend', 100);
+  expect(document.documentElement.style.overflow).toBe('');
+});
+it('lets go of a block once the finger is up and the page moves on without a fling to stop', () => {
+  setup(100);
+  touch(document.body, 'touchstart', 400);
+  touch(document.body, 'touchend', 100);
+  jest.advanceTimersByTime(4000);
+  y = 60;
+  window.dispatchEvent(new Event('scroll'));
+  y = 130;
+  window.dispatchEvent(new Event('scroll'));
+  settled();
+  y = 500;
+  window.dispatchEvent(new Event('scroll'));
+  expect(y).toBe(500);
+});
 it('parks the first slide while the block waits below and the last while it waits above', () => {
   const { controller } = setup(2000);
   controller.select(1);
@@ -624,7 +959,7 @@ it('snaps the next block into place from the release momentum', () => {
   controller.select(1);
   swipe(block, 700);
   expect(y).toBe(700);
-  settled();
+  glided();
   expect(y).toBe(900);
   expect(next.controller.index).toBe(0);
 });

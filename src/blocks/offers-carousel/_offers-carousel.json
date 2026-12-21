@@ -25,7 +25,8 @@
             "resourceType": "core/franklin/components/block/v1/block/item",
             "template": {
               "name": "Offers Carousel Item",
-              "model": "offers-carousel-item"
+              "model": "offers-carousel-item",
+              "filter": "offers-carousel-item"
             }
           }
         }
@@ -44,15 +45,6 @@
           "description": "Sets the id attribute on the block, usable as an anchor target.",
           "value": "",
           "placeholder": "e.g., offer-cards"
-        },
-        {
-          "component": "text",
-          "name": "dataTestId",
-          "valueType": "string",
-          "label": "Data Test ID",
-          "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
-          "value": "",
-          "placeholder": "offers-carousel"
         },
         {
           "component": "text",
@@ -174,10 +166,16 @@
   "filters": [
     {
       "id": "offers-carousel",
+      "...": "../../models/_rte-toolbar.json",
       "components": ["offers-carousel-item"],
       "minItems": 1,
       "maxItems": 3,
       "customErrorMsg": "Add between 1 and 3 offer cards."
+    },
+    {
+      "id": "offers-carousel-item",
+      "...": "../../models/_rte-toolbar.json",
+      "components": []
     }
   ]
 }

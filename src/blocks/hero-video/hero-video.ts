@@ -4,46 +4,17 @@ import { emitHeroImpression, emitItemSelect, emitMediaError } from './lib/analyt
 import { AutoAdvance } from './lib/auto-advance';
 import { CursorController } from './lib/cursor-controller';
 import { runIntro, shouldSkipIntro, skipIntro } from './lib/intro';
-import { MediaManager } from './lib/media-manager';
-import { applyMediaLink } from './lib/media-link';
-import { parseItems } from './lib/parse';
+import { MediaManager, PORTRAIT_QUERY } from './lib/media-manager';
+import { applyMediaAlt, applyMediaLink } from './lib/media-link';
+import { resolveActiveMode } from './lib/mode';
+import { parseConfig, parseItems } from './lib/parse';
 import { SelectorUI } from './lib/selector-ui';
 import { initSoftNav } from './lib/soft-nav';
-import type { HeroVideoConfig, HeroVideoElement, HeroVideoState, IntroElements } from './lib/types';
+import type { HeroVideoConfig, HeroVideoElement, HeroVideoItem, HeroVideoState, IntroElements } from './lib/types';
 import { TOGGLE_INDICATOR_SHIFT } from './lib/types';
 
 // Set to false to disable the circle that follows the mouse over the hero.
 const CURSOR_FOLLOW_ENABLED = false;
-
-// ── DOM parsing ───────────────────────────────────────────────────────────────
-
-function parseConfig(configRows: HTMLElement[]): HeroVideoConfig {
-  // Each block-level field renders as its own single-cell row, in model declaration order:
-  //   0=prefix, 1=suffix, 2=transition, 3=destinationLabel, 4=destinationUrl,
-  //   5=experienceLabel, 6=experienceUrl, 7=showOverlay. The authored value lives in row.children[0].
-  const cellText = (i: number): string => configRows[i]?.children[0]?.textContent?.trim() ?? '';
-  const cellAnchor = (i: number): HTMLAnchorElement | null =>
-    configRows[i]?.children[0]?.querySelector<HTMLAnchorElement>('a') ?? null;
-
-  const rawTransition = cellText(2).toLowerCase();
-  const transition: HeroVideoConfig['transition'] =
-    rawTransition === 'slide' || rawTransition === 'cut' ? rawTransition : 'crossfade';
-
-  const showOverlayText = cellText(7).toLowerCase();
-  const showOverlay =
-    showOverlayText === 'false' || showOverlayText === '0' || showOverlayText === 'off' ? false : true;
-
-  return {
-    prefix: cellText(0) || 'See',
-    suffix: cellText(1) || 'with new eyes',
-    transition,
-    destinationLabel: cellText(3) || 'Destinations',
-    destinationHref: cellAnchor(4)?.getAttribute('href') || '/en/',
-    experienceLabel: cellText(5) || 'Experiences',
-    experienceHref: cellAnchor(6)?.getAttribute('href') || '/en/experience/',
-    showOverlay,
-  };
-}
 
 // ── DOM builder ───────────────────────────────────────────────────────────────
 
@@ -55,8 +26,9 @@ function buildToggle(
   destLink: HTMLAnchorElement;
   expLink: HTMLAnchorElement;
 } {
-  const normalizePath = (p: string): string => p.replace(/\/?$/, '/');
-  const isExperience = normalizePath(window.location.pathname) === normalizePath(config.experienceHref);
+  const isExperience =
+    resolveActiveMode(window.location.pathname, config.destinationHref, config.experienceHref, config.activeMode) ===
+    'experiences';
 
   const toggleWrapper = document.createElement('div');
   toggleWrapper.className = 'hero-video-toggle';
@@ -68,6 +40,7 @@ function buildToggle(
   // Persisted so soft-nav can recompute active state without re-reading the (detached) source row.
   inner.dataset.destinationHref = config.destinationHref;
   inner.dataset.experienceHref = config.experienceHref;
+  if (config.activeMode) inner.dataset.activeMode = config.activeMode;
 
   const destLink = document.createElement('a');
   destLink.href = config.destinationHref;
@@ -120,10 +93,13 @@ function buildToggle(
 function buildDOM(
   config: HeroVideoConfig,
   isAuthoring: boolean,
+  ownsPageHeading: boolean,
 ): {
   root: DocumentFragment;
+  headingEl: HTMLHeadingElement | null;
   mediaEl: HTMLElement;
   mediaLinkEl: HTMLAnchorElement;
+  statusEl: HTMLElement;
   posterEl: HTMLElement;
   videoA: HTMLVideoElement;
   videoB: HTMLVideoElement;
@@ -149,6 +125,8 @@ function buildDOM(
 
   const posterEl = document.createElement('div');
   posterEl.className = 'hero-video-poster';
+  // Named per active item by applyMediaAlt(); decorative until then.
+  posterEl.setAttribute('aria-hidden', 'true');
 
   const videoA = document.createElement('video');
   videoA.className = 'hero-video-video hero-video-video--a';
@@ -172,11 +150,17 @@ function buildDOM(
   mediaEl.append(posterEl, videoA, videoB);
 
   // Full-bleed link; inert until the intro finishes. Selector/overlay are pointer-events: none, so
-  // only their interactive children (items, suffix, toggle) block clicks from reaching it.
+  // only their interactive children (items, suffix, toggle) block clicks from reaching it. Appended
+  // after the selector (not here) so keyboard order reaches the destination list first.
   const mediaLinkEl = document.createElement('a');
   mediaLinkEl.className = 'hero-video-media-link';
   mediaLinkEl.tabIndex = -1;
-  mediaEl.append(mediaLinkEl);
+
+  // Announces user-initiated destination changes to screen readers.
+  const statusEl = document.createElement('div');
+  statusEl.className = 'hero-video-status';
+  statusEl.setAttribute('role', 'status');
+  statusEl.setAttribute('aria-live', 'polite');
 
   // ── Contrast overlay ──────────────────────────────────────────────────────
   const overlayEl = document.createElement('div');
@@ -201,6 +185,7 @@ function buildDOM(
   // ── Selector UI ───────────────────────────────────────────────────────────
   const selectorEl = document.createElement('div');
   selectorEl.className = 'hero-video-selector';
+  selectorEl.setAttribute('role', 'group');
   selectorEl.setAttribute('aria-label', 'Destination selector');
 
   const prefixEl = document.createElement('div');
@@ -210,7 +195,8 @@ function buildDOM(
 
   const itemListEl = document.createElement('ul');
   itemListEl.className = 'hero-video-items';
-  itemListEl.setAttribute('role', 'listbox');
+  // Explicit role: Safari drops list semantics from lists styled with list-style: none.
+  itemListEl.setAttribute('role', 'list');
   itemListEl.setAttribute('aria-label', 'Select a destination');
   // Items are rendered by SelectorUI.renderItems() (single source of truth,
   // carries UE instrumentation and wires pointer/keyboard listeners).
@@ -251,12 +237,31 @@ function buildDOM(
   // reloads. It is appended last but positioned as an overlay by CSS.
   const { toggleWrapper, destLink, expLink } = buildToggle(config, isAuthoring);
 
-  fragment.append(mediaEl, overlayEl, introPhraseEl, selectorEl, controlsEl, cursorEl, toggleWrapper);
+  fragment.append(
+    mediaEl,
+    overlayEl,
+    introPhraseEl,
+    selectorEl,
+    mediaLinkEl,
+    statusEl,
+    controlsEl,
+    cursorEl,
+    toggleWrapper,
+  );
+
+  // Visually hidden page H1 mirroring the selector sentence; its text follows the active item.
+  const headingEl = ownsPageHeading ? document.createElement('h1') : null;
+  if (headingEl) {
+    headingEl.className = 'hero-video-heading';
+    fragment.prepend(headingEl);
+  }
 
   return {
     root: fragment,
+    headingEl,
     mediaEl,
     mediaLinkEl,
+    statusEl,
     posterEl,
     videoA,
     videoB,
@@ -298,8 +303,19 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     muted: true,
   };
 
-  const dom = buildDOM(config, isAuthoring);
+  const dom = buildDOM(
+    config,
+    isAuthoring,
+    // Rows of this block (incl. a legacy SEO heading row) are replaced below, so they don't count.
+    ![...block.ownerDocument.querySelectorAll('main h1')].some((h1) => !block.contains(h1)),
+  );
   block.replaceChildren(dom.root);
+  const syncHeading = (item: HeroVideoItem): void => {
+    if (dom.headingEl) {
+      dom.headingEl.textContent = [config.prefix, item.label, config.suffix].filter(Boolean).join(' ');
+    }
+  };
+  syncHeading(items[state.activeIndex]!);
   // A lone item loops forever; with several, `ended` drives auto-advance to the next item.
   dom.videoA.loop = items.length < 2;
   dom.videoB.loop = items.length < 2;
@@ -315,6 +331,18 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   const media = new MediaManager(dom.videoA, dom.videoB, dom.posterEl);
   media.setTransition(config.transition);
   media.setErrorHandler((item, errorType) => emitMediaError(item.label, item.videoUrl, errorType));
+
+  const portraitQuery = window.matchMedia(PORTRAIT_QUERY);
+  const onOrientationChange = (): void => {
+    // Detached by a soft-nav swap (already adopted into this document, so not the scratch parse doc).
+    if (!block.isConnected && block.ownerDocument === document) {
+      portraitQuery.removeEventListener('change', onOrientationChange);
+      return;
+    }
+    const activeItem = items[state.activeIndex];
+    if (activeItem) media.applyFocalPosition(activeItem);
+  };
+  portraitQuery.addEventListener('change', onOrientationChange);
 
   // Readiness gate: soft-nav awaits this before revealing hero-video on a mode swap so the fade-in
   // coincides with the video crossfade. Resolves on the first decoded frame, or a fallback timeout
@@ -356,7 +384,9 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     const item = items[index];
     if (!item) return;
     state.activeIndex = index;
+    syncHeading(item);
     applyMediaLink(dom.mediaLinkEl, item, isAuthoring);
+    applyMediaAlt(dom.posterEl, item);
     syncSuffixLink();
     autoAdvance.cancel();
     media
@@ -435,8 +465,18 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     const item = items[index];
     if (item) {
       goTo(index, false);
+      dom.statusEl.textContent = `Showing ${item.label}`;
       emitItemSelect(prevItem?.label ?? '', item.label, source);
     }
+  });
+
+  // Keyboard focus left the list: apply any auto-advance held back meanwhile.
+  selectorUI.onFocusLeave(() => {
+    const queued = pendingAdvance;
+    pendingAdvance = null;
+    if (queued === null || queued === state.activeIndex) return;
+    selectorUI.activateItem(queued, true);
+    goTo(queued, true);
   });
 
   const introElements: IntroElements = {
