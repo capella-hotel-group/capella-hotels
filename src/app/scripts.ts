@@ -213,6 +213,12 @@ async function loadEager(doc: Document): Promise<void> {
     decorateMain(main);
     document.body.classList.add('appear');
     const firstSection = main.querySelector<HTMLElement>('.section');
+    // Start the responsive poster before the hero module replaces the authored picture.
+    const poster = firstSection?.querySelector<HTMLImageElement>('.hero-video.block picture img');
+    if (poster) {
+      poster.fetchPriority = 'high';
+      poster.loading = 'eager';
+    }
     if (firstSection) await loadSection(firstSection, waitForFirstImage);
   }
 
