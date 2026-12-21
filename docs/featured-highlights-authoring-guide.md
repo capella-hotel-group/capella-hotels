@@ -17,13 +17,17 @@ Each **Highlight Card** has: Card Image, Image Alt Text, Card Heading, Card Desc
 
 ## Layout
 
-| Viewport            | Cards per view | Behaviour                                                                              |
-| ------------------- | -------------- | -------------------------------------------------------------------------------------- |
-| Mobile (< 768px)    | 1              | Carousel, one dot per card.                                                            |
-| Tablet (768–1199px) | 2              | Carousel, one dot per card.                                                            |
-| Desktop (≥ 1200px)  | 4              | 1–4 cards: static row, aligned from the left. More than 4: carousel, one dot per card. |
+| Viewport            | Cards per view | Behaviour                                         |
+| ------------------- | -------------- | ------------------------------------------------- |
+| Mobile (< 768px)    | 1              | White arrows over the image and one dot per card. |
+| Tablet (768–1199px) | 2              | Arrows outside the images and one dot per pair.   |
+| Desktop (≥ 1200px)  | 4              | Arrows outside the images and one dot per card.   |
 
-The carousel behaves like a Swiper slider in loop mode: the row never rewinds, it keeps moving the same way past the last card back to the first (and from the first back to the last), so every card can lead the row. Mouse and touch drag follows the pointer, flick to advance, one card per step, horizontal trackpad swipe / mousewheel (or Shift + wheel) where the row follows the swipe and settles on the nearest card, and a notched mouse wheel slides one card per notch, clickable pagination dots (Tab to the dots, then arrow keys / Home / End), and autoplay every 5 s that continues from the last card on to the first. Vertical swipes keep scrolling the page. Rotation pauses on mouse hover, keyboard focus, while dragging, when the block is off-screen, under reduced motion and in the Universal Editor. In the Universal Editor the row does not loop, so authors only ever see and select the real cards.
+Controls appear only when the cards overflow. The carousel advances one card at a time on mobile and desktop and two at a time on tablet. With an odd number of cards on tablet, the last card appears alongside the first before the carousel loops.
+
+Use the arrows, drag, swipe horizontally, or scroll with Shift + wheel to change slides. To navigate with the keyboard, tab to the dots and use the arrow keys, Home or End. Vertical swipes scroll the page.
+
+Autoplay advances every five seconds. It pauses on mouse hover, keyboard focus, while dragging and when the block is off screen. Reduced motion disables autoplay. In the Universal Editor, autoplay and looping are disabled so authors can select each original card.
 
 ## Entrance animation
 

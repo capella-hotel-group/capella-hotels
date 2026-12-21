@@ -132,21 +132,75 @@ describe('featured-highlights', () => {
 
   it.each([
     { viewport: 'mobile', desktop: false, tablet: false, cards: 4, dots: 4 },
-    { viewport: 'tablet', desktop: false, tablet: true, cards: 4, dots: 4 },
+    { viewport: 'tablet', desktop: false, tablet: true, cards: 4, dots: 2 },
     { viewport: 'desktop', desktop: true, tablet: false, cards: 4, dots: 0 },
     { viewport: 'desktop', desktop: true, tablet: false, cards: 3, dots: 0 },
     { viewport: 'desktop', desktop: true, tablet: false, cards: 7, dots: 7 },
-  ])('loops one card at a time on $viewport with $cards cards', ({ desktop, tablet, cards, dots }) => {
+  ])('renders navigation on $viewport with $cards cards', ({ desktop, tablet, cards, dots }) => {
     media.desktop = desktop;
     media.tablet = tablet;
     const block = createBlock(cards);
     decorate(block);
 
     const pagination = block.querySelector<HTMLElement>('.featured-highlights-dots')!;
+    expect(block.querySelector<HTMLElement>('.featured-highlights-arrows')!.hidden).toBe(dots < 2);
     expect(pagination.hidden).toBe(dots < 2);
     if (dots > 1) {
       expect(pagination.querySelectorAll('.featured-highlights-dot')).toHaveLength(dots);
       expect(pagination.firstElementChild?.getAttribute('aria-current')).toBe('true');
+    }
+  });
+
+  it.each([4, 5])('advances by pairs and wraps both ways on tablet with %i cards', (count) => {
+    media.tablet = true;
+    media.reducedMotion = true;
+    const block = createBlock(count);
+    decorate(block);
+    block.querySelectorAll<HTMLElement>('.featured-highlights-card').forEach((card, index) => {
+      Object.defineProperty(card, 'offsetLeft', { value: index * 300 });
+    });
+    const track = block.querySelector<HTMLElement>('.featured-highlights-track')!;
+    const click = (name: string): void =>
+      block.querySelector<HTMLButtonElement>(`[data-testid="featured-highlights-${name}"]`)!.click();
+    click('next');
+    expect(track.style.transform).toContain(`${-(count + 2) * 300}px`);
+    click('previous');
+    click('previous');
+    expect(block.querySelector('.featured-highlights-dot:last-child')?.getAttribute('aria-current')).toBe('true');
+    click('next');
+    expect(track.style.transform).toContain(`${-count * 300}px`);
+  });
+
+  it('keeps the tablet track in view when rapid clicks cross the loop twice before paint', () => {
+    media.tablet = true;
+    const block = createBlock(5);
+    decorate(block);
+    block.querySelectorAll<HTMLElement>('.featured-highlights-card').forEach((card, index) => {
+      Object.defineProperty(card, 'offsetLeft', { value: index * 300 });
+    });
+    const track = block.querySelector<HTMLElement>('.featured-highlights-track')!;
+    const next = block.querySelector<HTMLButtonElement>('.featured-highlights-next')!;
+    const frames: string[] = [];
+    const measure = track.getBoundingClientRect.bind(track);
+    track.getBoundingClientRect = () => {
+      frames.push(track.style.transform);
+      return measure();
+    };
+    // No paint between clicks. The computed transform stays on the last committed frame.
+    const original = Object.getOwnPropertyDescriptor(window, 'DOMMatrixReadOnly');
+    Object.defineProperty(window, 'DOMMatrixReadOnly', {
+      configurable: true,
+      value: class {
+        m41 = frames.length ? 0 : -1500;
+      },
+    });
+    try {
+      for (let i = 0; i < 7; i += 1) next.click();
+      expect(frames).toEqual(['', '']);
+      expect(track.style.transform).toBe('translate3d(-2100px, 0, 0)');
+    } finally {
+      if (original) Object.defineProperty(window, 'DOMMatrixReadOnly', original);
+      else Reflect.deleteProperty(window, 'DOMMatrixReadOnly');
     }
   });
 

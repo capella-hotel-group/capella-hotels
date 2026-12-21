@@ -3,6 +3,22 @@ import type { Carousel } from './carousel-state';
 import { bindDrag, bindWheel } from './gestures';
 import { DESKTOP_QUERY, TABLET_QUERY } from './media';
 
+function bindArrows(viewport: HTMLElement, carousel: Carousel): HTMLElement {
+  const arrows = document.createElement('div');
+  arrows.className = 'featured-highlights-arrows';
+  for (const direction of ['previous', 'next']) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `featured-highlights-arrow featured-highlights-${direction}`;
+    button.dataset.testid = `featured-highlights-${direction}`;
+    button.setAttribute('aria-label', direction === 'previous' ? 'Previous highlights' : 'Next highlights');
+    button.addEventListener('click', () => carousel.step(direction === 'previous' ? -1 : 1));
+    arrows.append(button);
+  }
+  viewport.after(arrows);
+  return arrows;
+}
+
 function bindDots(dots: HTMLElement, carousel: Carousel): void {
   dots.addEventListener('click', (event) => {
     const dot = (event.target as Element).closest('.featured-highlights-dot');
@@ -45,11 +61,13 @@ function bindAutoplayPauses(block: HTMLElement, viewport: HTMLElement, carousel:
 }
 
 // card widths change with the viewport, so the offset is recomputed without animating
-function bindRelayout(viewport: HTMLElement, carousel: Carousel): void {
+function bindRelayout(viewport: HTMLElement, carousel: Carousel, arrows: HTMLElement): void {
   const relayout = (): void => {
+    arrows.hidden = !carousel.isScrollable();
     carousel.renderDots();
     carousel.goTo(carousel.index(), false);
   };
+  relayout();
   if ('ResizeObserver' in window) new ResizeObserver(relayout).observe(viewport);
   [DESKTOP_QUERY, TABLET_QUERY].forEach((query) => {
     window.matchMedia?.(query).addEventListener?.('change', relayout);
@@ -80,10 +98,7 @@ export function setupCarousel(
   bindDrag(viewport, carousel);
   bindWheel(viewport, carousel);
   bindAutoplayPauses(block, viewport, carousel);
-  bindRelayout(viewport, carousel);
+  const arrows = bindArrows(viewport, carousel);
+  bindRelayout(viewport, carousel, arrows);
   bindEditorReveal(block, cards, carousel);
-
-  carousel.renderDots();
-  // lands on the first real card, past the leading loop clones
-  carousel.goTo(0, false);
 }

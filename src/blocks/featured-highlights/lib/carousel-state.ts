@@ -13,6 +13,7 @@ export interface Carousel {
   pageCount(): number;
   isScrollable(): boolean;
   isRtl(): boolean;
+  step(steps: number): void;
   stepWidth(): number;
   visualTranslate(): number;
   follow(from: number, offset: number, clamp?: boolean): number;
@@ -25,8 +26,8 @@ export interface Carousel {
 }
 
 /**
- * The slider state: 1 / 2 / 4 cards per view, one card per step, and dots that mirror the active
- * card. When loop clones surround the cards, every card can lead the row: autoplay, drag and wheel
+ * The slider state: 1 / 2 / 4 cards per view, paired steps on tablet, and dots that mirror the active
+ * page. When loop clones surround the cards, autoplay, drag and wheel
  * keep moving the same way past the last card and the track then swaps the clone it landed on for
  * the identical real card, so the row never rewinds. With four cards or fewer on desktop nothing
  * overflows, so the interactions below switch off and the row sits left-aligned.
@@ -53,8 +54,11 @@ export function createCarousel(
 
   const isScrollable = (): boolean => count > cardsPerView();
   const loops = (): boolean => lead > 0 && isScrollable();
-  const pageCount = (): number => (loops() ? count : Math.max(1, count - cardsPerView() + 1));
+  // The editor keeps single-card offsets so rail selection can target any real card.
+  const stride = (): number => (loops() && cardsPerView() === 2 ? 2 : 1);
+  const pageCount = (): number => (loops() ? Math.ceil(count / stride()) : Math.max(1, count - cardsPerView() + 1));
   const index = (): number => (((position - lead) % count) + count) % count;
+  const page = (): number => Math.min(Math.floor(index() / stride()), pageCount() - 1);
   const isRtl = (): boolean => getComputedStyle(track).direction === 'rtl';
 
   // translateX that brings a slide to the leading edge; offsetLeft already mirrors in RTL
@@ -64,7 +68,7 @@ export function createCarousel(
     return first && slide ? first.offsetLeft - slide.offsetLeft : 0;
   };
 
-  const stepWidth = (): number => Math.abs(positionOf(lead + 1) - positionOf(lead)) || viewport.clientWidth;
+  const stepWidth = (): number => Math.abs(positionOf(lead + stride()) - positionOf(lead)) || viewport.clientWidth;
 
   function applyTranslate(value: number, animate: boolean): void {
     if (animate) {
@@ -99,7 +103,13 @@ export function createCarousel(
       const to = slides[target + offset];
       to?.classList.toggle('is-hovered', !!from?.classList.contains('is-hovered'));
     }
-    applyTranslate(visualTranslate() + positionOf(target) - positionOf(position), false);
+    // Rapid clicks can queue another wrap before the previous transition has moved.
+    // Keep the current frame if shifting a whole set would expose empty track.
+    const current = visualTranslate();
+    const shifted = current + positionOf(target) - positionOf(position);
+    const end = positionOf(slides.length - cardsPerView());
+    const fits = shifted >= Math.min(0, end) && shifted <= Math.max(0, end);
+    applyTranslate(fits ? shifted : current, false);
     position = target;
     // commit the jump before any following slide animates from it
     track.getBoundingClientRect();
@@ -128,7 +138,7 @@ export function createCarousel(
   }
 
   function setActive(): void {
-    const active = Math.min(index(), pageCount() - 1);
+    const active = page();
     [...dots.children].forEach((dot, dotIndex) => {
       dot.setAttribute('aria-current', String(dotIndex === active));
     });
@@ -146,21 +156,27 @@ export function createCarousel(
 
   function step(steps: number): void {
     recenter();
-    moveTo(position + steps, true);
+    if (!loops()) {
+      goTo(page() + steps);
+      return;
+    }
+    const pages = pageCount();
+    const requested = page() + steps;
+    const target = ((requested % pages) + pages) % pages;
+    // An odd tablet set wraps by one card from the last pair to the first.
+    const cycle = Math.sign(requested - target) * count;
+    moveTo(lead + target * stride() + cycle, true);
   }
 
   function schedule(): void {
     window.clearTimeout(timer);
     if (!canAutoplay || pauses.size || !isScrollable()) return;
-    timer = window.setTimeout(() => {
-      if (loops()) step(1);
-      else moveTo(lead + ((index() + 1) % pageCount()), true);
-    }, AUTOPLAY_MS);
+    timer = window.setTimeout(() => step(1), AUTOPLAY_MS);
   }
 
   function goTo(requested: number, animate = true): void {
     recenter();
-    moveTo(lead + Math.min(Math.max(requested, 0), pageCount() - 1), animate);
+    moveTo(lead + stride() * Math.min(Math.max(requested, 0), pageCount() - 1), animate);
   }
 
   function settle(offset: number, steps: number): void {
@@ -190,7 +206,7 @@ export function createCarousel(
           dot.type = 'button';
           dot.className = 'featured-highlights-dot';
           dot.dataset.testid = 'featured-highlights-dot';
-          dot.setAttribute('aria-label', `Show highlight ${dotIndex + 1} of ${pages}`);
+          dot.setAttribute('aria-label', `Show highlights page ${dotIndex + 1} of ${pages}`);
           return dot;
         }),
       );
@@ -204,7 +220,8 @@ export function createCarousel(
   });
 
   return {
-    index: () => Math.min(index(), pageCount() - 1),
+    index: page,
+    step,
     pageCount,
     isScrollable,
     isRtl,
