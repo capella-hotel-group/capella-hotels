@@ -5,6 +5,7 @@ import { applyBlockIdentity } from '@/utils/block-identity.js';
 /*
  * choose-space
  * Figma: desktop 6047:27021 (1440), tablet 6048:28586 (834), mobile 6048:30207 (393).
+ * Space option row (CAP-219): 12632:98967 (1024 / 1440 / 1920).
  *
  * Cell indices below mirror the field order of the `space-option` model. That order
  * is the contract between author and code: changing the model field list must

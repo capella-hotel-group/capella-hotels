@@ -1,8 +1,9 @@
 /* choose-space
    Figma: Content-card/choose-space 4214:4226 - desktop-xl 1920, desktop 1440, tablet 834,
    mobile 393. The hero is full-bleed, so its copy stays pinned to the module padding
-   from the viewport edge. The selector below it is the opposite: a band centred in
-   the viewport (848 at 1440, 1164 at 1920), so its columns keep their drawn size.
+   from the viewport edge. From 1024 the selector below it is a single row whose side
+   insets scale with the viewport (Figma 12632:98967: 96 at 1024, 296 at 1440, 493.5
+   at 1920), while the thumbnails keep their drawn size.
    Everything nests under the block class, so no rule can leak to another block. */
 .choose-space {
     display: flex;
@@ -276,25 +277,20 @@
             padding-block: var(--dimension-layout-module-padding-block-s);
         }
 
-        @media (width >= 1200px) {
+        /* Figma 12632:98967: one row from 1024. The title fills what the
+           thumbnails leave, so the side insets alone place both columns: 96 at
+           1024, 296 at 1440, 493.5 at 1920, linear in between (vw, as
+           --fluid-unit, so the drawn values land exactly on those devices) */
+        @media (width >= 1024px) {
             --choose-space-inset: 0px;
 
             flex-direction: row;
             align-items: center;
-            /* Figma runs the content between the inline-l paddings of its artboard:
-               296 to 1144 at 1440, 378 to 1542 at 1920. Centring that band beats
-               fluid gutters: the columns keep their drawn size at any viewport */
-            width: 100%;
-            max-width: calc(
-                var(--dimension-viewport-width) * 1px - 2 * var(--dimension-layout-module-padding-inline-l)
-            );
-            margin-inline: auto;
+            padding-inline: calc(96px + (100vw - 1024px) * 0.4808);
         }
 
-        @media (width >= 1920px) {
-            /* the h4 title grows to 32px here, so the columns need the drawn 3xl gap
-               or ACCOMMODATION runs straight into the first thumbnail */
-            column-gap: var(--dimension-spacing-general-3xl);
+        @media (width >= 1440px) {
+            padding-inline: calc(296px + (100vw - 1440px) * 0.4115);
         }
     }
 
@@ -303,11 +299,11 @@
            it steps out of the way and lets them order around the tab list */
         display: contents;
 
-        @media (width >= 1200px) {
+        @media (width >= 1024px) {
             display: flex;
             flex-direction: column;
             align-items: flex-start;
-            /* takes whatever the thumbnails leave: 288 at 1440, 504 at 1920 */
+            /* takes whatever the thumbnails leave: 312 at 1024, 288 at 1440, 373 at 1920 */
             flex: 1 1 0;
             min-width: 0;
         }
@@ -335,7 +331,7 @@
             color: inherit;
         }
 
-        @media (width >= 1200px) {
+        @media (width >= 1024px) {
             order: 0;
         }
     }
@@ -345,7 +341,7 @@
         align-self: flex-start;
         margin-inline: var(--choose-space-inset);
 
-        @media (width >= 1200px) {
+        @media (width >= 1024px) {
             order: 0;
             margin-block-start: var(--dimension-spacing-general-m);
         }
@@ -355,7 +351,7 @@
         order: 2;
         min-width: 0;
 
-        @media (width >= 1200px) {
+        @media (width >= 1024px) {
             order: 0;
             flex: none;
         }
@@ -378,6 +374,11 @@
         &::-webkit-scrollbar {
             display: none;
         }
+
+        /* Figma 12632:98967: 20 at 1024 growing to 40 at 1440 and above */
+        @media (width >= 1024px) {
+            column-gap: clamp(20px, calc(20px + (100vw - 1024px) * 0.0481), 40px);
+        }
     }
 
     .choose-space-tab {
@@ -388,7 +389,7 @@
         flex-direction: column;
         align-items: flex-start;
         row-gap: var(--dimension-spacing-general-m);
-        /* Figma mobile 140 wide, tablet and desktop 160, desktop-xl 180 */
+        /* Figma mobile 140 wide, 160 from tablet up (12632:98967 keeps 160 at 1920) */
         width: 140px;
         padding: 0;
         border: 0;
@@ -401,17 +402,13 @@
         @media (width >= 768px) {
             width: 160px;
         }
-
-        @media (width >= 1920px) {
-            width: 180px;
-        }
     }
 
     .choose-space-tab-media {
         position: relative;
         display: block;
         width: 100%;
-        /* Figma image-ratio: 140x105 mobile, 160x120 tablet and desktop, 180x135 desktop-xl */
+        /* Figma image-ratio: 140x105 mobile, 160x120 from tablet up */
         aspect-ratio: 4 / 3;
         overflow: hidden;
         background-color: var(--color-text-main-heading);
