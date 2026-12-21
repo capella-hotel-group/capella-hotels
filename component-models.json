@@ -574,7 +574,30 @@
   },
   {
     "id": "breadcrumb",
-    "fields": []
+    "fields": [
+      {
+        "component": "select",
+        "name": "classes",
+        "label": "Background",
+        "description": "Match the breadcrumb background shown in the page design",
+        "valueType": "string",
+        "value": "",
+        "options": [
+          {
+            "name": "White",
+            "value": ""
+          },
+          {
+            "name": "Subtle",
+            "value": "bg-subtle"
+          },
+          {
+            "name": "Light",
+            "value": "bg-light"
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "card",
