@@ -4,33 +4,32 @@ import { isUniversalEditor } from '@/utils/env';
 
 /*
  * menu-v1 (CAP-207)
- * Block fields render as single-cell rows in model order: the `id` row, then
- * CONTENT_FIELDS. Test IDs are assigned here, never authored. Everything after them is an item: accolades, information rows,
- * social links and menu links, which may be authored in any order.
+ * Every model field renders as a single-cell row in model order: the `id` row, then
+ * CONTENT_FIELDS. The four lists (accolades, details, socials, menus) are multifields,
+ * so each arrives inside its own cell. Test IDs are assigned here, never authored.
  */
 
 const BLOCK = 'menu-v1';
 
-const ITEM_MODELS = {
-  accolade: 'menu-v1-accolade',
-  info: 'menu-v1-info',
-  social: 'menu-v1-social',
-  menuLink: 'menu-v1-menu-link',
-} as const;
-type ItemKind = keyof typeof ITEM_MODELS;
+const CONTENT_FIELDS = [
+  'eyebrow',
+  'title',
+  'description',
+  'cta',
+  'accolades',
+  'details',
+  'socialLabel',
+  'socials',
+  'menuLabel',
+  'menus',
+] as const;
+type ContentField = (typeof CONTENT_FIELDS)[number];
 
-const CONTENT_FIELDS = ['eyebrow', 'title', 'description', 'cta', 'socialLabel', 'menuLabel'] as const;
-const IDENTITY_ROW_COUNT = 1;
-const FIELD_ROW_COUNT = IDENTITY_ROW_COUNT + CONTENT_FIELDS.length;
 const FLAGS = ['true', 'false'];
 const BLOCK_TAGS = ['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6'];
 
 function textOf(node?: Node | null): string {
   return node?.textContent?.trim() || '';
-}
-
-function cellsOf(row: Element): HTMLElement[] {
-  return [...row.querySelectorAll<HTMLElement>(':scope > div')];
 }
 
 function hasContent(cell: Element | null | undefined): cell is HTMLElement {
@@ -41,23 +40,10 @@ function isFlag(element: Element | null | undefined): boolean {
   return !!element && FLAGS.includes(textOf(element).toLowerCase());
 }
 
-function isPresent<T>(value: T | null): value is T {
-  return value !== null;
-}
-
-function itemKindOf(row: HTMLElement): ItemKind | null {
-  const model = row.dataset.aueModel;
-  if (model) {
-    const match = Object.entries(ITEM_MODELS).find(([, id]) => id === model);
-    return match ? (match[0] as ItemKind) : null;
-  }
-
-  // published markup carries no model, so each item is told apart by what it holds
-  const hasPicture = !!row.querySelector('picture, img');
-  const hasLink = !!row.querySelector('a[href]');
-  if (hasPicture) return hasLink ? 'social' : 'accolade';
-  if (hasLink || cellsOf(row).some((cell) => isFlag(cell.lastElementChild ?? cell))) return 'menuLink';
-  return 'info';
+function create<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  return element;
 }
 
 /**
@@ -74,11 +60,95 @@ function fill(target: HTMLElement, cell: Element | null | undefined): HTMLElemen
   return target;
 }
 
-function create<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string): HTMLElementTagNameMap[K] {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
+/* ---------- multifields ---------- */
+
+interface Entry {
+  pictures: HTMLPictureElement[];
+  links: HTMLAnchorElement[];
+  flags: string[];
+  /** the text fields, in model order (an empty field is dropped from the markup) */
+  texts: Element[];
+  /** the authored list item, when the entry arrives as one */
+  source: HTMLElement | null;
+}
+
+function toEntry(parts: Element[], source: HTMLElement | null): Entry {
+  const entry: Entry = { pictures: [], links: [], flags: [], texts: [], source };
+  parts.forEach((part) => {
+    const picture = part.matches('picture') ? part : part.querySelector('picture');
+    const link = part.matches('a[href]') ? part : part.querySelector('a[href]');
+    if (picture) entry.pictures.push(picture as HTMLPictureElement);
+    else if (link) entry.links.push(link as HTMLAnchorElement);
+    else if (isFlag(part)) entry.flags.push(textOf(part).toLowerCase());
+    else if (textOf(part)) entry.texts.push(part);
+  });
+  return entry;
+}
+
+/**
+ * Splits a multifield cell into its entries. Entries arrive either as a flat run of
+ * one `<p>` per filled field separated by `<hr>`, or, when every entry has a single
+ * filled field, as a `<ul>` with one `<li>` per entry.
+ */
+function entriesOf(cell: Element | null | undefined): Entry[] {
+  if (!cell) return [];
+
+  if (cell.querySelector(':scope > hr')) {
+    const groups: Element[][] = [[]];
+    [...cell.children].forEach((child) => {
+      if (child.tagName === 'HR') groups.push([]);
+      else groups[groups.length - 1]!.push(child);
+    });
+    return groups.filter((group) => group.some(hasContent)).map((group) => toEntry(group, null));
+  }
+
+  const items = [...cell.querySelectorAll<HTMLElement>(':scope > ul > li, :scope > ol > li')];
+  if (items.length) {
+    return items.filter(hasContent).map((item) => toEntry(item.children.length ? [...item.children] : [item], item));
+  }
+
+  return hasContent(cell) ? [toEntry(cell.children.length ? [...cell.children] : [cell], null)] : [];
+}
+
+/** Creates the list that replaces an authored multifield, carrying its instrumentation. */
+function listFor(cell: Element | null | undefined, className: string): HTMLUListElement {
+  const list = create('ul', className);
+  if (cell) moveInstrumentation(cell, list);
+  return list;
+}
+
+function itemFor(entry: Entry, className?: string): HTMLLIElement {
+  const item = create('li', className);
+  if (entry.source) moveInstrumentation(entry.source, item);
+  return item;
+}
+
+function textElement(tag: 'p' | 'dt' | 'dd', className: string | undefined, part?: Element): HTMLElement {
+  const element = create(tag, className);
+  if (part) {
+    moveInstrumentation(part, element);
+    element.append(...part.childNodes);
+  }
   return element;
 }
+
+function prepareImage(picture: HTMLPictureElement | undefined, alt?: Element): void {
+  const img = picture?.querySelector('img');
+  if (!img) return;
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  // the authored alt text outranks whatever the asset itself carries
+  if (textOf(alt)) img.alt = textOf(alt);
+  else if (!img.hasAttribute('alt')) img.alt = '';
+}
+
+function applyTarget(anchor: HTMLAnchorElement, openInNewTab: boolean): void {
+  if (!openInNewTab) return;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+}
+
+/* ---------- heading ---------- */
 
 /** Splits a node's own children at every direct `<br>`, or null when there is none. */
 function linesOf(node: Node): DocumentFragment[] | null {
@@ -139,6 +209,8 @@ function buildHeader(eyebrowCell?: Element | null, titleCell?: Element | null): 
   return header.childElementCount ? header : null;
 }
 
+/* ---------- overview ---------- */
+
 function buildDescription(cell?: Element | null): HTMLElement | null {
   if (!hasContent(cell)) return null;
   const description = create('div', `${BLOCK}-description`);
@@ -147,160 +219,126 @@ function buildDescription(cell?: Element | null): HTMLElement | null {
   return description;
 }
 
-interface LinkParts {
-  label: string;
-  href: string;
-  openInNewTab: boolean;
-}
-
-/** Reads a grouped link cell: the label, the link and the open-in-new-tab flag arrive as siblings. */
-function readLink(cell?: Element | null): LinkParts {
-  const children = [...(cell?.children || [])];
-  const anchor = cell?.querySelector('a[href]');
-  const label = children.find((element) => !element.querySelector('a') && !element.matches('a') && !isFlag(element));
-  return {
-    label: textOf(label),
-    href: anchor?.getAttribute('href')?.trim() || '',
-    openInNewTab: children.some((element) => textOf(element).toLowerCase() === 'true'),
-  };
-}
-
-function applyTarget(anchor: HTMLAnchorElement, openInNewTab: boolean): void {
-  if (!openInNewTab) return;
-  anchor.target = '_blank';
-  anchor.rel = 'noopener noreferrer';
-}
-
+/** Reads the grouped CTA cell: label, link and open-in-new-tab flag arrive as siblings. */
 function buildCta(cell?: Element | null): HTMLElement | null {
-  const { label, href, openInNewTab } = readLink(cell);
+  const children = [...(cell?.children || [])];
+  const href = cell?.querySelector('a[href]')?.getAttribute('href')?.trim();
+  const label = textOf(children.find((element) => !element.querySelector('a') && !isFlag(element)));
   if (!label || !href) return null;
 
   const anchor = create('a', `${BLOCK}-cta-link`);
   anchor.href = href;
   anchor.textContent = label;
   anchor.dataset.testid = `${BLOCK}-booking-cta`;
-  applyTarget(anchor, openInNewTab);
+  applyTarget(
+    anchor,
+    children.some((element) => textOf(element).toLowerCase() === 'true'),
+  );
 
   const wrapper = create('div', `${BLOCK}-cta`);
   wrapper.append(anchor);
   return wrapper;
 }
 
-function prepareImage(picture: Element | null | undefined): void {
-  const img = picture?.querySelector('img');
-  if (!img) return;
-  img.loading = 'lazy';
-  img.decoding = 'async';
-  if (!img.hasAttribute('alt')) img.alt = '';
+/** Accolade entry fields: image, altText, title, subtitle. */
+function buildAccolades(cell?: Element | null): HTMLUListElement | null {
+  const entries = entriesOf(cell).filter((entry) => entry.pictures.length || entry.texts.length);
+  if (!entries.length) return null;
+
+  const list = listFor(cell, `${BLOCK}-accolades`);
+  entries.forEach((entry) => {
+    const [alt, title, subtitle] = entry.texts;
+    const item = itemFor(entry, `${BLOCK}-accolade`);
+
+    const badge = create('div', `${BLOCK}-accolade-badge`);
+    const picture = entry.pictures[0];
+    if (picture) {
+      prepareImage(picture, alt);
+      badge.append(picture);
+    }
+
+    const text = create('div', `${BLOCK}-accolade-text`);
+    if (title) text.append(textElement('p', `${BLOCK}-accolade-title`, title));
+    if (subtitle) text.append(textElement('p', `${BLOCK}-accolade-subtitle`, subtitle));
+
+    item.append(badge, text);
+    list.append(item);
+  });
+  return list;
 }
 
-/** The text cells of an item, matched by field name in the editor and by order otherwise. */
-function textCells(row: HTMLElement, fields: string[]): (HTMLElement | undefined)[] {
-  const cells = cellsOf(row).filter((cell) => !cell.querySelector('picture, img, a') && !isFlag(cell));
-  const byName = fields.map((field) =>
-    cells.find((cell) => cell.dataset.aueProp === field || !!cell.querySelector(`:scope > [data-aue-prop="${field}"]`)),
-  );
-  if (byName.some(Boolean)) return byName;
-  return fields.map((_field, index) => cells.filter(hasContent)[index]);
+/* ---------- details ---------- */
+
+/** Detail entry fields: label, value. */
+function buildDetailRows(cell?: Element | null): HTMLElement[] {
+  return entriesOf(cell).map((entry) => {
+    const [label, value] = entry.texts;
+    const row = create('div', `${BLOCK}-row`);
+    if (entry.source) moveInstrumentation(entry.source, row);
+    row.append(textElement('dt', undefined, label), textElement('dd', undefined, value));
+    return row;
+  });
 }
 
-function buildAccolade(row: HTMLElement): HTMLLIElement {
-  const item = create('li', `${BLOCK}-accolade`);
-  moveInstrumentation(row, item);
+/** Social entry fields: image, altText, link. Entries without a link are not rendered. */
+function buildSocials(cell?: Element | null): HTMLUListElement | null {
+  const entries = entriesOf(cell).filter((entry) => entry.links.length);
+  if (!entries.length) return null;
 
-  const picture = row.querySelector('picture');
-  const badge = create('div', `${BLOCK}-accolade-badge`);
-  if (picture) {
-    prepareImage(picture);
-    badge.append(picture);
-  }
+  const list = listFor(cell, `${BLOCK}-social`);
+  entries.forEach((entry) => {
+    const href = entry.links[0]!.getAttribute('href')!.trim();
+    const picture = entry.pictures[0];
+    prepareImage(picture, entry.texts[0]);
 
-  const [titleCell, subtitleCell] = textCells(row, ['title', 'subtitle']);
-  const text = create('div', `${BLOCK}-accolade-text`);
-  if (hasContent(titleCell)) text.append(fill(create('p', `${BLOCK}-accolade-title`), titleCell));
-  if (hasContent(subtitleCell)) text.append(fill(create('p', `${BLOCK}-accolade-subtitle`), subtitleCell));
+    const anchor = create('a', `${BLOCK}-social-link`);
+    anchor.href = href;
+    anchor.dataset.testid = `${BLOCK}-social-link`;
+    applyTarget(anchor, true);
+    if (picture) anchor.append(picture);
+    if (!picture?.querySelector('img')?.alt) anchor.setAttribute('aria-label', anchor.hostname || href);
 
-  item.append(badge, text);
-  return item;
+    const item = itemFor(entry);
+    item.append(anchor);
+    list.append(item);
+  });
+  return list;
 }
 
-function buildInfoRow(row: HTMLElement): HTMLElement {
-  const element = create('div', `${BLOCK}-row`);
-  moveInstrumentation(row, element);
-  const [labelCell, valueCell] = textCells(row, ['label', 'value']);
-  element.append(fill(create('dt'), labelCell), fill(create('dd'), valueCell));
-  return element;
-}
+/** Menu entry fields: label, link, openInNewTab. Entries without a link are not rendered. */
+function buildMenus(cell?: Element | null): HTMLUListElement | null {
+  const entries = entriesOf(cell).filter((entry) => entry.links.length);
+  if (!entries.length) return null;
 
-/*
- * An item without its URL is dropped from the published page, but kept in the editor
- * so a freshly added one stays visible and selectable.
- */
+  const list = listFor(cell, `${BLOCK}-menus`);
+  entries.forEach((entry) => {
+    const link = entry.links[0]!;
+    const href = link.getAttribute('href')!.trim();
 
-function buildSocialLink(row: HTMLElement): HTMLLIElement | null {
-  const picture = row.querySelector('picture');
-  const href = row.querySelector('a[href]')?.getAttribute('href')?.trim();
-  if (!href && !isUniversalEditor()) return null;
+    const anchor = create('a', `${BLOCK}-menu-link`);
+    anchor.href = href;
+    anchor.textContent = textOf(entry.texts[0]) || textOf(link) || href;
+    anchor.dataset.testid = `${BLOCK}-menu-link`;
+    applyTarget(anchor, entry.flags.includes('true'));
 
-  const item = create('li');
-  moveInstrumentation(row, item);
-  prepareImage(picture);
-  if (!href) {
-    item.append(picture ?? create('span', `${BLOCK}-social-placeholder`));
-    return item;
-  }
-
-  const anchor = create('a', `${BLOCK}-social-link`);
-  anchor.href = href;
-  anchor.dataset.testid = `${BLOCK}-social-link`;
-  applyTarget(anchor, true);
-  if (picture) anchor.append(picture);
-  if (!textOf(anchor) && !picture?.querySelector('img')?.alt) {
-    anchor.setAttribute('aria-label', anchor.hostname || href);
-  }
-  item.append(anchor);
-  return item;
-}
-
-function buildMenuLink(row: HTMLElement): HTMLLIElement | null {
-  // label, URL and flag are one grouped field, so they share a single cell
-  const cell = cellsOf(row).find(hasContent);
-  const { label, href, openInNewTab } = readLink(cell);
-  if (!href && !isUniversalEditor()) return null;
-
-  const item = create('li');
-  moveInstrumentation(row, item);
-  if (!href) {
-    const placeholder = create('span', `${BLOCK}-menu-link`);
-    placeholder.textContent = label || 'Menu link';
-    item.append(placeholder);
-    return item;
-  }
-
-  const anchor = create('a', `${BLOCK}-menu-link`);
-  anchor.href = href;
-  anchor.textContent = label || href;
-  anchor.dataset.testid = `${BLOCK}-menu-link`;
-  applyTarget(anchor, openInNewTab);
-  item.append(anchor);
-  return item;
+    const item = itemFor(entry);
+    item.append(anchor);
+    list.append(item);
+  });
+  return list;
 }
 
 /** A labelled details row holding a list (social icons or menu links). */
-function buildListRow(
-  labelCell: Element | null | undefined,
-  items: HTMLLIElement[],
-  modifier: string,
-): HTMLElement | null {
-  if (!items.length && !(isUniversalEditor() && hasContent(labelCell))) return null;
-  const element = create('div', `${BLOCK}-row ${BLOCK}-row-${modifier}`);
-  const list = create('ul', `${BLOCK}-${modifier}`);
-  list.append(...items);
+function buildListRow(labelCell: Element | null | undefined, list: HTMLUListElement | null): HTMLElement | null {
+  if (!list) return null;
+  const row = create('div', `${BLOCK}-row ${BLOCK}-row-${list.className.replace(`${BLOCK}-`, '')}`);
   const value = create('dd');
   value.append(list);
-  element.append(fill(create('dt'), hasContent(labelCell) ? labelCell : null), value);
-  return element;
+  row.append(fill(create('dt'), hasContent(labelCell) ? labelCell : null), value);
+  return row;
 }
+
+/* ---------- motion ---------- */
 
 /** Fades and lifts each part in the first time it scrolls into view; the stylesheet owns the timing. */
 function setupReveal(block: HTMLElement, parts: HTMLElement[]): void {
@@ -327,42 +365,26 @@ function setupReveal(block: HTMLElement, parts: HTMLElement[]): void {
 }
 
 export default function decorate(block: HTMLElement): void {
-  const rows = [...block.children] as HTMLElement[];
-  const inEditor = rows.some((row) => row.dataset.aueModel);
-  const itemRows = rows.filter((row, index) => (inEditor ? !!row.dataset.aueModel : index >= FIELD_ROW_COUNT));
-  const fieldRows = rows.filter((row) => !itemRows.includes(row));
-
-  const [eyebrowRow, titleRow, descriptionRow, ctaRow, socialLabelRow, menuLabelRow] = applyBlockIdentity(
-    block,
-    fieldRows,
-    { contentRows: CONTENT_FIELDS.length },
-  ).map((row) => cellsOf(row)[0] ?? row);
-
-  const items: Record<ItemKind, HTMLElement[]> = { accolade: [], info: [], social: [], menuLink: [] };
-  itemRows.forEach((row) => {
-    const kind = itemKindOf(row);
-    if (kind) items[kind].push(row);
+  const rows = applyBlockIdentity(block, [...block.children] as HTMLElement[], {
+    contentRows: CONTENT_FIELDS.length,
   });
+  const cell = Object.fromEntries(
+    CONTENT_FIELDS.map((field, index) => [field, rows[index]?.firstElementChild ?? null]),
+  ) as Record<ContentField, Element | null>;
 
-  const header = buildHeader(eyebrowRow, titleRow);
+  const header = buildHeader(cell.eyebrow, cell.title);
 
   const overview = create('div', `${BLOCK}-overview`);
-  const description = buildDescription(descriptionRow);
-  if (description) overview.append(description);
-  if (items.accolade.length) {
-    const accolades = create('ul', `${BLOCK}-accolades`);
-    accolades.append(...items.accolade.map(buildAccolade));
-    overview.append(accolades);
-  }
-  const cta = buildCta(ctaRow);
-  if (cta) overview.append(cta);
+  [buildDescription(cell.description), buildAccolades(cell.accolades), buildCta(cell.cta)].forEach(
+    (part) => part && overview.append(part),
+  );
 
   const details = create('dl', `${BLOCK}-details`);
-  details.append(...items.info.map(buildInfoRow));
-  [
-    buildListRow(socialLabelRow, items.social.map(buildSocialLink).filter(isPresent), 'social'),
-    buildListRow(menuLabelRow, items.menuLink.map(buildMenuLink).filter(isPresent), 'menus'),
-  ].forEach((row) => row && details.append(row));
+  if (cell.details) moveInstrumentation(cell.details, details);
+  details.append(...buildDetailRows(cell.details));
+  [buildListRow(cell.socialLabel, buildSocials(cell.socials)), buildListRow(cell.menuLabel, buildMenus(cell.menus))]
+    .filter((row): row is HTMLElement => !!row)
+    .forEach((row) => details.append(row));
   [...details.children].forEach((row, index) => {
     (row as HTMLElement).style.setProperty('--menu-v1-row-index', String(index));
   });
