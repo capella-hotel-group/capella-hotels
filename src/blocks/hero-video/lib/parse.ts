@@ -94,6 +94,21 @@ function readTrailingSlots(
   return { focalDesktop, focalMobile, videoAlt };
 }
 
+function getPosterUrl(img?: HTMLImageElement | null): string {
+  if (!img) return '';
+  if (img.currentSrc) return img.currentSrc;
+
+  // currentSrc can still be empty while the first poster is downloading. EDS supplies
+  // one WebP URL per media query. Reuse it for the CSS background and native video poster.
+  const sources = img.closest('picture')?.querySelectorAll<HTMLSourceElement>('source[type="image/webp"]');
+  for (const source of sources ?? []) {
+    if (source.media && !window.matchMedia(source.media).matches) continue;
+    const url = source.srcset.trim();
+    if (/^[^,\s]+$/.test(url)) return new URL(url, img.baseURI).href;
+  }
+  return img.src;
+}
+
 export function parseItems(itemRows: HTMLElement[]): HeroVideoItem[] {
   const cellText = (cell?: Element | null): string => cell?.textContent?.trim() ?? '';
   const cellHref = (cell?: Element | null): string =>
@@ -123,7 +138,7 @@ export function parseItems(itemRows: HTMLElement[]): HeroVideoItem[] {
     const rawVideo = videoCell ? cellUrl(videoCell) : '';
     const videoUrl = rawVideo ? resolveDAMUrl(rawVideo) : '';
     const posterImg = posterCell?.querySelector<HTMLImageElement>('picture img');
-    const posterUrl = posterImg?.src ?? '';
+    const posterUrl = getPosterUrl(posterImg);
     const posterAlt = posterImg?.getAttribute('alt')?.trim() ?? '';
     const linkHref = linkCell ? cellHref(linkCell) : '';
     const link = linkHref || null;
