@@ -3552,6 +3552,202 @@
     ]
   },
   {
+    "id": "menu-v1",
+    "fields": [
+      {
+        "component": "text",
+        "name": "id",
+        "label": "Component Anchor ID",
+        "description": "Sets the id attribute on the block, usable as an anchor target.",
+        "valueType": "string",
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "dataTestId",
+        "label": "Data Test ID",
+        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
+        "valueType": "string",
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "eyebrow",
+        "label": "Eyebrow",
+        "valueType": "string",
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "title",
+        "label": "Heading",
+        "description": "Rendered as an H2. Each line break (Shift+Enter) starts a new line; every second line is indented.",
+        "valueType": "string",
+        "value": "",
+        "required": true
+      },
+      {
+        "component": "richtext",
+        "name": "description",
+        "label": "Description",
+        "valueType": "string",
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "cta",
+        "label": "Booking CTA Label",
+        "description": "The booking button only shows when both the label and the URL are set.",
+        "valueType": "string",
+        "value": ""
+      },
+      {
+        "component": "aem-content",
+        "name": "cta_link",
+        "label": "Booking CTA URL",
+        "valueType": "string"
+      },
+      {
+        "component": "boolean",
+        "name": "cta_openInNewTab",
+        "label": "Open in new tab",
+        "valueType": "boolean",
+        "value": false
+      },
+      {
+        "component": "text",
+        "name": "socialLabel",
+        "label": "Social Row Label",
+        "description": "Row header shown beside the social media icons, e.g. Follow Cassia.",
+        "valueType": "string",
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "menuLabel",
+        "label": "Menu Row Label",
+        "description": "Row header shown beside the menu links, e.g. Menu.",
+        "valueType": "string",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "menu-v1-accolade",
+    "fields": [
+      {
+        "component": "reference",
+        "name": "image",
+        "label": "Badge Image",
+        "description": "Shown at a fixed size and scaled to fit, whatever the image dimensions.",
+        "valueType": "string",
+        "multi": false,
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "imageAlt",
+        "label": "Badge Image Alt Text",
+        "valueType": "string",
+        "value": "",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "title",
+        "label": "Title",
+        "valueType": "string",
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "subtitle",
+        "label": "Subtitle",
+        "valueType": "string",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "menu-v1-info",
+    "fields": [
+      {
+        "component": "text",
+        "name": "label",
+        "label": "Row Header",
+        "valueType": "string",
+        "value": "",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "value",
+        "label": "Information",
+        "valueType": "string",
+        "value": "",
+        "required": true
+      }
+    ]
+  },
+  {
+    "id": "menu-v1-social",
+    "fields": [
+      {
+        "component": "reference",
+        "name": "image",
+        "label": "Icon Image",
+        "description": "Shown at a fixed 24px size and scaled to fit, whatever the image dimensions.",
+        "valueType": "string",
+        "multi": false,
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "imageAlt",
+        "label": "Icon Alt Text",
+        "description": "Names the destination for screen readers, e.g. Cassia on Instagram.",
+        "valueType": "string",
+        "value": "",
+        "required": true
+      },
+      {
+        "component": "aem-content",
+        "name": "link",
+        "label": "Social Media Page URL",
+        "description": "Opens in a new tab.",
+        "valueType": "string",
+        "required": true
+      }
+    ]
+  },
+  {
+    "id": "menu-v1-menu-link",
+    "fields": [
+      {
+        "component": "text",
+        "name": "menuLink",
+        "label": "Menu Label",
+        "valueType": "string",
+        "value": "",
+        "required": true
+      },
+      {
+        "component": "aem-content",
+        "name": "menuLink_link",
+        "label": "Menu URL",
+        "valueType": "string",
+        "required": true
+      },
+      {
+        "component": "boolean",
+        "name": "menuLink_openInNewTab",
+        "label": "Open in new tab",
+        "valueType": "boolean",
+        "value": false
+      }
+    ]
+  },
+  {
     "id": "navigation-lists",
     "fields": [
       {

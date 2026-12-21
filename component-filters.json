@@ -31,6 +31,7 @@
       "experience-tiles",
       "destination-introduction",
       "hotel-architect",
+      "menu-v1",
       "interactive-asset",
       "filters-grid",
       "experience-events-grid",
@@ -832,6 +833,15 @@
     "id": "image-stepper",
     "components": [
       "image-stepper-item"
+    ]
+  },
+  {
+    "id": "menu-v1",
+    "components": [
+      "menu-v1-accolade",
+      "menu-v1-info",
+      "menu-v1-social",
+      "menu-v1-menu-link"
     ]
   },
   {
