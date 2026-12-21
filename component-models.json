@@ -3607,6 +3607,72 @@
         "value": false
       },
       {
+        "component": "container",
+        "name": "accolades",
+        "label": "Accolades",
+        "description": "Award badges shown below the description. No item limit.",
+        "multi": true,
+        "fields": [
+          {
+            "component": "reference",
+            "name": "image",
+            "label": "Badge Image",
+            "description": "Shown at a fixed size and scaled to fit, whatever the image dimensions.",
+            "valueType": "string",
+            "multi": false,
+            "required": true
+          },
+          {
+            "component": "text",
+            "name": "altText",
+            "label": "Badge Image Alt Text",
+            "valueType": "string",
+            "value": "",
+            "required": true
+          },
+          {
+            "component": "text",
+            "name": "title",
+            "label": "Title",
+            "valueType": "string",
+            "value": "",
+            "required": true
+          },
+          {
+            "component": "text",
+            "name": "subtitle",
+            "label": "Subtitle",
+            "valueType": "string",
+            "value": ""
+          }
+        ]
+      },
+      {
+        "component": "container",
+        "name": "details",
+        "label": "Information Table Rows",
+        "description": "Row header on the left, information on the right.",
+        "multi": true,
+        "fields": [
+          {
+            "component": "text",
+            "name": "label",
+            "label": "Row Header",
+            "valueType": "string",
+            "value": "",
+            "required": true
+          },
+          {
+            "component": "text",
+            "name": "value",
+            "label": "Information",
+            "valueType": "string",
+            "value": "",
+            "required": true
+          }
+        ]
+      },
+      {
         "component": "text",
         "name": "socialLabel",
         "label": "Social Row Label",
@@ -3615,127 +3681,76 @@
         "value": ""
       },
       {
+        "component": "container",
+        "name": "socials",
+        "label": "Social Media Links",
+        "description": "Each link opens in a new tab.",
+        "multi": true,
+        "fields": [
+          {
+            "component": "reference",
+            "name": "image",
+            "label": "Icon Image",
+            "description": "Shown at a fixed 24px size and scaled to fit, whatever the image dimensions.",
+            "valueType": "string",
+            "multi": false,
+            "required": true
+          },
+          {
+            "component": "text",
+            "name": "altText",
+            "label": "Icon Alt Text",
+            "description": "Names the destination for screen readers, e.g. Cassia on Instagram.",
+            "valueType": "string",
+            "value": "",
+            "required": true
+          },
+          {
+            "component": "aem-content",
+            "name": "link",
+            "label": "Social Media Page URL",
+            "valueType": "string",
+            "required": true
+          }
+        ]
+      },
+      {
         "component": "text",
         "name": "menuLabel",
         "label": "Menu Row Label",
         "description": "Row header shown beside the menu links, e.g. Menu.",
         "valueType": "string",
         "value": ""
-      }
-    ]
-  },
-  {
-    "id": "menu-v1-accolade",
-    "fields": [
-      {
-        "component": "reference",
-        "name": "image",
-        "label": "Badge Image",
-        "description": "Shown at a fixed size and scaled to fit, whatever the image dimensions.",
-        "valueType": "string",
-        "multi": false,
-        "required": true
       },
       {
-        "component": "text",
-        "name": "imageAlt",
-        "label": "Badge Image Alt Text",
-        "valueType": "string",
-        "value": "",
-        "required": true
-      },
-      {
-        "component": "text",
-        "name": "title",
-        "label": "Title",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
-        "name": "subtitle",
-        "label": "Subtitle",
-        "valueType": "string",
-        "value": ""
-      }
-    ]
-  },
-  {
-    "id": "menu-v1-info",
-    "fields": [
-      {
-        "component": "text",
-        "name": "label",
-        "label": "Row Header",
-        "valueType": "string",
-        "value": "",
-        "required": true
-      },
-      {
-        "component": "text",
-        "name": "value",
-        "label": "Information",
-        "valueType": "string",
-        "value": "",
-        "required": true
-      }
-    ]
-  },
-  {
-    "id": "menu-v1-social",
-    "fields": [
-      {
-        "component": "reference",
-        "name": "image",
-        "label": "Icon Image",
-        "description": "Shown at a fixed 24px size and scaled to fit, whatever the image dimensions.",
-        "valueType": "string",
-        "multi": false,
-        "required": true
-      },
-      {
-        "component": "text",
-        "name": "imageAlt",
-        "label": "Icon Alt Text",
-        "description": "Names the destination for screen readers, e.g. Cassia on Instagram.",
-        "valueType": "string",
-        "value": "",
-        "required": true
-      },
-      {
-        "component": "aem-content",
-        "name": "link",
-        "label": "Social Media Page URL",
-        "description": "Opens in a new tab.",
-        "valueType": "string",
-        "required": true
-      }
-    ]
-  },
-  {
-    "id": "menu-v1-menu-link",
-    "fields": [
-      {
-        "component": "text",
-        "name": "menuLink",
-        "label": "Menu Label",
-        "valueType": "string",
-        "value": "",
-        "required": true
-      },
-      {
-        "component": "aem-content",
-        "name": "menuLink_link",
-        "label": "Menu URL",
-        "valueType": "string",
-        "required": true
-      },
-      {
-        "component": "boolean",
-        "name": "menuLink_openInNewTab",
-        "label": "Open in new tab",
-        "valueType": "boolean",
-        "value": false
+        "component": "container",
+        "name": "menus",
+        "label": "Menu Links",
+        "multi": true,
+        "fields": [
+          {
+            "component": "text",
+            "name": "label",
+            "label": "Menu Label",
+            "valueType": "string",
+            "value": "",
+            "required": true
+          },
+          {
+            "component": "aem-content",
+            "name": "link",
+            "label": "Menu URL",
+            "valueType": "string",
+            "required": true
+          },
+          {
+            "component": "boolean",
+            "name": "openInNewTab",
+            "label": "Open in new tab",
+            "valueType": "boolean",
+            "value": false
+          }
+        ]
       }
     ]
   },

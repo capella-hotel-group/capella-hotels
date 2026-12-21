@@ -837,15 +837,6 @@
     ]
   },
   {
-    "id": "menu-v1",
-    "components": [
-      "menu-v1-accolade",
-      "menu-v1-info",
-      "menu-v1-social",
-      "menu-v1-menu-link"
-    ]
-  },
-  {
     "id": "navigation-lists",
     "components": [
       "navigation-list-item"
