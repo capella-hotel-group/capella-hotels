@@ -72,7 +72,7 @@ describe('choose-space dark overlays', () => {
   });
 });
 
-describe('choose-space autoplay', () => {
+describe('choose-space limits and autoplay', () => {
   const five = ['Manors', 'Villas', 'Suites', 'Rooms', 'Lofts'].map((label) => spaceRow(label)).join('');
 
   beforeAll(() => {
@@ -86,6 +86,24 @@ describe('choose-space autoplay', () => {
 
   afterEach(() => {
     document.body.replaceChildren();
+  });
+
+  it('renders only the first three spaces on the site', () => {
+    const block = build(five);
+    expect([...block.querySelectorAll('.choose-space-tab-label')].map((label) => label.textContent)).toEqual([
+      'Manors',
+      'Villas',
+      'Suites',
+    ]);
+    expect(block.querySelectorAll('.choose-space-panel')).toHaveLength(3);
+  });
+
+  it('keeps the extra spaces hidden in the editor', () => {
+    const block = build(five, true);
+    expect(block.querySelectorAll('.choose-space-tab')).toHaveLength(3);
+    const panels = [...block.querySelectorAll<HTMLElement>('.choose-space-panel')];
+    expect(panels.map((panel) => panel.hidden)).toEqual([false, false, false, true, true]);
+    expect(block.classList.contains('is-autoplay')).toBe(false);
   });
 
   it('stops autoplay on a click but not on arrow keys', () => {
