@@ -652,5 +652,6 @@ html[dir='rtl'] .booking-search .booking-search-calendar-next::before {
 }
 
 .booking-search .booking-search-submit[aria-disabled='true'] {
+    color: var(--color-text-action-inactive);
     cursor: default;
 }
