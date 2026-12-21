@@ -39,8 +39,6 @@ const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
 
 // xwalk cannot cap the item count, so the block renders only the first three spaces
 const MAX_SPACES = 3;
-const LIMIT_WARNING =
-  'Only the first 3 space options are shown on the site. Remove the extra options from the content tree.';
 // how long an image space stays on screen while autoplaying
 const IMAGE_DURATION = 6000;
 
@@ -426,13 +424,6 @@ export default function decorate(block: HTMLElement): void {
   block.textContent = '';
   if (spaces.length) block.append(stage);
   block.append(selector);
-  if (extras.length) {
-    const warning = document.createElement('p');
-    warning.className = 'choose-space-limit-warning';
-    warning.setAttribute('role', 'note');
-    warning.textContent = LIMIT_WARNING;
-    block.append(warning);
-  }
 
   if (!spaces.length) return;
 

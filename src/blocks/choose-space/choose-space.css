@@ -536,16 +536,4 @@
     .choose-space-tab:hover .choose-space-tab-label {
         color: var(--color-text-main-body);
     }
-
-    /* editor only: shown when more spaces are authored than the block renders */
-    .choose-space-limit-warning {
-        margin: 0 var(--dimension-layout-module-padding-inline-s) var(--dimension-spacing-general-m);
-        padding: var(--dimension-spacing-general-xs) var(--dimension-spacing-general-m);
-        border-inline-start: 4px solid #c8102e;
-        background-color: #fdecee;
-        color: #8a0b20;
-        font-family: var(--type-font-family-body);
-        font-size: 14px;
-        line-height: 1.4;
-    }
 }
