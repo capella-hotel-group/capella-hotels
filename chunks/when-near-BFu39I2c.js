@@ -1,2 +1,0 @@
-/*! v0.1.0 | h1e2043ec */
-function e(e,t){if(typeof IntersectionObserver>`u`)return t(),()=>{};let n=new IntersectionObserver(e=>{e.some(e=>e.isIntersecting)&&(n.disconnect(),t())},{rootMargin:`100% 0px`});return n.observe(e),()=>n.disconnect()}export{e as t};
