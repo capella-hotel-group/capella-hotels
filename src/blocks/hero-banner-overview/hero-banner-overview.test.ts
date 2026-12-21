@@ -614,7 +614,11 @@ describe('hero-banner-overview', () => {
       decorate(block);
       const video = block.querySelector('video') as HTMLVideoElement;
 
+      intersect(false);
+      expect(video.preload).toBe('none');
+      expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
       intersect();
+      expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
       await jest.advanceTimersByTimeAsync(100);
       expect(block.classList.contains('is-loaded')).toBe(false);
 
