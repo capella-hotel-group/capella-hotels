@@ -4,8 +4,8 @@ import { isUniversalEditor } from '@/utils/env';
 
 /*
  * menu-v1 (CAP-207)
- * Block fields render as single-cell rows in model order: the two identity rows, then
- * CONTENT_FIELDS. Everything after them is an item: accolades, information rows,
+ * Block fields render as single-cell rows in model order: the `id` row, then
+ * CONTENT_FIELDS. Test IDs are assigned here, never authored. Everything after them is an item: accolades, information rows,
  * social links and menu links, which may be authored in any order.
  */
 
@@ -20,7 +20,7 @@ const ITEM_MODELS = {
 type ItemKind = keyof typeof ITEM_MODELS;
 
 const CONTENT_FIELDS = ['eyebrow', 'title', 'description', 'cta', 'socialLabel', 'menuLabel'] as const;
-const IDENTITY_ROW_COUNT = 2;
+const IDENTITY_ROW_COUNT = 1;
 const FIELD_ROW_COUNT = IDENTITY_ROW_COUNT + CONTENT_FIELDS.length;
 const FLAGS = ['true', 'false'];
 const BLOCK_TAGS = ['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6'];

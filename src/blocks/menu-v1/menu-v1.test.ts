@@ -21,14 +21,14 @@ interface FieldOptions {
   socialLabel?: string;
 }
 
-// Block fields in model order: id, dataTestId, eyebrow, title, description, cta group,
+// Block fields in model order: id, eyebrow, title, description, cta group,
 // social row label, menu row label. Empty fields still emit their row.
 function fieldRows({
   title = '<p>A MODERN EXPRESSION<br>OF CANTONESE GRACE</p>',
   cta = '<p>Book your table</p><p><a href="/book">/book</a></p><p>false</p>',
   socialLabel = 'Follow Cassia',
 }: FieldOptions = {}): string {
-  return ['cassia-intro', '', 'Modern Cantonese', title, '<p>Set within the dining room.</p>', cta, socialLabel, 'Menu']
+  return ['cassia-intro', 'Modern Cantonese', title, '<p>Set within the dining room.</p>', cta, socialLabel, 'Menu']
     .map((cell) => `<div><div>${cell}</div></div>`)
     .join('');
 }
