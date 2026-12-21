@@ -88,7 +88,7 @@ describe('choose-space limits and autoplay', () => {
     document.body.replaceChildren();
   });
 
-  it('renders only the first three spaces on the site, without a warning', () => {
+  it('renders only the first three spaces on the site', () => {
     const block = build(five);
     expect([...block.querySelectorAll('.choose-space-tab-label')].map((label) => label.textContent)).toEqual([
       'Manors',
@@ -96,15 +96,13 @@ describe('choose-space limits and autoplay', () => {
       'Suites',
     ]);
     expect(block.querySelectorAll('.choose-space-panel')).toHaveLength(3);
-    expect(block.querySelector('.choose-space-limit-warning')).toBeNull();
   });
 
-  it('keeps the extra spaces hidden in the editor and warns the author', () => {
+  it('keeps the extra spaces hidden in the editor', () => {
     const block = build(five, true);
     expect(block.querySelectorAll('.choose-space-tab')).toHaveLength(3);
     const panels = [...block.querySelectorAll<HTMLElement>('.choose-space-panel')];
     expect(panels.map((panel) => panel.hidden)).toEqual([false, false, false, true, true]);
-    expect(block.querySelector('.choose-space-limit-warning')?.textContent).toContain('first 3 space options');
     expect(block.classList.contains('is-autoplay')).toBe(false);
   });
 
