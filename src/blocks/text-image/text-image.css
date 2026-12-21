@@ -98,7 +98,7 @@
     }
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 1101px) {
     .text-image:has(> .text-image-visual) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: var(--dimension-spacing-general-5xl);
@@ -106,5 +106,81 @@
 
     .text-image.image-right > .text-image-visual {
         order: 1;
+    }
+}
+
+@media (width <= 720px) {
+    .text-image.image-right .text-image-copy h2.text-image-balance {
+        max-inline-size: 7.5em;
+        white-space: normal;
+        text-wrap: balance;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .text-image.is-animated {
+        --text-image-settle: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .text-image.is-animated .text-image-visual {
+        overflow: hidden;
+        --text-image-rise: 28px;
+        --text-image-delay: 0.2s;
+    }
+
+    .text-image.is-animated .text-image-description {
+        --text-image-delay: 0.25s;
+    }
+
+    .text-image.is-animated .text-image-cta {
+        --text-image-delay: 0.35s;
+    }
+
+    .text-image.is-animated .text-image-line {
+        display: block;
+        overflow: hidden;
+        text-indent: 0;
+    }
+
+    .text-image.is-animated .text-image-line:first-child {
+        margin-inline-start: calc(-1 * var(--text-image-indent));
+    }
+
+    .text-image.is-animated .text-image-line > span {
+        display: block;
+        white-space: normal;
+        --text-image-rise: 105%;
+    }
+
+    .text-image.is-animated .text-image-copy h2:not(.is-in) {
+        opacity: 0;
+    }
+
+    .text-image.is-animated
+        :is(
+            .text-image-eyebrow,
+            .text-image-description,
+            .text-image-cta,
+            .text-image-visual,
+            .text-image-line > span
+        ) {
+        transition:
+            opacity 1s var(--text-image-settle) var(--text-image-delay, 0s),
+            transform 1.2s var(--text-image-settle) var(--text-image-delay, 0s);
+    }
+
+    .text-image.is-animated
+        :is(.text-image-eyebrow, .text-image-description, .text-image-cta, .text-image-visual):not(.is-in),
+    .text-image.is-animated h2:not(.is-in) .text-image-line > span {
+        opacity: 0;
+        transform: translateY(var(--text-image-rise, 18px));
+    }
+
+    .text-image.is-animated .text-image-visual:not(.is-in) .text-image-media img {
+        transform: scale(1.08);
+    }
+
+    .text-image.is-animated .text-image-visual.is-in .text-image-media img {
+        transition: transform 1.8s var(--text-image-settle) 0.2s;
     }
 }
