@@ -171,6 +171,30 @@ describe('featured-highlights', () => {
     expect(track.style.transform).toContain(`${-count * 300}px`);
   });
 
+  it.each([
+    [0, 0],
+    [1, 0],
+    [2, 1],
+    [3, 1],
+    [4, 2],
+  ])('keeps focused tablet card %i visible on page %i', (cardIndex, pageIndex) => {
+    media.tablet = true;
+    const block = createBlock(5);
+    const link = document.createElement('a');
+    link.href = '#details';
+    block.querySelectorAll('picture')[cardIndex]!.parentElement!.append(link);
+    decorate(block);
+    block.querySelectorAll<HTMLElement>('.featured-highlights-card').forEach((card, index) => {
+      Object.defineProperty(card, 'offsetLeft', { value: index * 300 });
+    });
+    expect(block.querySelector('.featured-highlights-card-clone a[tabindex="-1"]')).not.toBeNull();
+    link.focus();
+
+    const track = block.querySelector<HTMLElement>('.featured-highlights-track')!;
+    expect(track.style.transform).toBe(`translate3d(-${(5 + 2 * pageIndex) * 300}px, 0, 0)`);
+    expect(block.querySelectorAll('.featured-highlights-dot')[pageIndex]?.getAttribute('aria-current')).toBe('true');
+  });
+
   it('keeps the tablet track in view when rapid clicks cross the loop twice before paint', () => {
     media.tablet = true;
     const block = createBlock(5);

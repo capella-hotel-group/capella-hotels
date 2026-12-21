@@ -19,6 +19,7 @@ export interface Carousel {
   follow(from: number, offset: number, clamp?: boolean): number;
   settle(offset: number, steps: number): void;
   goTo(requested: number, animate?: boolean): void;
+  revealCard(cardIndex: number): void;
   pause(reason: string): void;
   resume(reason: string): void;
   renderDots(): void;
@@ -58,7 +59,8 @@ export function createCarousel(
   const stride = (): number => (loops() && cardsPerView() === 2 ? 2 : 1);
   const pageCount = (): number => (loops() ? Math.ceil(count / stride()) : Math.max(1, count - cardsPerView() + 1));
   const index = (): number => (((position - lead) % count) + count) % count;
-  const page = (): number => Math.min(Math.floor(index() / stride()), pageCount() - 1);
+  const pageForCard = (cardIndex: number): number => Math.min(Math.floor(cardIndex / stride()), pageCount() - 1);
+  const page = (): number => pageForCard(index());
   const isRtl = (): boolean => getComputedStyle(track).direction === 'rtl';
 
   // translateX that brings a slide to the leading edge; offsetLeft already mirrors in RTL
@@ -230,6 +232,7 @@ export function createCarousel(
     follow,
     settle,
     goTo,
+    revealCard: (cardIndex) => goTo(pageForCard(cardIndex), false),
     pause,
     resume,
     renderDots,

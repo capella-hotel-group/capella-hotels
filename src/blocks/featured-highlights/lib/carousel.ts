@@ -79,7 +79,7 @@ function bindEditorReveal(block: HTMLElement, cards: HTMLElement[], carousel: Ca
   const revealFromEvent = (event: Event): void => {
     const card = (event.target as Element | null)?.closest?.('.featured-highlights-card');
     const cardIndex = card ? cards.indexOf(card as HTMLElement) : -1;
-    if (cardIndex >= 0) carousel.goTo(cardIndex, false);
+    if (cardIndex >= 0) carousel.revealCard(cardIndex);
   };
   block.addEventListener('aue:ui-select', revealFromEvent);
   block.addEventListener('focusin', revealFromEvent);
