@@ -20,10 +20,11 @@ function createItem(overrides: Partial<HeroVideoItem> = {}): HeroVideoItem {
 describe('applyMediaLink', () => {
   it('sets href and label for a same-tab link', () => {
     const anchor = document.createElement('a');
+    anchor.textContent = 'with new eyes';
     applyMediaLink(anchor, createItem(), false);
 
     expect(anchor.getAttribute('href')).toBe('/destination');
-    expect(anchor.getAttribute('aria-label')).toBe('Ubud');
+    expect(anchor.getAttribute('aria-label')).toBe('Ubud with new eyes');
     expect(anchor.hasAttribute('target')).toBe(false);
     expect(anchor.hasAttribute('rel')).toBe(false);
   });
@@ -41,6 +42,7 @@ describe('applyMediaLink', () => {
     applyMediaLink(anchor, createItem({ openInNewTab: true }), false);
     applyMediaLink(anchor, createItem({ link: null }), false);
 
+    expect(anchor.hasAttribute('aria-label')).toBe(false);
     expect(anchor.hasAttribute('href')).toBe(false);
     expect(anchor.hasAttribute('target')).toBe(false);
     expect(anchor.hasAttribute('rel')).toBe(false);
@@ -50,6 +52,7 @@ describe('applyMediaLink', () => {
     const anchor = document.createElement('a');
     applyMediaLink(anchor, createItem(), true);
 
+    expect(anchor.hasAttribute('aria-label')).toBe(false);
     expect(anchor.hasAttribute('href')).toBe(false);
   });
 });

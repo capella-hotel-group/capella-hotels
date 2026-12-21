@@ -61,18 +61,6 @@
     background-position: center;
 }
 
-/* Inert (tabindex -1) until the intro completes; also inert without an href. */
-.hero-video-media-link {
-    position: absolute;
-    inset: 0;
-    display: block;
-}
-
-.hero-video-media-link[tabindex='-1'],
-.hero-video-media-link:not([href]) {
-    pointer-events: none;
-}
-
 .hero-video-video {
     position: absolute;
     inset: 0;
@@ -114,14 +102,7 @@
 }
 
 /* ── Selector UI ─────────────────────────────────────────────────────── */
-/* "See" sits in a fixed 0-width first column (rendered via overflow: visible) so its reserved
-   width never counts toward centering the visible group — only the list and suffix columns do,
-   keeping them on true center regardless of "See"'s own text width. column-gap is 0 (not the
-   usual token) so that 0-width column doesn't still add a phantom gap on the invisible side —
-   the real gap between list and suffix is added back explicitly via suffix's own margin.
-   Figma (Hero/navigationtoggle): list column is a fixed 282px (122px mobile), suffix hugs its text + arrow.
-   `safe center` pins the group to the start padding when it can't fit (Figma mobile), instead of
-   overflowing both edges. */
+/* The zero-width intro prefix leaves the list, word space and suffix centered together. */
 .hero-video-selector {
     --hero-video-list-width: 282px;
     --hero-video-arrow-size: 28px;
@@ -130,7 +111,7 @@
     inset: 0;
     z-index: 2;
     display: grid;
-    grid-template-columns: 0 var(--hero-video-list-width) auto;
+    grid-template-columns: 0 var(--hero-video-list-width) max-content auto;
     justify-content: center;
     align-items: center;
     column-gap: 0;
@@ -150,6 +131,7 @@
     overflow: visible;
 }
 
+.hero-video-selector::before,
 .hero-video-prefix,
 .hero-video-suffix {
     font-family: var(--type-font-family-heading);
@@ -158,28 +140,42 @@
     font-weight: var(--type-font-weight-heading);
     color: #fff;
     white-space: nowrap;
+}
+
+/* Use the same space glyph as "with new eyes". Keep it outside the link so the
+   intro can still align the first letter of the suffix with its final position. */
+.hero-video-selector::before {
+    content: ' ';
+    white-space: pre;
+    grid-area: 1 / 3;
+}
+
+.hero-video-prefix,
+.hero-video-suffix {
     pointer-events: auto;
 }
 
-/* Arrow is an in-flow flex item whose bottom edge sits on the text baseline (glyph is bottom-aligned
-   in Figma's 28px box), so it tracks the glyphs instead of the line box, which varies per OS font metrics. */
+/* Center both text runs independently of the arrow's height and baseline. */
 .hero-video-suffix {
     display: flex;
-    align-items: baseline;
-    margin-inline-start: var(--dimension-spacing-general-l);
+    align-items: center;
+    text-decoration: none;
 }
 
 .hero-video-suffix::after {
     content: '';
     flex: none;
+    position: relative;
+    bottom: 0.15em;
     width: var(--hero-video-arrow-size);
     height: var(--hero-video-arrow-size);
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28' fill='none'%3E%3Cpath d='M17 8C20.73 11.16 24.24 14.56 27.71 18C25.92 19.78 24.12 21.56 22.27 23.27C20.75 24.68 18.58 26.69 17 28C20 24.46 25.5 18 25.5 18C25.5 18 18.4984 9.76279 17 8Z' fill='white'/%3E%3C/svg%3E")
         center / 100% 100% no-repeat;
 }
 
-.hero-video-suffix--link {
-    cursor: pointer;
+.hero-video-suffix:focus-visible {
+    outline: 2px solid currentcolor;
+    outline-offset: 3px;
 }
 
 @keyframes hero-video-arrow-nudge {
@@ -194,7 +190,7 @@
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .hero-video-suffix--link:hover::after {
+    .hero-video-suffix[href]:hover::after {
         animation: hero-video-arrow-nudge 1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
     }
 }
@@ -202,15 +198,19 @@
 /* Figma "Rectangle 2" mask (Hero/navigationtoggle, node 4158:5068): fades destinations out as they
    move away from the active center row instead of a hard cut. Height is a fixed window (not tied
    to item count) so the fade always spans a fixed span around the always-centered active item. */
-/* End-aligned so names wider than the fixed column overflow to the left (as in Figma) and never
-   eat into the suffix's 20px gap. */
+/* End-align long names so they extend to the left and preserve the word space. */
 .hero-video-items-viewport {
     justify-self: end;
-    height: 371px;
+    /* An even viewport keeps the centered wheel on whole pixels. The design
+       mask stays 371px tall without a half-pixel translate on the text. */
+    height: 372px;
     min-width: max-content;
     overflow: hidden;
     mask-image: linear-gradient(180deg, rgba(0 0 0 / 0%) 0%, #000 50%, rgba(0 0 0 / 0%) 100%);
     -webkit-mask-image: linear-gradient(180deg, rgba(0 0 0 / 0%) 0%, #000 50%, rgba(0 0 0 / 0%) 100%);
+    mask-position: center;
+    mask-repeat: no-repeat;
+    mask-size: 100% 371px;
 }
 
 /* Set once the intro finishes: the wheel picker owns vertical gestures here (page scroll stays
@@ -250,7 +250,7 @@
 }
 
 .hero-video-item-btn {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     width: 100%;
     background: none;
@@ -384,6 +384,7 @@
         padding: 0 var(--dimension-layout-module-padding-block-s);
     }
 
+    .hero-video-selector::before,
     .hero-video-prefix,
     .hero-video-suffix {
         font-size: var(--typography-fontsize-heading-h3);
@@ -399,6 +400,7 @@
     /* Exactly 7 rows (3 above, active, 3 below) of the 44px mobile row. */
     .hero-video-items-viewport {
         height: calc(7 * 44px);
+        mask-size: 100% 100%;
     }
 
     .hero-video-controls {
