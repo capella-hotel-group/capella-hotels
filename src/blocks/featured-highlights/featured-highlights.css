@@ -67,11 +67,17 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-block: var(--dimension-layout-module-padding-top) var(--dimension-layout-module-padding-block-s);
+    padding-block: var(--dimension-layout-module-padding-block) var(--dimension-layout-module-padding-block-s);
     text-align: center;
 }
 
-@media (width >= 1200px) {
+@media (min-width: 768px) {
+    .featured-highlights .featured-highlights-intro {
+        padding-block-start: var(--dimension-layout-module-padding-top);
+    }
+}
+
+@media (min-width: 1200px) {
     .featured-highlights .featured-highlights-intro {
         padding-block-end: var(--dimension-layout-module-padding-block);
     }
@@ -93,13 +99,19 @@
     text-box: trim-both cap alphabetic;
 }
 
+@media (min-width: 1200px) {
+    .featured-highlights .featured-highlights-eyebrow {
+        margin-block-end: var(--dimension-spacing-eyebrow-to-title);
+    }
+}
+
 .featured-highlights .featured-highlights-title,
 .featured-highlights .featured-highlights-title :is(h1, h2, h3, h4, h5, h6) {
     color: var(--color-text-main-heading);
     font-family: var(--type-font-family-heading);
-    font-size: var(--typography-fontsize-heading-h2);
+    font-size: var(--typography-fontsize-heading-h1);
     font-weight: var(--type-font-weight-heading);
-    line-height: var(--typography-line-height-heading-h2);
+    line-height: var(--typography-line-height-heading-h1);
 }
 
 /* Figma centres GoudyWtcT's cap height in each line box; the Centered face does this where text-box is unsupported (Firefox). */
@@ -124,7 +136,7 @@
     .featured-highlights
         .featured-highlights-title
         :is(p, h1, h2, h3, h4, h5, h6, .featured-highlights-title-line):not(.featured-highlights-title-text) {
-        padding-block: calc((var(--typography-line-height-heading-h2) - 1cap) / 2);
+        padding-block: calc((var(--typography-line-height-heading-h1) - 1cap) / 2);
         text-box: trim-both cap alphabetic;
     }
 }
@@ -142,16 +154,27 @@
 @media (width >= 768px) {
     .featured-highlights .featured-highlights-description {
         max-width: 548px;
+        text-wrap: balance;
     }
 }
 
 @media (width >= 1200px) {
     .featured-highlights .featured-highlights-description {
         max-width: 600px;
+        text-wrap: wrap;
     }
 }
 
 /* ---------- cards ---------- */
+
+.featured-highlights .featured-highlights-carousel {
+    position: relative;
+    --featured-highlights-media-ratio: 290 / 362;
+    --featured-highlights-card-width: calc(
+        (100% - (var(--featured-highlights-per-view) - 1) * var(--featured-highlights-gap)) /
+            var(--featured-highlights-per-view)
+    );
+}
 
 .featured-highlights .featured-highlights-viewport {
     /* clip sideways only: the trimmed card description's descenders hang below the viewport */
@@ -191,11 +214,7 @@
 
 .featured-highlights .featured-highlights-card {
     display: flex;
-    flex: 0 0
-        calc(
-            (100% - (var(--featured-highlights-per-view) - 1) * var(--featured-highlights-gap)) /
-                var(--featured-highlights-per-view)
-        );
+    flex: 0 0 var(--featured-highlights-card-width);
     flex-direction: column;
     gap: var(--dimension-spacing-general-m);
     min-width: 0;
@@ -204,7 +223,7 @@
 .featured-highlights .featured-highlights-card-media {
     position: relative;
     overflow: hidden;
-    aspect-ratio: 290 / 362;
+    aspect-ratio: var(--featured-highlights-media-ratio);
     background-color: var(--color-surface-general-light);
 
     :is(p, picture) {
@@ -258,6 +277,8 @@
 }
 
 .featured-highlights .featured-highlights-card-description {
+    /* Reserve three trimmed lines on mobile so short captions keep the pagination in place. */
+    min-height: calc(2lh + 1cap);
     margin-block-start: calc(var(--dimension-spacing-title-to-content) - var(--dimension-spacing-general-m));
     color: var(--color-text-main-body);
     font-family: var(--type-font-family-body);
@@ -267,8 +288,87 @@
     text-box: trim-both cap alphabetic;
 }
 
+@media (min-width: 768px) {
+    .featured-highlights .featured-highlights-card-description {
+        min-height: auto;
+    }
+}
+
 .featured-highlights :is(.featured-highlights-card-title, .featured-highlights-card-description) p {
     margin: 0;
+}
+
+/* Match the media height independently of caption length. */
+.featured-highlights .featured-highlights-arrows {
+    --arrow-size: 44px;
+    --arrow-offset: 0px;
+    position: absolute;
+    inset: 0 0 auto;
+    pointer-events: none;
+    color: var(--color-text-main-inverse-heading);
+
+    &::before {
+        content: '';
+        display: block;
+        width: var(--featured-highlights-card-width);
+        aspect-ratio: var(--featured-highlights-media-ratio);
+    }
+}
+
+.featured-highlights .featured-highlights-arrow {
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
+    width: var(--arrow-size);
+    height: var(--arrow-size);
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+
+    &::before {
+        content: '';
+        display: block;
+        height: 28px;
+        background: currentColor;
+        mask: var(--arrow-icon) center / 28px 28px no-repeat;
+    }
+
+    &:dir(rtl)::before {
+        scale: -1 1;
+    }
+
+    &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -2px;
+    }
+}
+
+.featured-highlights .featured-highlights-previous {
+    inset-inline-start: var(--arrow-offset);
+    --arrow-icon: url('/icons/slider-prev.svg');
+}
+
+.featured-highlights .featured-highlights-next {
+    inset-inline-end: var(--arrow-offset);
+    --arrow-icon: url('/icons/slider-next.svg');
+}
+
+@media (min-width: 768px) {
+    .featured-highlights .featured-highlights-arrows {
+        --arrow-distance: calc(var(--featured-highlights-padding-inline) / 2);
+        --arrow-offset: calc(-1 * var(--arrow-distance) - var(--arrow-size) / 2);
+        color: var(--color-text-main-heading);
+    }
+}
+
+@media (min-width: 1200px) {
+    .featured-highlights .featured-highlights-arrows {
+        /* Desktop icon centres sit 33px outside the images. */
+        --arrow-distance: 33px;
+    }
 }
 
 /* ---------- pagination ---------- */

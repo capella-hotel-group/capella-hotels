@@ -14,7 +14,6 @@ Hero Banner Overview is the full-width introductory banner at the top of an acco
 - **Main Heading**: Required. The page title; it is the page's main heading (H1), so use only one Hero Banner Overview per page. Displayed in capitals.
 - **Brief Description**: Required. One short paragraph (about 30 words) shown below the heading.
 - **Block ID**: Optional anchor ID, e.g. `rainforest-retreat`.
-- **Data Test ID**: Optional, for QA automation.
 
 ## Behaviour
 

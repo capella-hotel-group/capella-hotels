@@ -54,6 +54,28 @@ describe('hero-video parseConfig', () => {
 });
 
 describe('hero-video parseItems', () => {
+  it('reuses the responsive poster selected by the browser', () => {
+    const itemRow = row('Kyoto', VIDEO, PICTURE);
+    Object.defineProperty(itemRow.querySelector('img'), 'currentSrc', { value: 'https://example.com/poster.webp' });
+    expect(parseItems([itemRow])[0]?.posterUrl).toBe('https://example.com/poster.webp');
+  });
+
+  it.each([
+    [true, 'desktop'],
+    [false, 'mobile'],
+  ])('uses the matching WebP while currentSrc is pending (wide: %s)', (matches, variant) => {
+    const original = window.matchMedia;
+    window.matchMedia = jest.fn().mockReturnValue({ matches });
+    try {
+      const picture =
+        '<picture><source type="image/webp" media="(min-width: 600px)" srcset="/desktop.webp">' +
+        '<source type="image/webp" srcset="/mobile.webp"><img src="/fallback.png"></picture>';
+      expect(parseItems([row('Kyoto', VIDEO, picture)])[0]?.posterUrl).toBe(`http://localhost/${variant}.webp`);
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
   it('parses the new-tab field without shifting focal points', () => {
     const [item] = parseItems([row('Ubud', VIDEO, PICTURE, LINK, 'true', 'center 30%', 'center')]);
 
@@ -150,11 +172,21 @@ describe('hero-video parseItems', () => {
     });
   });
 
-  it('defaults alt text to empty when not authored', () => {
-    const [item] = parseItems([row('Kyoto', VIDEO, PICTURE, '', 'center', 'center')]);
+  it('reads the video alt from the published AEM video link', () => {
+    const video = '<a href="/content/dam/capella-hotels/videos/capella_kyoto.mp4">kyoto vid alt</a>';
+    const [item] = parseItems([row('Kyoto', video, PICTURE, LINK, 'true', 'right', 'right')]);
 
-    expect(item).toMatchObject({ posterAlt: '', videoAlt: '' });
+    expect(item).toMatchObject({ videoAlt: 'kyoto vid alt', focalDesktop: 'right', focalMobile: 'right' });
   });
+
+  it.each(['<a href="/clip.mp4">/clip.mp4</a>', '/clip.mp4', '<a href="/clip.mp4"></a>'])(
+    'defaults alt text to empty for an unlabeled video (%s)',
+    (video) => {
+      const [item] = parseItems([row('Kyoto', video, PICTURE, '', 'center', 'center')]);
+
+      expect(item).toMatchObject({ posterAlt: '', videoAlt: '' });
+    },
+  );
 
   it('reads the video alt by Universal Editor instrumentation', () => {
     const [item] = parseItems([
