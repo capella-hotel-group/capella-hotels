@@ -217,6 +217,12 @@
         }
     }
 
+    /* The words are invisible until the entrance plays. Hiding the description until then also keeps the
+       split word spans out of layout-shift scoring: a font swap re-wraps them, and each moved word counts. */
+    .hero-banner-overview.is-animated:not(.is-loaded) .hero-banner-overview-description {
+        visibility: hidden;
+    }
+
     .hero-banner-overview.is-animated .hero-banner-overview-word {
         display: inline-block;
         opacity: 0;

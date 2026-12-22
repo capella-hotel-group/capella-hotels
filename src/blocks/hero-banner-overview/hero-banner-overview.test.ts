@@ -31,7 +31,8 @@ const VIDEO_MOBILE = '<a href="/content/dam/capella/room-mobile.mp4">room-mobile
 
 function buildBlock(fields: Fields, { withIdentity = true, withMobileRow = true } = {}): HTMLElement {
   const cells = [
-    ...(withIdentity ? [fields.id ?? '', fields.testId ?? ''] : []),
+    ...(withIdentity ? [fields.id ?? ''] : []),
+    ...(withIdentity && fields.testId !== undefined ? [fields.testId] : []),
     fields.media ?? 'image',
     fields.asset ?? '',
     ...(fields.videoAlt === undefined ? [] : [fields.videoAlt]),
@@ -130,7 +131,7 @@ describe('hero-banner-overview', () => {
       ]);
     });
 
-    it('sets the root data-testid and applies the authored identity', () => {
+    it('sets the root data-testid and applies the legacy authored identity', () => {
       const block = buildBlock({ ...FULL_IMAGE, id: 'rainforest', testId: 'overview-qa' });
       decorate(block);
 
