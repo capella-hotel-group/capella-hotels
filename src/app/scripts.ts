@@ -6,7 +6,6 @@ import {
   decorateBlocks,
   decorateTemplateAndTheme,
   waitForFirstImage,
-  loadBlock,
   loadSection,
   loadSections,
   loadCSS,
@@ -214,30 +213,7 @@ async function loadEager(doc: Document): Promise<void> {
     decorateMain(main);
     document.body.classList.add('appear');
     const firstSection = main.querySelector<HTMLElement>('.section');
-    const hero = firstSection?.querySelector<HTMLElement>(
-      ':scope > .hero-video-wrapper:first-child > .hero-video.block',
-    );
-    if (firstSection && hero && !isUniversalEditor()) {
-      const poster = hero.querySelector<HTMLImageElement>('picture img');
-      if (poster) {
-        poster.fetchPriority = 'high';
-        poster.loading = 'eager';
-      }
-      // A full-screen hero can paint independently of the remaining blocks in its section.
-      const decoded = poster?.decode().catch(() => undefined);
-      await loadBlock(hero);
-      firstSection.classList.add('hero-video-first');
-      firstSection.style.display = '';
-      // Give the poster a paint before more stylesheets and media compete for bandwidth.
-      await decoded;
-      if (!doc.hidden) {
-        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-      }
-      await loadSection(firstSection);
-      firstSection.classList.remove('hero-video-first');
-    } else if (firstSection) {
-      await loadSection(firstSection, waitForFirstImage);
-    }
+    if (firstSection) await loadSection(firstSection, waitForFirstImage);
   }
 
   try {

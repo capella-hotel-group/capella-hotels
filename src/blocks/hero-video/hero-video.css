@@ -1,8 +1,3 @@
-/* Keep raw sibling rows hidden while AEM decorates the rest of the first section. */
-main > .section.hero-video-first > .hero-video-wrapper:first-child ~ * {
-    display: none;
-}
-
 /* src/blocks/hero-video/hero-video.css */
 
 .hero-video-container .hero-video-wrapper {
