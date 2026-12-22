@@ -22,7 +22,7 @@ Each **Highlight Card** has: Card Image, Image Alt Text, Card Heading, Card Desc
 | Tablet (768–1199px) | 2              | Arrows outside the images and one dot per card.   |
 | Desktop (≥ 1200px)  | 4              | Arrows outside the images and one dot per card.   |
 
-Controls appear only when the cards overflow. The carousel advances one card at a time at every width.
+Controls appear only when the cards overflow. Arrows and autoplay advance one card at a time at every width. Selecting a dot takes the shorter route around the loop, so the first and last dots are one step apart.
 
 Use the arrows, drag, swipe horizontally, or scroll with Shift + wheel to change slides. To navigate with the keyboard, tab to the dots and use the arrow keys, Home or End. Vertical swipes scroll the page.
 
@@ -30,7 +30,9 @@ Autoplay advances every five seconds. It pauses on mouse hover, keyboard focus, 
 
 ## Entrance animation
 
-Plays once per page load when the block scrolls into view: the intro fades up, then each card's image is revealed bottom-to-top with a subtle zoom-out and its heading and description fade up. Cards entering together are staggered by 80 ms. With `prefers-reduced-motion: reduce`, or if JavaScript fails, all content shows immediately.
+The intro fades up once when the block scrolls into view. The first group of cards appears at 80 ms intervals. Each time a card slides into view, its image reveals from bottom to top with a subtle zoom-out while the heading and description fade up.
+
+When a dot skips several positions, every card along the way repeats its entrance in travel order, even on a return trip. Cards that stay in view keep their current state. With `prefers-reduced-motion: reduce`, or if JavaScript fails, all content shows immediately.
 
 ## Card hover
 

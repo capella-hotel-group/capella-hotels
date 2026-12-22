@@ -62,13 +62,20 @@ function bindAutoplayPauses(block: HTMLElement, viewport: HTMLElement, carousel:
 
 // card widths change with the viewport, so the offset is recomputed without animating
 function bindRelayout(viewport: HTMLElement, carousel: Carousel, arrows: HTMLElement): void {
+  let width = 0;
   const relayout = (): void => {
+    width = viewport.clientWidth;
     arrows.hidden = !carousel.isScrollable();
     carousel.renderDots();
     carousel.goTo(carousel.index(), false);
   };
   relayout();
-  if ('ResizeObserver' in window) new ResizeObserver(relayout).observe(viewport);
+  if ('ResizeObserver' in window) {
+    // Font and caption height changes must not interrupt a slide in progress.
+    new ResizeObserver(() => {
+      if (viewport.clientWidth !== width) window.requestAnimationFrame(relayout);
+    }).observe(viewport);
+  }
   [DESKTOP_QUERY, TABLET_QUERY].forEach((query) => {
     window.matchMedia?.(query).addEventListener?.('change', relayout);
   });
@@ -92,8 +99,9 @@ export function setupCarousel(
   cards: HTMLElement[],
   dots: HTMLElement,
   twins?: Map<HTMLElement, HTMLElement[]>,
+  onEnter?: (slides: HTMLElement[]) => void,
 ): void {
-  const carousel = createCarousel(viewport, track, cards, dots, twins);
+  const carousel = createCarousel(viewport, track, cards, dots, twins, onEnter);
   bindDots(dots, carousel);
   bindDrag(viewport, carousel);
   bindWheel(viewport, carousel);

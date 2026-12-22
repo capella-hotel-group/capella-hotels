@@ -161,6 +161,29 @@ describe('featured-highlights', () => {
     }
   });
 
+  it.each([5, 7])('takes the shorter route between dots with %i cards', (count) => {
+    media.desktop = true;
+    const block = createBlock(count);
+    decorate(block);
+    block.querySelectorAll<HTMLElement>('.featured-highlights-card').forEach((card, index) => {
+      Object.defineProperty(card, 'offsetLeft', { value: index * 300 });
+    });
+    const dots = block.querySelectorAll<HTMLButtonElement>('.featured-highlights-dot');
+    const track = block.querySelector<HTMLElement>('.featured-highlights-track')!;
+    const jump = (index: number, slide: number) => {
+      dots[index]!.click();
+      expect(dots[index]!.getAttribute('aria-current')).toBe('true');
+      expect(track.style.transform).toBe(`translate3d(-${slide * 300}px, 0, 0)`);
+      track.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'transform' }));
+    };
+
+    jump(count - 1, count - 1);
+    jump(0, count * 2);
+    jump(2, count + 2);
+    jump(0, count);
+    jump(count - 2, count - 2);
+  });
+
   it.each([4, 5])('advances one card and wraps both ways on tablet with %i cards', (count) => {
     media.tablet = true;
     media.reducedMotion = true;
@@ -268,6 +291,66 @@ describe('featured-highlights', () => {
     expect(cards[3]!.classList.contains('is-revealed')).toBe(false);
   });
 
+  it('starts the incoming card entrance on Next and autoplay before intersection is reported', () => {
+    jest.useFakeTimers();
+    try {
+      media.tablet = true;
+      const block = createBlock(3);
+      decorate(block);
+      const cards = [...block.querySelectorAll<HTMLElement>(REAL_CARD)];
+      intersect(observers[1]!, cards.slice(0, 2));
+      intersect(observers[2]!, [block.querySelector('.featured-highlights-viewport')!]);
+      block.querySelector<HTMLButtonElement>('.featured-highlights-next')!.click();
+      expect(cards[2]!.classList.contains('is-revealed')).toBe(true);
+      const reset = jest.spyOn(cards[0]!.classList, 'remove');
+      jest.advanceTimersByTime(5000);
+      expect(reset).toHaveBeenCalledWith('is-revealed', 'is-hover-ready');
+      expect(cards[0]!.classList.contains('is-revealed')).toBe(true);
+      expect(block.querySelector('.featured-highlights-card-clone')!.classList.contains('is-revealed')).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('replays previously seen intermediate cards in travel order on a dot jump', () => {
+    const block = createBlock(7);
+    decorate(block);
+    const cards = [...block.querySelectorAll<HTMLElement>(REAL_CARD)];
+    const dots = block.querySelectorAll<HTMLButtonElement>('.featured-highlights-dot');
+    intersect(observers[1]!, cards);
+    const resets: number[] = [];
+    cards.forEach((card, index) => {
+      const remove = card.classList.remove.bind(card.classList);
+      jest.spyOn(card.classList, 'remove').mockImplementation((...tokens) => {
+        if (tokens.includes('is-revealed')) resets.push(index);
+        remove(...tokens);
+      });
+    });
+
+    dots[3]!.click();
+    expect(resets).toEqual([1, 2, 3]);
+    dots[0]!.click();
+    expect(resets).toEqual([1, 2, 3, 2, 1, 0]);
+    dots[6]!.click();
+    expect(resets).toEqual([1, 2, 3, 2, 1, 0, 6]);
+  });
+
+  it('keeps an exposed loop copy visible when reversing before the slide settles', () => {
+    const block = createBlock(3);
+    decorate(block);
+    const first = block.querySelector<HTMLElement>(REAL_CARD)!;
+    const twin = block.querySelectorAll<HTMLElement>('.featured-highlights-card-clone')[3]!;
+    const viewport = block.querySelector<HTMLElement>('.featured-highlights-viewport')!;
+    jest.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({ left: 24, right: 369 } as DOMRect);
+    jest.spyOn(twin, 'getBoundingClientRect').mockReturnValue({ left: -200, right: 145 } as DOMRect);
+    intersect(observers[1]!, [twin]);
+    const reset = jest.spyOn(first.classList, 'remove');
+    block.querySelector<HTMLButtonElement>('.featured-highlights-next')!.click();
+    block.querySelector<HTMLButtonElement>('.featured-highlights-previous')!.click();
+    expect(reset).not.toHaveBeenCalled();
+    expect(twin.classList.contains('is-revealed')).toBe(true);
+  });
+
   it('leaves every element visible when reduced motion is requested', () => {
     media.reducedMotion = true;
     const block = createBlock(4);
@@ -367,6 +450,29 @@ describe('featured-highlights', () => {
 
     afterEach(() => {
       jest.useRealTimers();
+    });
+
+    it('replays a seen card as it crosses the edge, before the wheel settles', () => {
+      const block = mobileCarousel();
+      const viewport = block.querySelector<HTMLElement>('.featured-highlights-viewport')!;
+      const incoming = block.querySelectorAll<HTMLElement>(REAL_CARD)[1]!;
+      intersect(observers[1]!, [incoming]);
+      const reset = jest.spyOn(incoming.classList, 'remove');
+      jest.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({ left: 0, right: 276 } as DOMRect);
+      jest.spyOn(incoming, 'getBoundingClientRect').mockImplementation(() => {
+        const left = 300 + translateX(block);
+        return { left, right: left + 276 } as DOMRect;
+      });
+
+      wheel(block, { deltaX: 20 });
+      expect(reset).not.toHaveBeenCalled();
+      wheel(block, { deltaX: 20 });
+      expect(reset).toHaveBeenCalledTimes(1);
+      expect(activeDot(block)).toBe(0);
+      wheel(block, { deltaX: 20 });
+      settle();
+      expect(activeDot(block)).toBe(1);
+      expect(reset).toHaveBeenCalledTimes(1);
     });
 
     it('follows a horizontal swipe 1:1, then snaps to the next card once the wheel falls silent', () => {
