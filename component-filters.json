@@ -57,6 +57,7 @@
       "content-listing",
       "page-listing",
       "room-listing",
+      "menu-v2",
       "booking-search",
       "separator",
       "breadcrumb"
@@ -834,6 +835,12 @@
     "id": "image-stepper",
     "components": [
       "image-stepper-item"
+    ]
+  },
+  {
+    "id": "menu-v2",
+    "components": [
+      "menu-v2-card"
     ]
   },
   {

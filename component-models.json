@@ -3738,6 +3738,90 @@
     ]
   },
   {
+    "id": "menu-v2",
+    "fields": [
+      {
+        "component": "text",
+        "name": "id",
+        "label": "Component Anchor ID",
+        "description": "Sets the id attribute on the block, usable as an anchor target.",
+        "valueType": "string",
+        "value": ""
+      },
+      {
+        "component": "text",
+        "name": "heading",
+        "label": "Section Heading",
+        "description": "Small heading shown above the description. Rendered as an H2.",
+        "valueType": "string",
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "name": "description",
+        "label": "Section Description",
+        "valueType": "string",
+        "value": "",
+        "required": true
+      }
+    ]
+  },
+  {
+    "id": "menu-v2-card",
+    "fields": [
+      {
+        "component": "reference",
+        "name": "image",
+        "label": "Background Image",
+        "valueType": "string",
+        "multi": false,
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "imageAlt",
+        "label": "Image Alt Text",
+        "valueType": "string",
+        "value": "",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "title",
+        "label": "Card Heading",
+        "valueType": "string",
+        "value": "",
+        "required": true
+      },
+      {
+        "component": "text",
+        "name": "description",
+        "label": "Card Description",
+        "valueType": "string",
+        "value": ""
+      },
+      {
+        "component": "aem-content",
+        "name": "link",
+        "label": "Destination URL",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "linkText",
+        "label": "Link Label",
+        "description": "Shown under the description when the card is hovered. Defaults to \"View Menu\".",
+        "valueType": "string",
+        "value": "",
+        "condition": {
+          "!!": {
+            "var": "link"
+          }
+        }
+      }
+    ]
+  },
+  {
     "id": "navigation-lists",
     "fields": [
       {

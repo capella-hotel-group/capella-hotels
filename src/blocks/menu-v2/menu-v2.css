@@ -1,0 +1,438 @@
+/* menu-v2 (CAP-208)
+   Figma: desktop 12730:19756 (1440), tablet 12730:20539 (834), mobile 12730:20778 (393).
+   Motion follows the "Dining Detail" artifact (section .mn): cards enter staggered,
+   hover zooms the photo, darkens it and opens the link under the description.
+   Intro sits beside the card track from tablet up and above it on mobile.
+   Everything nests under the block class, so no rule can leak to another block. */
+.menu-v2 {
+    --menu-v2-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+    /* Figma pixel on desktop: exact at 1440, proportional between, capped at 1920 so
+       the layout does not jump where the global --fluid-unit rebases */
+    --menu-v2-unit: 1px;
+    --menu-v2-arrow-hit: 44px;
+    --menu-v2-arrow-inset: 44px;
+
+    display: flex;
+    flex-direction: column;
+    padding-block-end: 64px;
+    background-color: var(--color-surface-page);
+    color: var(--color-text-main-heading);
+
+    @media (width >= 768px) {
+        --menu-v2-arrow-inset: 20px;
+
+        display: grid;
+        grid-template-columns: 368px minmax(0, 1fr);
+        padding-block-end: 0;
+    }
+
+    @media (width >= 1200px) {
+        --menu-v2-unit: calc(min(100vw, 1920px) / 1440);
+
+        grid-template-columns: calc(400 * var(--menu-v2-unit)) minmax(0, 1fr);
+        min-height: calc(720 * var(--menu-v2-unit));
+    }
+
+    .menu-v2-hidden {
+        display: none;
+    }
+
+    /* ---------- intro ---------- */
+
+    .menu-v2-intro {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 64px 24px 32px;
+
+        @media (width >= 768px) {
+            justify-content: flex-end;
+            padding: 64px 48px 112px;
+        }
+
+        @media (width >= 1200px) {
+            gap: calc(20 * var(--menu-v2-unit));
+            padding: calc(64 * var(--menu-v2-unit)) calc(52 * var(--menu-v2-unit)) calc(120 * var(--menu-v2-unit))
+                calc(80 * var(--menu-v2-unit));
+        }
+
+        p {
+            margin: 0;
+        }
+    }
+
+    /* Figma keeps the intro at its tablet size (eyebrow 14/16, subtitle 24/24) on mobile */
+    .menu-v2-heading {
+        margin: 0;
+        font-family: var(--type-font-family-body);
+        font-size: 14px;
+        font-weight: var(--type-font-weight-body-reg);
+        line-height: 16px;
+        letter-spacing: var(--typography-letter-spacing-body-eyebrow);
+        text-transform: uppercase;
+        color: var(--color-text-main-heading);
+
+        @media (width >= 768px) {
+            font-size: var(--typography-fontsize-body-eyebrow);
+            line-height: var(--typography-line-height-body-eyebrow);
+        }
+    }
+
+    .menu-v2-description {
+        font-family: var(--type-font-family-subtitle);
+        font-size: 24px;
+        font-weight: var(--type-font-weight-subtitle);
+        line-height: 24px;
+        color: var(--color-text-main-heading);
+
+        @media (width >= 768px) {
+            font-size: var(--typography-fontsize-heading-subtitle);
+            line-height: var(--typography-line-height-heading-subtitle);
+        }
+
+        > div {
+            display: flex;
+            flex-direction: column;
+            gap: 1em;
+        }
+    }
+
+    /* ---------- carousel ---------- */
+
+    .menu-v2-carousel {
+        position: relative;
+        min-width: 0;
+
+        @media (width >= 768px) {
+            padding-block: 64px;
+        }
+
+        @media (width >= 1200px) {
+            align-self: center;
+            padding-block: 0;
+        }
+    }
+
+    .menu-v2-track {
+        display: flex;
+        gap: var(--dimension-layout-carousel-item-gap-s);
+        padding-inline: 24px;
+        scroll-padding-inline: 24px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--color-stroke-action-default);
+            outline-offset: 2px;
+        }
+
+        @media (width >= 768px) {
+            padding-inline: 0;
+            scroll-padding-inline: 0;
+        }
+
+        @media (pointer: fine) {
+            cursor: grab;
+        }
+
+        /* the shared card slider drives these while it moves the track itself */
+        &:is(.is-gliding, .is-dragging, .is-wheeling) {
+            scroll-snap-type: none;
+        }
+
+        /* touch can't scroll the track mid-glide, so nothing fights the glide */
+        &.is-gliding {
+            overflow-x: hidden;
+        }
+
+        &.is-dragging {
+            cursor: grabbing;
+
+            .menu-v2-card {
+                pointer-events: none;
+            }
+        }
+    }
+
+    .menu-v2-arrow {
+        position: absolute;
+        top: 50%;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        width: var(--menu-v2-arrow-hit);
+        height: var(--menu-v2-arrow-hit);
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--color-icon-on-action-default);
+        cursor: pointer;
+        translate: 0 -50%;
+        transition:
+            opacity 0.3s var(--menu-v2-ease),
+            visibility 0s linear 0s;
+
+        svg {
+            width: 28px;
+            height: 28px;
+            filter: drop-shadow(0 1px 3px rgb(0 0 0 / 25%));
+        }
+
+        &:focus-visible {
+            outline: 2px solid currentcolor;
+            outline-offset: -4px;
+        }
+
+        &:disabled {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition:
+                opacity 0.3s var(--menu-v2-ease),
+                visibility 0s linear 0.3s;
+        }
+
+        @media (width >= 1200px) {
+            --menu-v2-arrow-inset: calc(20 * var(--menu-v2-unit));
+        }
+    }
+
+    /* the 44px hit area is centred on the 28px Figma icon */
+    .menu-v2-arrow-previous {
+        left: calc(var(--menu-v2-arrow-inset) - (var(--menu-v2-arrow-hit) - 28px) / 2);
+    }
+
+    .menu-v2-arrow-next {
+        right: calc(var(--menu-v2-arrow-inset) - (var(--menu-v2-arrow-hit) - 28px) / 2);
+    }
+
+    /* ---------- cards ---------- */
+
+    .menu-v2-card {
+        position: relative;
+        flex: 0 0 auto;
+        width: calc(300 / 393 * 100vw);
+        aspect-ratio: 300 / 392;
+        padding: 40px;
+        overflow: hidden;
+        scroll-snap-align: start;
+        color: var(--color-text-main-inverse-heading);
+
+        @media (width >= 768px) {
+            width: 367px;
+            height: 480px;
+            aspect-ratio: auto;
+            padding: 40px 32px;
+        }
+
+        @media (width >= 1200px) {
+            width: calc(450 * var(--menu-v2-unit));
+            height: calc(550 * var(--menu-v2-unit));
+            padding: calc(48 * var(--menu-v2-unit)) calc(64 * var(--menu-v2-unit));
+        }
+    }
+
+    .menu-v2-card-media {
+        position: absolute;
+        inset: 0;
+        /* Figma's black base under the photo, also the fallback when no image is set */
+        background-color: #000;
+
+        picture,
+        img {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        img {
+            object-fit: cover;
+            transition: transform 1.1s var(--menu-v2-ease);
+        }
+
+        /* Figma's 20% black scrim; it deepens on hover */
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-color: rgb(0 0 0 / 20%);
+            transition: background-color 0.6s var(--menu-v2-ease);
+            pointer-events: none;
+        }
+    }
+
+    .menu-v2-card-body {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        max-width: 280px;
+
+        @media (width >= 768px) {
+            gap: 14px;
+        }
+
+        @media (width >= 1200px) {
+            gap: calc(14 * var(--menu-v2-unit));
+        }
+    }
+
+    .menu-v2-card-title {
+        margin: 0;
+        font-family: var(--type-font-family-heading);
+        font-size: var(--typography-fontsize-heading-h1);
+        font-weight: var(--type-font-weight-heading);
+        line-height: var(--typography-line-height-heading-h1);
+        color: inherit;
+    }
+
+    .menu-v2-card-description {
+        font-family: var(--type-font-family-body);
+        font-size: var(--typography-fontsize-body-s);
+        font-weight: var(--type-font-weight-body-light);
+        line-height: var(--typography-line-height-body-sm);
+
+        p {
+            margin: 0;
+        }
+    }
+
+    /* the link row opens from zero height, so the description does not move */
+    .menu-v2-card-cta {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 0.55s var(--menu-v2-ease);
+    }
+
+    .menu-v2-card-cta-inner {
+        min-height: 0;
+        overflow: hidden;
+
+        p {
+            margin: 0;
+        }
+    }
+
+    .menu-v2-card-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--component-button-height);
+        font-family: var(--type-font-family-cta);
+        font-size: var(--typography-fontsize-body-m);
+        font-weight: var(--type-font-weight-text-link);
+        line-height: var(--typography-line-height-body-md);
+        color: var(--color-text-action-inverse-default);
+        text-transform: uppercase;
+        text-decoration-line: underline;
+        text-decoration-thickness: 7%;
+        text-underline-offset: 20.5%;
+        opacity: 0;
+        translate: 0 10px;
+        transition:
+            opacity 0.35s var(--menu-v2-ease),
+            translate 0.45s var(--menu-v2-ease);
+
+        &:focus-visible {
+            outline: 2px solid currentcolor;
+            outline-offset: 2px;
+        }
+    }
+
+    .menu-v2-card:hover,
+    .menu-v2-card:focus-within {
+        .menu-v2-card-media img {
+            transform: scale(1.04);
+        }
+
+        .menu-v2-card-media::after {
+            background-color: rgb(0 0 0 / 40%);
+        }
+
+        .menu-v2-card-cta {
+            grid-template-rows: 1fr;
+        }
+
+        .menu-v2-card-link {
+            opacity: 1;
+            translate: 0;
+            transition:
+                opacity 0.6s var(--menu-v2-ease) 0.15s,
+                translate 0.7s var(--menu-v2-ease) 0.15s;
+        }
+    }
+
+    /* touch screens have no hover, and the editor must reach the link: keep it open */
+    @media (hover: none) {
+        .menu-v2-card-cta {
+            grid-template-rows: 1fr;
+        }
+
+        .menu-v2-card-link {
+            opacity: 1;
+            translate: 0;
+        }
+    }
+
+    /* ---------- entrance and parallax (card-slider) ---------- */
+
+    @media (prefers-reduced-motion: no-preference) {
+        &.menu-v2-animate .menu-v2-card {
+            opacity: 0;
+            transform: translateX(40px);
+            transition:
+                opacity 0.9s var(--menu-v2-ease),
+                transform 1s var(--menu-v2-ease);
+        }
+
+        &.menu-v2-animate.menu-v2-visible .menu-v2-card {
+            opacity: 1;
+            transform: none;
+        }
+
+        /* snap areas follow the entrance transform, so snapping waits until the cards land */
+        &.menu-v2-animate:not(.menu-v2-revealed) .menu-v2-track {
+            scroll-snap-type: none;
+        }
+
+        /* the photo is oversized so the drift never shows the card's edge */
+        &.menu-v2-parallax .menu-v2-card-media img {
+            position: absolute;
+            inset-block-start: -12%;
+            inset-inline-start: -6%;
+            width: 112%;
+            max-width: none;
+            height: 124%;
+            translate: var(--menu-v2-drift-x, 0) var(--menu-v2-drift-y, 0);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::after {
+            transition: none !important;
+        }
+
+        .menu-v2-card:hover .menu-v2-card-media img,
+        .menu-v2-card:focus-within .menu-v2-card-media img {
+            transform: none;
+        }
+    }
+}
+
+.adobe-ue-edit .menu-v2 {
+    .menu-v2-card-cta {
+        grid-template-rows: 1fr;
+    }
+
+    .menu-v2-card-link {
+        opacity: 1;
+        translate: 0;
+    }
+}

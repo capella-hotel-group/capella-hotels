@@ -155,6 +155,7 @@
         "content-listing",
         "page-listing",
         "room-listing",
+        "menu-v2",
         "booking-search",
         "separator",
         "breadcrumb"
