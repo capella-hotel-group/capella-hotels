@@ -477,6 +477,18 @@
         transition-delay: calc(var(--featured-highlights-delay) + var(--featured-highlights-copy-delay));
     }
 
+    /* Reset offscreen cards immediately, even on a quick change of direction. */
+    .featured-highlights-card:not(.is-revealed) {
+        :is(
+            .featured-highlights-card-media,
+            .featured-highlights-card-media img,
+            .featured-highlights-card-title,
+            .featured-highlights-card-description
+        ) {
+            transition: none;
+        }
+    }
+
     .featured-highlights-card.is-revealed {
         .featured-highlights-card-media {
             clip-path: inset(0);

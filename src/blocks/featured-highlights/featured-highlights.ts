@@ -49,7 +49,7 @@ export default function decorate(block: HTMLElement): void {
 
   // authors edit the real cards only, so the editor never gets loop clones
   const twins = cards.length > 1 && !isUniversalEditor() ? createLoopClones(track, cards) : new Map();
-  setupReveal(block, intro, cards, twins);
+  const revealSlides = setupReveal(block, intro, viewport, cards, twins);
   setupHover(block, [...cards, ...[...twins.values()].flat()]);
-  if (cards.length) setupCarousel(block, viewport, track, cards, dots, twins);
+  if (cards.length) setupCarousel(block, viewport, track, cards, dots, twins, revealSlides);
 }

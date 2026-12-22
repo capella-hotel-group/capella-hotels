@@ -8,7 +8,6 @@ export function setupHover(block: HTMLElement, cards: HTMLElement[]): void {
         // Image scale settles last, after the clipping mask and card text.
         if (event.target !== image || event.propertyName !== 'scale' || !card.classList.contains('is-revealed')) return;
         card.classList.add('is-hover-ready');
-        image.removeEventListener('transitionend', onEntranceEnd);
       };
       image.addEventListener('transitionend', onEntranceEnd);
     }

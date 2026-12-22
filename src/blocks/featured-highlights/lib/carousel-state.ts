@@ -39,6 +39,7 @@ export function createCarousel(
   cards: HTMLElement[],
   dots: HTMLElement,
   twins: Map<HTMLElement, HTMLElement[]> = new Map(),
+  onEnter?: (slides: HTMLElement[]) => void,
 ): Carousel {
   const canAutoplay = !prefersReducedMotion() && !isUniversalEditor();
   const pauses = new Set<string>();
@@ -52,6 +53,7 @@ export function createCarousel(
   let position = lead;
   let timer = 0;
   let translate = 0;
+  let entranceFrame = 0;
 
   const isScrollable = (): boolean => count > cardsPerView();
   const loops = (): boolean => lead > 0 && isScrollable();
@@ -71,6 +73,11 @@ export function createCarousel(
   const stepWidth = (): number => Math.abs(positionOf(lead + 1) - positionOf(lead)) || viewport.clientWidth;
 
   function applyTranslate(value: number, animate: boolean): void {
+    // A new move, drag or relayout supersedes any remaining entrances.
+    if (entranceFrame) {
+      window.cancelAnimationFrame(entranceFrame);
+      entranceFrame = 0;
+    }
     if (animate) {
       // a full card takes the whole slide; shorter moves take less, so a small settle doesn't crawl
       const share = Math.abs(value - visualTranslate()) / (stepWidth() || 1);
@@ -89,6 +96,12 @@ export function createCarousel(
     if (typeof DOMMatrixReadOnly !== 'function') return translate;
     const current = new DOMMatrixReadOnly(getComputedStyle(track).transform).m41;
     return Number.isFinite(current) ? current : translate;
+  }
+
+  // A dot click can interrupt a transition before it reaches its target.
+  function visualPosition(): number {
+    const pitch = positionOf(1);
+    return pitch ? Math.round(visualTranslate() / pitch) : position;
   }
 
   // Swaps the clone the track is on for its real twin, keeping any in-flight drag offset; the
@@ -133,6 +146,20 @@ export function createCarousel(
     let next = from + offset;
     if (next > upper) next = upper + (next - upper) * resist;
     if (next < lower) next = lower + (next - lower) * resist;
+
+    // Drag and trackpad input expose the next card before settle(). Start its
+    // entrance on the frame that crosses the edge, while it is still offscreen.
+    if (onEnter) {
+      const shift = next - visualTranslate();
+      const bounds = viewport.getBoundingClientRect();
+      const entering = slides.filter((slide) => {
+        const { left, right } = slide.getBoundingClientRect();
+        return shift < 0
+          ? left >= bounds.right && left + shift < bounds.right
+          : right <= bounds.left && right + shift > bounds.left;
+      });
+      if (entering.length) onEnter(entering);
+    }
     applyTranslate(next, false);
     return next;
   }
@@ -144,10 +171,32 @@ export function createCarousel(
     });
   }
 
+  function revealAlongRoute(from: number, to: number): void {
+    if (!onEnter || from === to) return;
+    const perView = cardsPerView();
+    const route = to > from ? slides.slice(from + perView, to + perView) : slides.slice(to, from).reverse();
+    const pitch = stepWidth();
+    const destination = positionOf(to);
+    // Start half a card early. With just one spare card, wait until the outgoing
+    // copy clears the opposite edge before resetting its twins.
+    const headStart = count === perView + 1 ? (pitch - slides[0]!.offsetWidth) / 2 : pitch / 2;
+    const advance = (): void => {
+      entranceFrame = 0;
+      const remaining = Math.abs(destination - visualTranslate());
+      while (route.length && remaining <= route.length * pitch + headStart) {
+        onEnter([route.shift()!]);
+      }
+      if (route.length && track.isConnected) entranceFrame = window.requestAnimationFrame(advance);
+    };
+    advance();
+  }
+
   function moveTo(slideIndex: number, animate: boolean): void {
     const [first, last] = bounds();
+    const previous = animate && onEnter ? visualPosition() : position;
     position = Math.min(Math.max(slideIndex, first), last);
     applyTranslate(positionOf(position), animate);
+    if (animate && !prefersReducedMotion()) revealAlongRoute(previous, position);
     setActive();
     // nothing animates on an instant move, so land straight on the real card
     if (!animate || prefersReducedMotion()) recenter();
