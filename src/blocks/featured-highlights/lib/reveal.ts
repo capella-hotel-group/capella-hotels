@@ -52,12 +52,7 @@ export function setupReveal(
         .map((entry) => resolve(entry.target as HTMLElement))
         .filter((card, index, list) => pending.has(card) && list.indexOf(card) === index)
         .sort((a, b) => cards.indexOf(a) - cards.indexOf(b));
-      if (!entering.length) return;
-
-      if (pending.has(intro)) reveal(intro);
-      const lead = Math.max(0, introRevealedAt + INTRO_LEAD_MS - performance.now());
-      // the stagger only spans the cards entering together, so a late card never inherits a long delay
-      entering.forEach((card, index) => reveal(card, lead + index * CARD_STAGGER_MS));
+      revealFirst(entering);
     },
     { threshold: matches(DESKTOP_QUERY) ? DESKTOP_CARD_THRESHOLD : MOBILE_CARD_THRESHOLD },
   );
@@ -67,6 +62,15 @@ export function setupReveal(
     cardObserver.disconnect();
     window.removeEventListener('scroll', onScroll);
     window.cancelAnimationFrame(scrollFrame);
+  }
+
+  // A card's first entrance always waits for the intro, however the card came into view.
+  function revealFirst(entering: HTMLElement[]): void {
+    if (!entering.length) return;
+    if (pending.has(intro)) reveal(intro);
+    const lead = Math.max(0, introRevealedAt + INTRO_LEAD_MS - performance.now());
+    // the stagger only spans the cards entering together, so a late card never inherits a long delay
+    entering.forEach((card, index) => reveal(card, lead + index * CARD_STAGGER_MS));
   }
 
   function reveal(element: HTMLElement, delay = 0): void {
@@ -118,6 +122,7 @@ export function setupReveal(
     replay.forEach((card) => copies(card).forEach((copy) => copy.classList.remove('is-revealed', 'is-hover-ready')));
     // Commit all resets in one layout pass before restoring the transition.
     if (replay.length) void viewport.offsetWidth;
-    entering.forEach((card) => reveal(card));
+    replay.forEach((card) => reveal(card));
+    revealFirst(entering.filter((card) => pending.has(card)));
   };
 }

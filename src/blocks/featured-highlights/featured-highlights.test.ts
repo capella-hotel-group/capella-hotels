@@ -312,6 +312,18 @@ describe('featured-highlights', () => {
     }
   });
 
+  it('keeps the intro first when the track brings in a card that has not been revealed yet', () => {
+    media.tablet = true;
+    const block = createBlock(3);
+    decorate(block);
+    const intro = block.querySelector<HTMLElement>('.featured-highlights-intro')!;
+    const incoming = block.querySelectorAll<HTMLElement>(REAL_CARD)[2]!;
+    block.querySelector<HTMLButtonElement>('.featured-highlights-next')!.click();
+    expect(intro.classList.contains('is-revealed')).toBe(true);
+    expect(incoming.classList.contains('is-revealed')).toBe(true);
+    expect(incoming.style.getPropertyValue('--featured-highlights-delay')).toBe('300ms');
+  });
+
   it('replays previously seen intermediate cards in travel order on a dot jump', () => {
     const block = createBlock(7);
     decorate(block);
