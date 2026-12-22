@@ -1,5 +1,5 @@
 jest.mock('@/app/scripts.js', () => ({ moveInstrumentation: () => {} }));
-jest.mock('@/utils/env.js', () => ({ resolveDAMUrl: (url: string) => url }));
+jest.mock('@/utils/env.js', () => ({ isUniversalEditor: () => false, resolveDAMUrl: (url: string) => url }));
 
 type Decorate = (block: HTMLElement) => void;
 
@@ -55,6 +55,29 @@ describe('hero-destination pause mechanism', () => {
       (slide) => slide.getAttribute('aria-hidden') === 'false',
     );
   }
+
+  it('holds offscreen video slides until the carousel approaches the viewport', () => {
+    const block = buildBlock(['true', '5'], 3);
+    const main = document.createElement('main');
+    main.innerHTML = '<div class="block"></div>';
+    main.append(block);
+    document.body.append(main);
+    const disconnect = jest.fn();
+    const observer = jest.fn().mockReturnValue({ observe: jest.fn(), disconnect });
+    window.IntersectionObserver = observer;
+    try {
+      decorate(block);
+      const notify = observer.mock.calls[0][0];
+      notify([{ isIntersecting: false }]);
+      expect(block.querySelector('video')).toBeNull();
+      notify([{ isIntersecting: true }]);
+      expect(disconnect).toHaveBeenCalledTimes(1);
+      expect(block.querySelector('video')).not.toBeNull();
+      expect(block.classList.contains('hero-destination-pending')).toBe(false);
+    } finally {
+      Reflect.deleteProperty(window, 'IntersectionObserver');
+    }
+  });
 
   it('renders a pause toggle when autoplay is on', () => {
     const block = buildBlock(['true', '5'], 3);
@@ -156,7 +179,7 @@ describe('hero-destination pause mechanism', () => {
     expect(block.querySelector('.hero-destination-track')?.hasAttribute('role')).toBe(false);
   });
 
-  it('promotes the first heading to h1 only in the first section of a page without one', () => {
+  it('adds a hidden h1 only in the first section of a page without one, keeping slide headings h2', () => {
     document.body.innerHTML = '<main><div class="section"></div><div class="section"></div></main>';
     const [first, second] = document.querySelectorAll('.section');
     const lead = buildBlock(['true', '5'], 2, 'image');
@@ -166,8 +189,48 @@ describe('hero-destination pause mechanism', () => {
     second.append(later);
     decorate(later);
 
-    expect([...lead.querySelectorAll('.hero-destination-heading')].map((h) => h.tagName)).toEqual(['H1', 'H2']);
+    expect(document.querySelectorAll('main h1')).toHaveLength(1);
+    expect(lead.firstElementChild?.tagName).toBe('H1');
+    expect(lead.firstElementChild?.className).toBe('hero-destination-seo-heading');
+    expect(later.querySelector('h1')).toBeNull();
+    expect([...lead.querySelectorAll('.hero-destination-heading')].map((h) => h.tagName)).toEqual(['H2', 'H2']);
     expect([...later.querySelectorAll('.hero-destination-heading')].map((h) => h.tagName)).toEqual(['H2', 'H2']);
+  });
+
+  it('mirrors the active slide heading in the hidden h1', () => {
+    document.body.innerHTML = '<main><div class="section"></div></main>';
+    const block = buildBlock(['true', '5'], 2, 'image');
+    document.querySelector('.section')!.append(block);
+    decorate(block);
+    const h1 = block.querySelector('h1.hero-destination-seo-heading');
+
+    expect(h1?.textContent).toBe('Slide 0');
+    block.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1]!.click();
+    expect(h1?.textContent).toBe('Slide 1');
+  });
+
+  it('drops a legacy authored SEO h1 row in favour of the dynamic heading', () => {
+    document.body.innerHTML = '<main><div class="section"></div></main>';
+    const block = buildBlock(['true', '5'], 2, 'image');
+    block.insertAdjacentHTML('beforeend', '<div><div><h1>Capella Destinations</h1></div></div>');
+    document.querySelector('.section')!.append(block);
+    decorate(block);
+
+    const h1s = block.querySelectorAll('h1');
+    expect(h1s).toHaveLength(1);
+    expect(h1s[0].textContent).toBe('Slide 0');
+    expect(block.querySelectorAll('.hero-destination-slide')).toHaveLength(2);
+  });
+
+  it('adds no h1 when the page already has a visible h1', () => {
+    document.body.innerHTML = '<main><div class="section"><h1>Visible title</h1></div></main>';
+    const block = buildBlock(['true', '5'], 2, 'image');
+    document.querySelector('.section')!.append(block);
+    decorate(block);
+
+    expect(document.querySelectorAll('main h1')).toHaveLength(1);
+    expect(block.querySelector('.hero-destination-seo-heading')).toBeNull();
+    expect([...block.querySelectorAll('.hero-destination-heading')].map((h) => h.tagName)).toEqual(['H2', 'H2']);
   });
 
   it('pauses on mouse hover over pagination dots and resumes on leave', () => {
@@ -469,6 +532,29 @@ describe('hero-destination merged intro and media', () => {
     decorate(el);
     await jest.advanceTimersByTimeAsync(1000);
     const video = el.querySelector('video')!;
+    Object.defineProperty(video, 'paused', { configurable: true, value: false });
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(active(el)).toBe(0);
+    video.dispatchEvent(new Event('ended'));
+    await jest.advanceTimersByTimeAsync(1);
+    expect(active(el)).toBe(1);
+  });
+
+  it('starts loading the next video while the current slide is showing', async () => {
+    const el = block([], [imageItem(0), videoItem(1)]);
+    decorate(el);
+    const source = el.querySelector('video source')!;
+    expect(source.getAttribute('src')).toBeNull();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(active(el)).toBe(0);
+    expect(source.getAttribute('src')).toBe('/v-1.mp4');
+  });
+
+  it('keeps holding a video slide whose slow load recovered after the timeout', async () => {
+    const el = block([], [videoItem(0), imageItem(1)]);
+    decorate(el);
+    const video = el.querySelector('video')!;
+    await jest.advanceTimersByTimeAsync(6000);
     Object.defineProperty(video, 'paused', { configurable: true, value: false });
     await jest.advanceTimersByTimeAsync(10_000);
     expect(active(el)).toBe(0);

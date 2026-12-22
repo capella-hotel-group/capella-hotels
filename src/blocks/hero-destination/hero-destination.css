@@ -27,9 +27,27 @@
     background: #000;
 }
 
+/* Reserve the slide height without showing the authored rows before activation. */
+.hero-destination.hero-destination-pending > * {
+    display: none;
+}
+
 /* Authoring: cap height to prevent layout issues in the Universal Editor */
 .adobe-ue-edit .hero-destination {
     max-height: 1080px;
+}
+
+/* SEO heading (visually hidden, still exposed to crawlers and AT) */
+.hero-destination .hero-destination-seo-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .hero-destination-track {

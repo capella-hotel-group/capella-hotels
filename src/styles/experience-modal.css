@@ -362,6 +362,50 @@ body.filters-grid-modal-open {
         font-size: 18px;
         line-height: 22px;
     }
+
+    .filters-grid-modal.filters-grid-modal-anchored:not([hidden]) {
+        display: block;
+        padding: 0;
+        background: transparent;
+    }
+
+    .filters-grid-modal-anchored .filters-grid-modal-panel[data-variant] {
+        position: absolute;
+        top: var(--filters-grid-modal-top);
+        left: var(--filters-grid-modal-left);
+        width: var(--filters-grid-modal-width);
+        height: auto;
+        min-height: min(
+            max(600px, var(--filters-grid-modal-anchor-height, 0px)),
+            calc(100vh - var(--filters-grid-modal-top) - 24px)
+        );
+        max-height: calc(100vh - var(--filters-grid-modal-top) - 24px);
+    }
+
+    .filters-grid-modal-anchored .filters-grid-modal-panel.filters-grid-modal-no-cta {
+        min-height: min(
+            var(--filters-grid-modal-anchor-height, 0px),
+            calc(100vh - var(--filters-grid-modal-top) - 24px)
+        );
+    }
+
+    main .filters-grid .filters-grid-list {
+        transition: opacity 500ms cubic-bezier(0.45, 0, 0.55, 1);
+    }
+
+    /* Cards fade out behind the open popup so none show around it. */
+    main .filters-grid .filters-grid-list.filters-grid-modal-anchor-covered {
+        opacity: 0;
+    }
+
+    /* Category + description span 70% of the body; applies to every grid's modal (CAP-202). */
+    .filters-grid-modal-body {
+        grid-template-columns: 120px minmax(0, calc(70% - 140px)) minmax(0, 1fr);
+    }
+
+    .filters-grid-modal-body-no-category {
+        grid-template-columns: minmax(0, 70%) minmax(0, 1fr);
+    }
 }
 
 @media (min-width: 1920px) {
@@ -554,5 +598,101 @@ body.filters-grid-modal-open {
     .filters-grid-modal-panel[data-variant='square'] .filters-grid-modal-body-no-category .filters-grid-modal-description,
     .filters-grid-modal-panel[data-variant='square'] .filters-grid-modal-body-no-category .filters-grid-modal-cta {
         grid-column: 1;
+    }
+}
+
+/* Filters Grid (anchored) popup: open/close transitions; the overlay stays visible for the exit, see experience-modal.ts. */
+.filters-grid-modal.filters-grid-modal-anchored {
+    --filters-grid-modal-ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --filters-grid-modal-ease-soft: cubic-bezier(0.45, 0, 0.55, 1);
+    --filters-grid-modal-ease-settle: cubic-bezier(0.16, 0.84, 0.3, 1);
+
+    background-color: transparent;
+    animation: none;
+    transition: background-color 600ms var(--filters-grid-modal-ease-soft);
+}
+
+.filters-grid-modal.filters-grid-modal-anchored.is-open {
+    background-color: rgb(0 0 0 / 40%);
+}
+
+/* During the exit transition the page underneath must already take clicks. */
+.filters-grid-modal.filters-grid-modal-anchored:not(.is-open) {
+    pointer-events: none;
+}
+
+.filters-grid-modal-anchored .filters-grid-modal-panel {
+    box-shadow: 0 30px 80px rgb(20 16 12 / 18%);
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+    transform-origin: 50% 0;
+    transition:
+        opacity 450ms var(--filters-grid-modal-ease-soft),
+        transform 500ms var(--filters-grid-modal-ease-soft);
+}
+
+.filters-grid-modal-anchored.is-open .filters-grid-modal-panel {
+    opacity: 1;
+    transform: none;
+    transition:
+        opacity 700ms var(--filters-grid-modal-ease-out),
+        transform 900ms var(--filters-grid-modal-ease-settle);
+}
+
+.filters-grid-modal-anchored .filters-grid-modal-feature > img {
+    transform: scale(1.06);
+    transition:
+        opacity 180ms ease-out,
+        transform 1600ms var(--filters-grid-modal-ease-out);
+}
+
+.filters-grid-modal-anchored .filters-grid-modal-carousel-viewport,
+.filters-grid-modal-anchored .filters-grid-modal-banner-slider-viewport {
+    transform: scale(1.06);
+    transition: transform 1600ms var(--filters-grid-modal-ease-out);
+}
+
+.filters-grid-modal-anchored.is-open .filters-grid-modal-feature > img,
+.filters-grid-modal-anchored.is-open .filters-grid-modal-carousel-viewport,
+.filters-grid-modal-anchored.is-open .filters-grid-modal-banner-slider-viewport {
+    transform: none;
+}
+
+.filters-grid-modal-anchored .filters-grid-modal-media-copy,
+.filters-grid-modal-anchored .filters-grid-modal-body {
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+        opacity 800ms var(--filters-grid-modal-ease-out) 250ms,
+        transform 1000ms var(--filters-grid-modal-ease-out) 250ms;
+}
+
+.filters-grid-modal-anchored .filters-grid-modal-body {
+    transition-delay: 350ms;
+}
+
+.filters-grid-modal-anchored.is-open .filters-grid-modal-media-copy,
+.filters-grid-modal-anchored.is-open .filters-grid-modal-body {
+    opacity: 1;
+    transform: none;
+}
+
+@media (min-width: 1200px) {
+    .filters-grid-modal.filters-grid-modal-anchored.is-open {
+        background-color: transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .filters-grid-modal.filters-grid-modal-anchored
+        :is(
+            .filters-grid-modal-panel,
+            .filters-grid-modal-media-copy,
+            .filters-grid-modal-body,
+            .filters-grid-modal-feature > img,
+            .filters-grid-modal-carousel-viewport,
+            .filters-grid-modal-banner-slider-viewport
+        ) {
+        transform: none;
     }
 }

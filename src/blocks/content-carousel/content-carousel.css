@@ -41,14 +41,12 @@
     width: 100%;
 }
 
-/* the 12px eyebrow is trimmed to its 7px cap height, with 8px to the heading */
 .content-carousel .content-carousel-eyebrow {
-    height: 7px;
     margin: 0;
     font-family: var(--type-font-family-body);
     font-size: var(--typography-fontsize-body-eyebrow);
     font-weight: var(--type-font-weight-body-reg);
-    line-height: 7px;
+    line-height: 14px;
     letter-spacing: var(--typography-letter-spacing-body-eyebrow);
     color: var(--color-text-main-heading);
     text-transform: uppercase;
@@ -230,6 +228,7 @@ html[dir='rtl'] .content-carousel .content-carousel-arrow-next svg {
     line-height: var(--typography-fontsize-body-text-link);
     color: var(--color-text-action-default);
     text-decoration: underline;
+    text-underline-offset: 4px;
     text-transform: uppercase;
 }
 
@@ -316,11 +315,9 @@ html[dir='rtl'] .content-carousel .content-carousel-arrow-next svg {
         padding: 80px 48px 64px;
     }
 
-    /* the 14px eyebrow is trimmed to its 9px cap height, with 8px to the heading */
     .content-carousel .content-carousel-eyebrow {
-        height: 9px;
         margin: 0;
-        line-height: 9px;
+        line-height: 16px;
     }
 
     .content-carousel .content-carousel-slide {

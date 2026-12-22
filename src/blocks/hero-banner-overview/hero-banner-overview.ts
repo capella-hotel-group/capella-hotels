@@ -1,3 +1,4 @@
+import { whenNear } from '@/utils/when-near';
 import { moveInstrumentation } from '@/app/scripts.js';
 import { applyBlockIdentity } from '@/utils/block-identity.js';
 import { resolveDAMUrl } from '@/utils/env.js';
@@ -12,6 +13,13 @@ const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
 
 const LABEL_PAUSE = 'Pause background video';
 const LABEL_PLAY = 'Play background video';
+
+// Mirror the description transition in the CSS: delay 1.15s + i * .028s, 1.2s long (+ .1s slack).
+const WORDS_START_MS = 1150;
+const WORD_STAGGER_MS = 28;
+const WORD_SETTLE_MS = 1300;
+const ENTRANCE_FALLBACK_MS = 1500;
+const SEEN_ROOT_MARGIN = '0px 0px -20% 0px';
 
 interface BackgroundVideo {
   video: HTMLVideoElement;
@@ -95,7 +103,7 @@ function buildBackgroundVideo(desktopSrc: string, mobileSrc: string, alt: string
   const video = document.createElement('video');
   video.muted = true;
   video.loop = true;
-  video.preload = 'metadata';
+  video.preload = 'none';
   // iOS only allows muted inline autoplay when these exist as attributes
   video.setAttribute('muted', '');
   video.setAttribute('playsinline', '');
@@ -147,9 +155,107 @@ function buildBackgroundVideo(desktopSrc: string, mobileSrc: string, alt: string
     video,
     toggle,
     start: () => {
+      video.preload = 'metadata';
       if (!reducedMotion) play();
     },
   };
+}
+
+function shouldSkipEntrance(): boolean {
+  return (
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    document.documentElement.classList.contains('adobe-ue-edit') ||
+    window.self !== window.top
+  );
+}
+
+function wrapHeading(heading: HTMLElement): void {
+  const text = document.createElement('span');
+  text.className = `${BLOCK}-heading-text`;
+  text.append(...heading.childNodes);
+  heading.append(text);
+}
+
+function splitWords(el: HTMLElement): number {
+  let index = 0;
+  const parts = (el.textContent ?? '').split(/(\s+)/).filter(Boolean);
+  el.replaceChildren(
+    ...parts.map((part) => {
+      if (/^\s+$/.test(part)) return document.createTextNode(part);
+      const word = document.createElement('span');
+      word.className = `${BLOCK}-word`;
+      word.style.setProperty('--i', String(index));
+      word.textContent = part;
+      index += 1;
+      return word;
+    }),
+  );
+  return index;
+}
+
+function mediaReady(el: HTMLImageElement | HTMLVideoElement | null): Promise<void> {
+  if (!el) return Promise.resolve();
+  const isImage = el instanceof HTMLImageElement;
+  if (isImage ? el.complete : el.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return Promise.resolve();
+  return new Promise((resolve) => {
+    el.addEventListener(isImage ? 'load' : 'loadeddata', () => resolve(), { once: true });
+    el.addEventListener('error', () => resolve(), { once: true });
+  });
+}
+
+const nextFrames = (): Promise<void> =>
+  new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+
+function whenSeen(block: HTMLElement, callback: () => void): void {
+  if (!('IntersectionObserver' in window)) {
+    callback();
+    return;
+  }
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      callback();
+    },
+    { rootMargin: SEEN_ROOT_MARGIN },
+  );
+  observer.observe(block);
+}
+
+// Text is split into spans only for the timeline, then put back so authored text and layout stay untouched.
+function animateEntrance(block: HTMLElement, mediaEl: HTMLImageElement | HTMLVideoElement | null): void {
+  const heading = block.querySelector<HTMLElement>(`.${BLOCK}-heading`);
+  const description = block.querySelector<HTMLElement>(`.${BLOCK}-description`);
+  const headingText = heading?.textContent ?? '';
+  const descriptionText = description?.textContent ?? '';
+  if (heading) wrapHeading(heading);
+  const wordCount = description ? splitWords(description) : 0;
+  block.classList.add('is-animated');
+
+  let played = false;
+  const play = () => {
+    if (played) return;
+    played = true;
+    block.classList.add('is-loaded');
+    setTimeout(
+      () => {
+        if (heading) heading.textContent = headingText;
+        if (description) description.textContent = descriptionText;
+        block.classList.remove('is-animated');
+      },
+      WORDS_START_MS + wordCount * WORD_STAGGER_MS + WORD_SETTLE_MS,
+    );
+  };
+
+  whenSeen(block, () => {
+    setTimeout(play, ENTRANCE_FALLBACK_MS);
+    mediaReady(mediaEl)
+      .then(() => document.fonts?.ready)
+      .then(nextFrames)
+      .then(play);
+  });
 }
 
 export default function decorate(block: HTMLElement): void {
@@ -196,5 +302,6 @@ export default function decorate(block: HTMLElement): void {
   block.setAttribute('data-testid', BLOCK);
   block.classList.toggle('no-overlay', !showOverlay);
   block.replaceChildren(media, content, ...(background ? [background.toggle] : []));
-  background?.start();
+  if (background) whenNear(block, background.start);
+  if (!shouldSkipEntrance()) animateEntrance(block, media.querySelector('img, video'));
 }

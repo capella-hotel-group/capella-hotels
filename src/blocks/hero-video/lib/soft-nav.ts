@@ -2,8 +2,11 @@ import { decorateMain } from '@/app/scripts';
 import { loadSections } from '@/app/aem';
 import type { HeroVideoElement } from './types';
 import { TOGGLE_INDICATOR_SHIFT } from './types';
+import { resolveActiveMode, toSiteMode } from './mode';
 
 const FADE_ATTR = 'data-soft-nav';
+// Set on <main> while incoming sections scale in, so their 1.02 zoom can't spawn a horizontal scrollbar.
+const SWAP_ATTR = 'data-soft-nav-swapping';
 const FADE_OUT_CLASS = 'mode-toggle-fade-out';
 const FADE_IN_START_CLASS = 'mode-toggle-fade-in-start';
 // Safety-net timeout only — real completion is signalled by `transitionend`, which respects
@@ -47,30 +50,52 @@ function shouldIntercept(event: MouseEvent, anchor: HTMLAnchorElement): boolean 
   return true;
 }
 
-function normalize(path: string): string {
-  return path.replace(/\/?$/, '/');
+// The preserved toggle keeps its DOM for the animation, but the incoming page's authored links win.
+function adoptToggleConfig(preserved: HTMLElement, incoming: HTMLElement): void {
+  const from = incoming.querySelector<HTMLElement>('.mode-toggle-inner');
+  const to = preserved.querySelector<HTMLElement>('.mode-toggle-inner');
+  if (!from || !to) return;
+  to.dataset.destinationHref = from.dataset.destinationHref ?? to.dataset.destinationHref;
+  to.dataset.experienceHref = from.dataset.experienceHref ?? to.dataset.experienceHref;
+  if (from.dataset.activeMode) to.dataset.activeMode = from.dataset.activeMode;
+  else delete to.dataset.activeMode;
+  ['.mode-toggle-btn--dest', '.mode-toggle-btn--exp'].forEach((selector) => {
+    const source = from.querySelector<HTMLAnchorElement>(selector);
+    const target = to.querySelector<HTMLAnchorElement>(selector);
+    if (!source || !target) return;
+    target.setAttribute('href', source.getAttribute('href') ?? '');
+    target.textContent = source.textContent;
+  });
+}
+
+function applyActiveState(inner: HTMLElement, isExperience: boolean): void {
+  const destLink = inner.querySelector<HTMLAnchorElement>('.mode-toggle-btn--dest');
+  const expLink = inner.querySelector<HTMLAnchorElement>('.mode-toggle-btn--exp');
+  const indicator = inner.querySelector<HTMLElement>('.mode-toggle-indicator');
+
+  destLink?.classList.toggle('mode-toggle-btn--active', !isExperience);
+  expLink?.classList.toggle('mode-toggle-btn--active', isExperience);
+  if (isExperience) {
+    destLink?.removeAttribute('aria-current');
+    expLink?.setAttribute('aria-current', 'page');
+  } else {
+    expLink?.removeAttribute('aria-current');
+    destLink?.setAttribute('aria-current', 'page');
+  }
+  if (indicator) indicator.style.setProperty('--toggle-indicator-x', isExperience ? TOGGLE_INDICATOR_SHIFT : '0px');
 }
 
 /** Recomputes active/aria-current state for every mode-toggle instance on the page. */
 function syncActiveState(pathname: string): void {
   document.querySelectorAll<HTMLElement>('.mode-toggle-inner[data-experience-href]').forEach((inner) => {
-    const expHref = inner.dataset.experienceHref ?? '/en/experience/';
-    const isExperience = normalize(pathname) === normalize(expHref);
-
-    const destLink = inner.querySelector<HTMLAnchorElement>('.mode-toggle-btn--dest');
-    const expLink = inner.querySelector<HTMLAnchorElement>('.mode-toggle-btn--exp');
-    const indicator = inner.querySelector<HTMLElement>('.mode-toggle-indicator');
-
-    destLink?.classList.toggle('mode-toggle-btn--active', !isExperience);
-    expLink?.classList.toggle('mode-toggle-btn--active', isExperience);
-    if (isExperience) {
-      destLink?.removeAttribute('aria-current');
-      expLink?.setAttribute('aria-current', 'page');
-    } else {
-      expLink?.removeAttribute('aria-current');
-      destLink?.setAttribute('aria-current', 'page');
-    }
-    if (indicator) indicator.style.setProperty('--toggle-indicator-x', isExperience ? TOGGLE_INDICATOR_SHIFT : '0px');
+    const isExperience =
+      resolveActiveMode(
+        pathname,
+        inner.dataset.destinationHref ?? '/en/',
+        inner.dataset.experienceHref ?? '/en/experience/',
+        toSiteMode(inner.dataset.activeMode),
+      ) === 'experiences';
+    applyActiveState(inner, isExperience);
   });
 }
 
@@ -138,6 +163,8 @@ async function navigate(url: string, { push }: { push: boolean }): Promise<void>
     const newMain = doc.querySelector<HTMLElement>('main');
     if (!newMain) throw new Error('No <main> found in fetched document');
 
+    // Blocks decorate before pushState, so expose the target path for URL-dependent blocks (breadcrumb).
+    newMain.dataset.pathname = new URL(url, window.location.href).pathname;
     decorateMain(newMain);
 
     await loadSections(newMain);
@@ -151,6 +178,7 @@ async function navigate(url: string, { push }: { push: boolean }): Promise<void>
     const incomingToggle = heroVideoInNew?.querySelector<HTMLElement>(PRESERVE_SELECTOR) ?? null;
     const graftParent = incomingToggle?.parentElement ?? heroVideoInNew ?? null;
     const graftBefore = incomingToggle?.nextElementSibling ?? null;
+    if (preservedNode && incomingToggle) adoptToggleConfig(preservedNode, incomingToggle);
     incomingToggle?.remove();
     if (preservedNode && graftParent) {
       graftParent.insertBefore(preservedNode, graftBefore);
@@ -166,6 +194,7 @@ async function navigate(url: string, { push }: { push: boolean }): Promise<void>
       el.classList.add(FADE_IN_START_CLASS);
     });
 
+    currentMain.setAttribute(SWAP_ATTR, '');
     currentMain.replaceChildren(...newMain.children);
 
     newContentTargets.forEach((el) => el.getBoundingClientRect()); // force reflow
@@ -183,6 +212,10 @@ async function navigate(url: string, { push }: { push: boolean }): Promise<void>
       await Promise.race([hero?.__heroFirstFrameReady ?? Promise.resolve(), delay(FIRST_FRAME_GATE_MS)]);
       heroTargets.forEach((el) => el.classList.remove(FADE_IN_START_CLASS));
     }
+
+    await delay(FADE_DURATION_MS);
+    // A newer navigation owns the attribute now; leave it for that one to clear.
+    if (activeController === controller) currentMain.removeAttribute(SWAP_ATTR);
   } catch (error) {
     if ((error as { name?: string }).name === 'AbortError') return;
     console.error('mode-toggle soft-nav failed, falling back to full navigation', error);
@@ -198,6 +231,9 @@ export function initSoftNav(anchors: HTMLAnchorElement[]): void {
     anchor.addEventListener('click', (event) => {
       if (!shouldIntercept(event, anchor)) return;
       event.preventDefault();
+      // Slide right away; the swap below can take ~700ms and re-syncs to the incoming page's mode
+      const inner = anchor.closest<HTMLElement>('.mode-toggle-inner');
+      if (inner) applyActiveState(inner, anchor.classList.contains('mode-toggle-btn--exp'));
       navigate(anchor.href, { push: true });
     });
   });

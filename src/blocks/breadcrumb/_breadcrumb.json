@@ -19,19 +19,7 @@
   "models": [
     {
       "id": "breadcrumb",
-      "fields": [
-        {
-          "component": "select",
-          "name": "classes",
-          "label": "Style",
-          "valueType": "string",
-          "value": "",
-          "options": [
-            { "name": "Default", "value": "" },
-            { "name": "Inverse", "value": "inverse" }
-          ]
-        }
-      ]
+      "fields": []
     }
   ],
   "filters": []

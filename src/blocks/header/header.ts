@@ -7,7 +7,7 @@ import {
   LANG_MAP,
   VALID_LANG_PRIMARIES,
 } from '@/app/scripts.js';
-import { isUniversalEditor } from '@/utils/env';
+import { cssPx, watchHeaderScroll } from './lib/scroll-state';
 
 if (!('ontouchstart' in window) && !navigator.maxTouchPoints) {
   document.documentElement.classList.add('no-touch');
@@ -16,15 +16,15 @@ if (!('ontouchstart' in window) && !navigator.maxTouchPoints) {
 const NEW_TAB_LABEL = 'opens in a new tab';
 const MAIN_NAV_LABEL = 'Main navigation';
 const PANEL_ID = 'header-menu-panel';
-// Sticky compact header appears once scrolled past this share of the viewport height.
-const SCROLLED_VIEWPORT_RATIO = 0.45;
 const LANGUAGE_LABEL = 'Language';
 
 function watchHeaderTheme(header: HTMLElement): void {
   let frame = 0;
   const update = (): void => {
     frame = 0;
-    const probe = header.getBoundingClientRect().bottom - 1;
+    // Resting bar height from CSS, so neither the slide-out nor the height transition moves the probe (browsers
+    // resolve the var() inside the computed custom property, e.g. 104px once solid).
+    const probe = cssPx(header, '--site-header-height', header.getBoundingClientRect().height) - 1;
     const match = [...document.querySelectorAll<HTMLElement>('[data-header-theme]')].find((element) => {
       const { top, bottom } = element.getBoundingClientRect();
       return top <= probe && probe < bottom;
@@ -305,8 +305,18 @@ function readCategories(menuSection: Element): NavCategory[] {
   return categories.filter((category) => category.href || category.regions.some((region) => region.links.length));
 }
 
+// Pathname of a language href with any trailing slash removed; '' for hash-only/unparseable hrefs.
+function langPath(href: string): string {
+  if (!href || href.startsWith('#')) return '';
+  try {
+    return new URL(href, window.location.href).pathname.replace(/\/+$/, '') || '/';
+  } catch {
+    return '';
+  }
+}
+
 function getActiveLang(languages: NavLanguage[]): NavLanguage {
-  const currentPath = window.location.pathname;
+  const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
   const fallback: NavLanguage = {
     label: 'English',
     shortLabel: 'EN',
@@ -314,11 +324,12 @@ function getActiveLang(languages: NavLanguage[]): NavLanguage {
     openInNewTab: false,
     source: document.createElement('li'),
   };
-  return (
-    languages.find((lang) => currentPath === lang.href || currentPath.startsWith(`${lang.href}/`)) ??
-    languages[0] ??
-    fallback
-  );
+  // Longest matching path wins, so `/global/zh` beats an earlier `/global`.
+  const [match] = languages
+    .map((lang) => ({ lang, path: langPath(lang.href) }))
+    .filter(({ path }) => path && (currentPath === path || (path !== '/' && currentPath.startsWith(`${path}/`))))
+    .sort((a, b) => b.path.length - a.path.length);
+  return match?.lang ?? languages[0] ?? fallback;
 }
 
 function closeLangDropdown(trigger: HTMLElement, dropdown: HTMLElement): void {
@@ -851,14 +862,6 @@ function buildMenuPanel(
 }
 
 export default async function decorate(block: HTMLElement): Promise<void> {
-  // Universal Editor on a header v2 /nav page: header-v2 renders from the page being edited.
-  const navAuthoringMain = isUniversalEditor() ? document.querySelector<HTMLElement>('main:has(.nav-top)') : null;
-  if (navAuthoringMain) {
-    const { default: decorateHeaderV2 } = await import('@/blocks/header-v2/header-v2.js');
-    await decorateHeaderV2(block, navAuthoringMain, true);
-    return;
-  }
-
   const navMeta = getMetadata('nav');
   const navPath = navMeta ? new URL(navMeta, window.location.href).pathname : null;
   const hide = () => {
@@ -866,52 +869,44 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     headerElement.style.display = 'none';
   };
 
-  let loadedNavPath = navPath;
-  let fragment = navPath ? await loadFragment(navPath) : null;
-  const fallbackPaths = [...new Set([getSiblingNavPath(), `${getFragmentBasePath()}/nav`, '/nav'])];
-  for (const path of fallbackPaths) {
-    if (!fragment) {
-      fragment = await loadFragment(path);
-      if (fragment) loadedNavPath = path;
+  // A root-level sibling is just `/nav`; it must not outrank the site/language nav (e.g. a redirected `/en`).
+  const siblingNavPath = getSiblingNavPath();
+  const candidatePaths = [
+    ...new Set([
+      ...(navPath ? [navPath] : []),
+      ...(siblingNavPath === '/nav' ? [] : [siblingNavPath]),
+      `${getFragmentBasePath()}/nav`,
+      '/nav',
+    ]),
+  ];
+
+  // A nav that loads but can't be rendered falls through to the next candidate instead of hiding the header.
+  let nav: { chromeSection: Element; languages: NavLanguage[]; categories: NavCategory[] } | null = null;
+  for (const path of candidatePaths) {
+    const loaded = await loadFragment(path);
+    const [chromeSection, menuSection] = loaded?.querySelectorAll(':scope > div.section') ?? [];
+    const languages = chromeSection ? readLanguages(chromeSection) : [];
+    const categories = menuSection ? readCategories(menuSection) : [];
+    if (chromeSection && languages.length && categories.length) {
+      nav = { chromeSection, languages, categories };
+      break;
     }
+    if (loaded) console.warn(`[header] Nav structure invalid at ${path}. Trying the next fallback nav.`);
   }
-  if (!fragment) {
+
+  if (!nav) {
     hide();
     return;
   }
 
-  if (fragment.querySelector('.nav-top')) {
-    const { default: decorateHeaderV2 } = await import('@/blocks/header-v2/header-v2.js');
-    if (!(await decorateHeaderV2(block, fragment, false))) hide();
-    return;
-  }
-
-  const [chromeSection, menuSection] = fragment.querySelectorAll(':scope > div.section');
-  if (!chromeSection || !menuSection) {
-    console.warn('[header] Nav structure invalid. Check /nav document.');
-    hide();
-    return;
-  }
-
-  const languages = readLanguages(chromeSection);
-  const categories = readCategories(menuSection);
-  if (!languages.length || !categories.length) {
-    console.warn('[header] Nav structure invalid. Check /nav document.');
-    hide();
-    return;
-  }
+  const { chromeSection, languages, categories } = nav;
 
   // Image order in /nav: default logo, menu-open logo, scroll icon.
   const [logoImg, logoImgDark, scrollIcon] = chromeSection.querySelectorAll('picture img');
   let scrollLogoSrc = scrollIcon?.getAttribute('src') ?? '';
   if (logoImg && !scrollLogoSrc) {
-    const sharedNav = loadedNavPath === '/nav' ? fragment : await loadFragment('/nav');
-    const sharedChrome = sharedNav?.querySelector('.nav-top') ? null : sharedNav?.querySelector(':scope > div.section');
-    scrollLogoSrc = sharedChrome?.querySelectorAll('picture img')[2]?.getAttribute('src') ?? '';
-    if (!scrollLogoSrc) {
-      console.warn('[header] Icon-only logo missing. Add a third logo image to the nav or shared /nav.');
-      scrollLogoSrc = logoImgDark?.getAttribute('src') ?? '';
-    }
+    console.warn('[header] Icon-only logo missing. Add a third logo image to the nav.');
+    scrollLogoSrc = logoImgDark?.getAttribute('src') ?? '';
   }
   const chromeLinks = [...chromeSection.querySelectorAll<HTMLAnchorElement>('.default-content-wrapper > p > a')];
   const logoLinkAnchor = chromeLinks[0];
@@ -997,10 +992,7 @@ export default async function decorate(block: HTMLElement): Promise<void> {
 
   const headerElement = block.closest('header');
   if (headerElement) {
-    const updateScrolled = () =>
-      headerElement.classList.toggle('is-scrolled', window.scrollY > window.innerHeight * SCROLLED_VIEWPORT_RATIO);
-    window.addEventListener('scroll', updateScrolled, { passive: true });
-    updateScrolled();
+    watchHeaderScroll(headerElement);
     watchHeaderTheme(headerElement);
   }
 }

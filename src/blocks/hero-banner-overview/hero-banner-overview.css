@@ -85,6 +85,8 @@
 /* Figma centres GoudyWtcT's cap height in each line box; the override face does this where text-box is unsupported (Firefox). */
 .hero-banner-overview :is(.hero-banner-overview-heading, .hero-banner-overview-description) {
     font-family: 'GoudyWtcT Centered', var(--type-font-family-heading);
+    /* Figma renders GoudyWtcT without its kern pairs; kerning narrows lines ~2% and shifts the line breaks. */
+    font-kerning: none;
 }
 
 /* Chrome and Safari: trim to cap/baseline and add the half-leading back, independent of font metrics. */
@@ -168,5 +170,79 @@
         --typography-line-height-heading-subtitle: 24px;
         --typography-line-height-body-eyebrow: 16px;
         --dimension-layout-module-padding-inline-s: 80px;
+    }
+}
+
+/* Entrance: is-animated holds the start state, is-loaded the end state; both are dropped by JS once it settles. */
+@media (prefers-reduced-motion: no-preference) {
+    .hero-banner-overview.is-animated {
+        --entrance-settle: cubic-bezier(0.22, 1, 0.36, 1);
+        --entrance-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+
+    .hero-banner-overview.is-animated .hero-banner-overview-media :is(img, video) {
+        transform: scale(1.06);
+        transition: transform 2.4s var(--entrance-settle);
+    }
+
+    .hero-banner-overview.is-animated .hero-banner-overview-eyebrow {
+        opacity: 0;
+        translate: 0 18px;
+        transition:
+            opacity 1s var(--entrance-settle) 0.3s,
+            translate 1.2s var(--entrance-settle) 0.3s;
+    }
+
+    /* The h1 is the mask. */
+    .hero-banner-overview.is-animated .hero-banner-overview-heading {
+        overflow: hidden;
+    }
+
+    .hero-banner-overview.is-animated .hero-banner-overview-heading-text {
+        display: block;
+        translate: 0 105%;
+        transition: translate 1.3s var(--entrance-settle) 0.45s;
+    }
+
+    /* The trimmed line box moves onto the sliding span so 105% clears the whole mask. */
+    @supports (text-box: trim-both cap alphabetic) {
+        .hero-banner-overview.is-animated .hero-banner-overview-heading {
+            padding-block: 0;
+            text-box: normal;
+        }
+
+        .hero-banner-overview.is-animated .hero-banner-overview-heading-text {
+            padding-block: calc((var(--typography-line-height-heading-h1) - 1cap) / 2);
+            text-box: trim-both cap alphabetic;
+        }
+    }
+
+    /* The words are invisible until the entrance plays. Hiding the description until then also keeps the
+       split word spans out of layout-shift scoring: a font swap re-wraps them, and each moved word counts. */
+    .hero-banner-overview.is-animated:not(.is-loaded) .hero-banner-overview-description {
+        visibility: hidden;
+    }
+
+    .hero-banner-overview.is-animated .hero-banner-overview-word {
+        display: inline-block;
+        opacity: 0;
+        filter: blur(6px);
+        translate: 0 10px;
+        transition:
+            opacity 1.2s var(--entrance-ease),
+            filter 1.2s var(--entrance-ease),
+            translate 1.2s var(--entrance-settle);
+        transition-delay: calc(1.15s + var(--i) * 0.028s);
+    }
+
+    .hero-banner-overview.is-loaded .hero-banner-overview-media :is(img, video) {
+        transform: none;
+    }
+
+    .hero-banner-overview.is-loaded
+        :is(.hero-banner-overview-eyebrow, .hero-banner-overview-heading-text, .hero-banner-overview-word) {
+        opacity: 1;
+        filter: none;
+        translate: 0 0;
     }
 }

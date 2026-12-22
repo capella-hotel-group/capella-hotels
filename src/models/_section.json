@@ -51,25 +51,6 @@
               "value": "highlight"
             }
           ]
-        },
-        {
-          "component": "select",
-          "name": "mode",
-          "label": "Mode",
-          "options": [
-            {
-              "name": "All (always visible)",
-              "value": ""
-            },
-            {
-              "name": "Experiences",
-              "value": "experiences"
-            },
-            {
-              "name": "Destinations",
-              "value": "destinations"
-            }
-          ]
         }
       ]
     },
@@ -134,6 +115,7 @@
         "cards",
         "columns",
         "fragment",
+        "text-image",
         "text-with-image",
         "hero-banner",
         "hero-banner-overview",
@@ -148,12 +130,16 @@
         "experience-tiles",
         "destination-introduction",
         "hotel-architect",
+        "menu-v1",
         "interactive-asset",
         "filters-grid",
         "experience-events-grid",
         "offers-carousel",
         "featured-highlights",
         "content-carousel",
+        "highlight-slider",
+        "image-gallery",
+        "image-stepper",
         "text-with-cta",
         "accordion",
         "hero-video",
@@ -172,13 +158,40 @@
         "menu-v2",
         "booking-search",
         "separator",
-        "breadcrumb",
-        "nav-top"
+        "breadcrumb"
       ]
     },
     {
       "id": "header-section",
       "components": ["text", "image", "button", "hero", "navigation-lists", "link", "separator"]
+    },
+    {
+      "id": "text",
+      "rte": {
+        "toolbar": {
+          "format": ["bold", "italic", "underline", "strike"],
+          "list": ["bullet_list", "ordered_list"],
+          "insert": ["link", "unlink"],
+          "sr_script": ["superscript", "subscript"],
+          "editor": ["removeformat", "paste_text"],
+          "sections": ["format", "list", "insert", "sr_script", "editor"]
+        }
+      },
+      "components": ["text"]
+    },
+    {
+      "id": "richtext",
+      "rte": {
+        "toolbar": {
+          "format": ["bold", "italic", "underline", "strike"],
+          "list": ["bullet_list", "ordered_list"],
+          "insert": ["link", "unlink"],
+          "sr_script": ["superscript", "subscript"],
+          "editor": ["removeformat", "paste_text"],
+          "sections": ["format", "list", "insert", "sr_script", "editor"]
+        }
+      },
+      "components": ["richtext"]
     }
   ]
 }

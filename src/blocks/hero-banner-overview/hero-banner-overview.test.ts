@@ -31,7 +31,8 @@ const VIDEO_MOBILE = '<a href="/content/dam/capella/room-mobile.mp4">room-mobile
 
 function buildBlock(fields: Fields, { withIdentity = true, withMobileRow = true } = {}): HTMLElement {
   const cells = [
-    ...(withIdentity ? [fields.id ?? '', fields.testId ?? ''] : []),
+    ...(withIdentity ? [fields.id ?? ''] : []),
+    ...(withIdentity && fields.testId !== undefined ? [fields.testId] : []),
     fields.media ?? 'image',
     fields.asset ?? '',
     ...(fields.videoAlt === undefined ? [] : [fields.videoAlt]),
@@ -130,7 +131,7 @@ describe('hero-banner-overview', () => {
       ]);
     });
 
-    it('sets the root data-testid and applies the authored identity', () => {
+    it('sets the root data-testid and applies the legacy authored identity', () => {
       const block = buildBlock({ ...FULL_IMAGE, id: 'rainforest', testId: 'overview-qa' });
       decorate(block);
 
@@ -479,6 +480,171 @@ describe('hero-banner-overview', () => {
       expect(pause).toHaveBeenCalledTimes(1);
       expect(pause.mock.contexts[0]).toBe(videoOf(second));
       expect(toggleOf(first).dataset.state).toBe('paused');
+    });
+  });
+
+  describe('entrance animation', () => {
+    let observers: Array<{ callback: IntersectionObserverCallback; disconnect: jest.Mock; options?: object }>;
+
+    function intersect(isIntersecting = true): void {
+      observers.forEach(({ callback }) =>
+        callback([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver),
+      );
+    }
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      observers = [];
+      (window as unknown as { IntersectionObserver: unknown }).IntersectionObserver = jest.fn(
+        (callback: IntersectionObserverCallback, options?: object) => {
+          const observer = { callback, options, observe: jest.fn(), disconnect: jest.fn() };
+          observers.push(observer);
+          return observer;
+        },
+      );
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      delete (window as unknown as { IntersectionObserver?: unknown }).IntersectionObserver;
+      document.documentElement.classList.remove('adobe-ue-edit');
+    });
+
+    function imgOf(block: HTMLElement): HTMLImageElement {
+      return block.querySelector('.hero-banner-overview-media img') as HTMLImageElement;
+    }
+
+    function pendingImage(block: HTMLElement): HTMLImageElement {
+      const img = imgOf(block);
+      Object.defineProperty(img, 'complete', { configurable: true, value: false });
+      return img;
+    }
+
+    it('splits the heading and the description into words while keeping their text', () => {
+      const block = buildBlock(FULL_IMAGE);
+      decorate(block);
+
+      const heading = block.querySelector('h1') as HTMLElement;
+      const words = [
+        ...block.querySelectorAll<HTMLElement>('.hero-banner-overview-description .hero-banner-overview-word'),
+      ];
+      expect(block.classList.contains('is-animated')).toBe(true);
+      expect(heading.querySelector('.hero-banner-overview-heading-text')?.textContent).toBe('A Rainforest Retreat');
+      expect(heading.textContent).toBe('A Rainforest Retreat');
+      expect(words.map((word) => word.textContent)).toEqual(FULL_IMAGE.description?.split(' '));
+      expect(words.map((word) => word.style.getPropertyValue('--i'))).toEqual(words.map((_, i) => String(i)));
+      expect(block.querySelector('.hero-banner-overview-description')?.textContent).toBe(FULL_IMAGE.description);
+    });
+
+    it('starts only once the block is seen and the image has loaded', async () => {
+      const block = buildBlock(FULL_IMAGE);
+      decorate(block);
+      const img = pendingImage(block);
+
+      await jest.advanceTimersByTimeAsync(100);
+      expect(block.classList.contains('is-loaded')).toBe(false);
+
+      intersect();
+      await jest.advanceTimersByTimeAsync(100);
+      expect(block.classList.contains('is-loaded')).toBe(false);
+
+      img.dispatchEvent(new Event('load'));
+      await jest.advanceTimersByTimeAsync(100);
+      expect(block.classList.contains('is-loaded')).toBe(true);
+    });
+
+    it('ignores observer callbacks while the block is out of view', async () => {
+      const block = buildBlock(FULL_IMAGE);
+      decorate(block);
+
+      intersect(false);
+      await jest.advanceTimersByTimeAsync(2000);
+      expect(block.classList.contains('is-loaded')).toBe(false);
+      expect(observers[0].disconnect).not.toHaveBeenCalled();
+    });
+
+    it('falls back 1.5s after the block is seen when the media never loads', async () => {
+      const block = buildBlock(FULL_IMAGE);
+      decorate(block);
+      pendingImage(block);
+
+      intersect();
+      await jest.advanceTimersByTimeAsync(1499);
+      expect(block.classList.contains('is-loaded')).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(block.classList.contains('is-loaded')).toBe(true);
+    });
+
+    it('plays once: stops observing after the first sighting', async () => {
+      const block = buildBlock(FULL_IMAGE);
+      decorate(block);
+
+      intersect();
+      await jest.advanceTimersByTimeAsync(100);
+      expect(observers).toHaveLength(1);
+      expect(observers[0].disconnect).toHaveBeenCalledTimes(1);
+      expect(observers[0].options).toEqual({ rootMargin: '0px 0px -20% 0px' });
+    });
+
+    it('restores the original text and drops the animation state at the end of the timeline', async () => {
+      const block = buildBlock(FULL_IMAGE);
+      decorate(block);
+      const description = block.querySelector('.hero-banner-overview-description') as HTMLElement;
+      const wordCount = description.querySelectorAll('.hero-banner-overview-word').length;
+      Object.defineProperty(imgOf(block), 'complete', { configurable: true, value: true });
+
+      intersect();
+      for (let ms = 0; ms < 1500 && !block.classList.contains('is-loaded'); ms += 1) {
+        await jest.advanceTimersByTimeAsync(1);
+      }
+      expect(block.classList.contains('is-loaded')).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(1150 + wordCount * 28 + 1300 - 1);
+      expect(description.querySelector('.hero-banner-overview-word')).not.toBeNull();
+
+      await jest.advanceTimersByTimeAsync(1);
+      expect(description.children).toHaveLength(0);
+      expect(description.textContent).toBe(FULL_IMAGE.description);
+      expect(block.querySelector('h1')?.children).toHaveLength(0);
+      expect(block.querySelector('h1')?.textContent).toBe('A Rainforest Retreat');
+      expect(block.classList.contains('is-animated')).toBe(false);
+    });
+
+    it('waits for the first video frame', async () => {
+      const block = buildBlock({ ...FULL_IMAGE, media: 'video', asset: VIDEO });
+      decorate(block);
+      const video = block.querySelector('video') as HTMLVideoElement;
+
+      intersect(false);
+      expect(video.preload).toBe('none');
+      expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+      intersect();
+      expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(100);
+      expect(block.classList.contains('is-loaded')).toBe(false);
+
+      video.dispatchEvent(new Event('loadeddata'));
+      await jest.advanceTimersByTimeAsync(100);
+      expect(block.classList.contains('is-loaded')).toBe(true);
+    });
+
+    it('shows the final state without splitting under prefers-reduced-motion', () => {
+      stubMatchMedia({ reducedMotion: true });
+      const block = buildBlock(FULL_IMAGE);
+      decorate(block);
+
+      expect(block.classList.contains('is-animated')).toBe(false);
+      expect(block.querySelector('.hero-banner-overview-word')).toBeNull();
+      expect(observers).toHaveLength(0);
+    });
+
+    it('does not animate in the Universal Editor', () => {
+      document.documentElement.classList.add('adobe-ue-edit');
+      const block = buildBlock(FULL_IMAGE);
+      decorate(block);
+
+      expect(block.classList.contains('is-animated')).toBe(false);
+      expect(block.querySelector('.hero-banner-overview-heading-text')).toBeNull();
     });
   });
 });

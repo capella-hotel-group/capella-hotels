@@ -76,6 +76,46 @@ describe('decorate', () => {
     expect(block.classList.contains('is-loading')).toBe(true);
     window.history.pushState({}, '', '/');
   });
+
+  it('resolves the trail for the incoming page during a soft navigation', async () => {
+    mockFetch({ '/singapore/en': '<title>Capella Singapore</title>' });
+    window.history.pushState({}, '', '/singapore/en/experience');
+    document.title = 'Experience';
+    // Soft-nav decorates the fetched page before the URL and title change.
+    const incoming = new DOMParser().parseFromString(
+      '<html><head><title>Accommodation</title></head><body><main data-pathname="/singapore/en/accommodation"><div class="breadcrumb block"></div></main></body></html>',
+      'text/html',
+    );
+    const block = incoming.querySelector<HTMLElement>('.breadcrumb')!;
+
+    decorate(block);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+
+    expect(block.querySelector('[aria-current="page"]')?.textContent).toBe('Accommodation');
+    window.history.pushState({}, '', '/');
+    document.title = '';
+  });
+
+  it('renders nothing when the incoming soft-nav page is top-level', async () => {
+    const fetchMock = mockFetch({ '/singapore/en': '<title>Capella Singapore</title>' });
+    window.history.pushState({}, '', '/singapore/en/experience');
+    const main = document.createElement('main');
+    main.dataset.pathname = '/singapore/en';
+    const block = createBlock();
+    main.append(block);
+    document.body.append(main);
+
+    decorate(block);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+
+    expect(block.hidden).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+    window.history.pushState({}, '', '/');
+  });
 });
 
 describe('populate', () => {
@@ -99,7 +139,7 @@ describe('populate', () => {
   it('renders the trail with parent labels from metadata', async () => {
     mockFetch({ '/singapore/en': '<title>Capella Singapore</title>' });
     document.title = 'Accommodation';
-    const block = createBlock('breadcrumb inverse block');
+    const block = createBlock();
 
     await populate(block, '/singapore/en/accommodation');
 
@@ -107,7 +147,6 @@ describe('populate', () => {
     expect(link?.textContent).toBe('Capella Singapore');
     expect(link?.getAttribute('href')).toBe('/singapore/en');
     expect(block.querySelector('[aria-current="page"]')?.textContent).toBe('Accommodation');
-    expect(block.classList.contains('inverse')).toBe(true);
     expect(block.classList.contains('is-loading')).toBe(false);
   });
 
