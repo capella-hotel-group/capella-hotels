@@ -1089,7 +1089,36 @@ describe('filters-grid authored filters', () => {
       );
     });
 
-    it('shrinks the cards out before the next set grows in and plays only the latest queued choice', async () => {
+    it('shrinks the cards out, then grows the next set in, with the theme following the click', async () => {
+      const block = await decorateWith([
+        ...cardsFor(3, 'capella-hotels:experience/culture', 'Culture'),
+        ...cardsFor(2, 'capella-hotels:experience/nature', 'Nature'),
+      ]);
+      const nature = block.querySelectorAll<HTMLButtonElement>('.filters-grid-filter')[1]!;
+      jest.useFakeTimers();
+      nature.click();
+      expect(nature.getAttribute('aria-pressed')).toBe('true');
+      expect(block.querySelector('.filters-grid-backdrop-layer.is-active')?.classList).toContain(
+        'filters-grid-theme-pink',
+      );
+      jest.advanceTimersByTime(60);
+      expect(itemClasses(block)).toEqual(['is-leaving', 'is-leaving', 'is-leaving']);
+      // 400ms out + 2 x 30ms stagger for three cards.
+      jest.advanceTimersByTime(399);
+      expect(block.querySelector('.filters-grid-card-title')?.textContent).toBe('Culture 0');
+      jest.advanceTimersByTime(1);
+      expect(itemClasses(block)).toEqual(['is-pre', 'is-pre']);
+      jest.advanceTimersByTime(55);
+      expect(itemClasses(block)).toEqual(['is-entering', 'is-entering']);
+      jest.advanceTimersByTime(1000);
+      expect([...block.querySelectorAll('.filters-grid-card-title')].map((title) => title.textContent)).toEqual([
+        'Nature 0',
+        'Nature 1',
+      ]);
+      expect(itemClasses(block)).toEqual(['', '']);
+    });
+
+    it('answers a new choice at once, shrinking cards that are still growing in', async () => {
       const block = await decorateWith([
         ...cardsFor(3, 'capella-hotels:experience/culture', 'Culture'),
         ...cardsFor(2, 'capella-hotels:experience/nature', 'Nature'),
@@ -1097,27 +1126,38 @@ describe('filters-grid authored filters', () => {
       const [culture, nature] = [...block.querySelectorAll<HTMLButtonElement>('.filters-grid-filter')];
       jest.useFakeTimers();
       nature!.click();
-      expect(block.classList.contains('filters-grid-theme-pink')).toBe(true);
-      expect(block.querySelector('.filters-grid-backdrop-layer.is-active')?.classList).toContain(
-        'filters-grid-theme-pink',
-      );
-      // 850ms out + 2 x 60ms stagger, then 1300ms in + 1 x 100ms stagger for two cards.
-      expect(block.style.getPropertyValue('--filters-grid-duration')).toBe('2370ms');
-      jest.advanceTimersByTime(120);
-      expect(itemClasses(block)).toEqual(['is-leaving', 'is-leaving', 'is-leaving']);
+      jest.advanceTimersByTime(460 + 20);
+      expect(itemClasses(block)).toEqual(['is-entering', 'is-pre']);
       culture!.click();
-      nature!.click();
-      jest.advanceTimersByTime(849);
-      expect(block.querySelector('.filters-grid-card-title')?.textContent).toBe('Culture 0');
-      jest.advanceTimersByTime(1);
+      expect(culture!.getAttribute('aria-pressed')).toBe('true');
+      expect(itemClasses(block)).toEqual(['', 'is-leaving is-pre']);
+      jest.advanceTimersByTime(0);
+      expect(itemClasses(block)).toEqual(['is-leaving', 'is-leaving is-pre']);
+      // Only the card that had started growing staggers out: 400ms.
+      jest.advanceTimersByTime(399);
       expect(block.querySelector('.filters-grid-card-title')?.textContent).toBe('Nature 0');
-      expect(itemClasses(block)).toEqual(['is-pre', 'is-pre']);
-      jest.advanceTimersByTime(5000);
-      expect(nature!.getAttribute('aria-pressed')).toBe('true');
-      expect([...block.querySelectorAll('.filters-grid-card-title')].map((title) => title.textContent)).toEqual([
-        'Nature 0',
-        'Nature 1',
+      jest.advanceTimersByTime(1);
+      expect(block.querySelector('.filters-grid-card-title')?.textContent).toBe('Culture 0');
+    });
+
+    it('does not wait longer than the cards already leaving when the choice changes again', async () => {
+      const block = await decorateWith([
+        ...cardsFor(3, 'capella-hotels:experience/culture', 'Culture'),
+        ...cardsFor(2, 'capella-hotels:experience/nature', 'Nature'),
       ]);
+      const [culture, nature] = [...block.querySelectorAll<HTMLButtonElement>('.filters-grid-filter')];
+      const first = block.querySelector('.filters-grid-card-item');
+      jest.useFakeTimers();
+      nature!.click();
+      jest.advanceTimersByTime(200);
+      culture!.click();
+      // The three cards finish leaving at 460ms, as first scheduled.
+      jest.advanceTimersByTime(259);
+      expect(block.querySelector('.filters-grid-card-item')).toBe(first);
+      jest.advanceTimersByTime(1);
+      expect(block.querySelector('.filters-grid-card-item')).not.toBe(first);
+      expect(itemClasses(block)).toEqual(['is-pre', 'is-pre', 'is-pre']);
+      expect(block.querySelector('.filters-grid-card-title')?.textContent).toBe('Culture 0');
     });
   });
 
