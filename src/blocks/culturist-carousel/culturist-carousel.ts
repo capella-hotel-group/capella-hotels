@@ -64,9 +64,16 @@ async function fetchCFDetails(cfPath: string): Promise<Record<string, any> | nul
   }
 }
 
-async function renderCulturistInfo(slot: HTMLElement, cfPath: string): Promise<void> {
-  const cfData = await fetchCFDetails(cfPath);
+type TabData = Awaited<ReturnType<typeof fetchCFDetails>>;
 
+function loadImages(container: HTMLElement): void {
+  container.querySelectorAll<HTMLImageElement>('img[data-carousel-src]').forEach((img) => {
+    img.src = img.dataset.carouselSrc!;
+    delete img.dataset.carouselSrc;
+  });
+}
+
+function renderCulturistInfo(slot: HTMLElement, cfData: TabData): void {
   if (!cfData) {
     slot.textContent = 'Failed to load content';
     return;
@@ -82,7 +89,7 @@ async function renderCulturistInfo(slot: HTMLElement, cfPath: string): Promise<v
   if (avatarPath) {
     const avatarImg = document.createElement('img');
     avatarImg.className = 'culturist-carousel-avatar';
-    avatarImg.src = resolveAssetUrl(avatarPath) ?? '';
+    avatarImg.dataset.carouselSrc = resolveAssetUrl(avatarPath) ?? '';
     avatarImg.alt = cfData.imageAltText || cfData.name || 'Avatar';
     photoSigCol.append(avatarImg);
   }
@@ -91,7 +98,7 @@ async function renderCulturistInfo(slot: HTMLElement, cfPath: string): Promise<v
   if (signaturePath) {
     const sigImg = document.createElement('img');
     sigImg.className = 'culturist-carousel-signature';
-    sigImg.src = resolveAssetUrl(signaturePath) ?? '';
+    sigImg.dataset.carouselSrc = resolveAssetUrl(signaturePath) ?? '';
     sigImg.alt = cfData.signatureAltText || `${cfData.name || 'Culturist'} Signature`;
     photoSigCol.append(sigImg);
   }
@@ -175,7 +182,7 @@ function buildCarouselCard(card: Record<string, any>): HTMLLIElement {
   if (cardImgPath) {
     const cardImg = document.createElement('img');
     cardImg.className = 'culturist-carousel-card-slot-img';
-    cardImg.src = resolveAssetUrl(cardImgPath) ?? '';
+    cardImg.dataset.carouselSrc = resolveAssetUrl(cardImgPath) ?? '';
     cardImg.alt = card.imagealt || card.title || 'Gallery card';
     cardContent.append(cardImg);
   }
@@ -621,11 +628,7 @@ function createNavigator(
   };
 }
 
-async function renderGalleryCarousel(
-  carouselCol: HTMLElement,
-  cfPath: string,
-  options: CarouselOptions,
-): Promise<void> {
+function renderGalleryCarousel(carouselCol: HTMLElement, cfData: TabData, options: CarouselOptions): void {
   const track = carouselCol.querySelector<HTMLElement>('.culturist-carousel-carousel-track');
   const prevBtn = carouselCol.querySelector<HTMLButtonElement>('.culturist-carousel-carousel-prev');
   const nextBtn = carouselCol.querySelector<HTMLButtonElement>('.culturist-carousel-carousel-next');
@@ -637,7 +640,6 @@ async function renderGalleryCarousel(
     navigators.set(track, navigator);
   }
 
-  const cfData = await fetchCFDetails(cfPath);
   track.innerHTML = '';
 
   // Skip any null/empty entries so one bad card doesn't break the rest
@@ -846,9 +848,11 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     });
     if (generation !== selectTabGeneration) return;
 
-    await renderCulturistInfo(infoSlot, cfRef);
-    await renderGalleryCarousel(carouselCol, cfRef, carouselOptions);
+    const data = await fetchCFDetails(cfRef);
     if (generation !== selectTabGeneration) return;
+    renderCulturistInfo(infoSlot, data);
+    renderGalleryCarousel(carouselCol, data, carouselOptions);
+    loadImages(wrapper);
 
     applyOverlay(currentTabIndex);
 
@@ -1038,10 +1042,26 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   // Load initial tab data
   const initialCfRef = itemRows[0]?.querySelectorAll(':scope > div')[1]?.textContent?.trim() || '';
   if (initialCfRef) {
-    await renderCulturistInfo(infoSlot, initialCfRef);
-    await renderGalleryCarousel(carouselCol, initialCfRef, carouselOptions);
+    const data = await fetchCFDetails(initialCfRef);
+    renderCulturistInfo(infoSlot, data);
+    renderGalleryCarousel(carouselCol, data, carouselOptions);
   }
 
   moveInstrumentation(block, wrapper);
   block.replaceChildren(seoHeading, wrapper);
+
+  // Keep the layout and text in place while deferring the original DAM images, including loop clones.
+  if (isUniversalEditor() || typeof IntersectionObserver !== 'function') {
+    loadImages(wrapper);
+    return;
+  }
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry?.isIntersecting) return;
+      observer.disconnect();
+      loadImages(wrapper);
+    },
+    { rootMargin: '500px 0px' },
+  );
+  observer.observe(wrapper);
 }

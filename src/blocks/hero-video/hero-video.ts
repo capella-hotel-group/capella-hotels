@@ -98,7 +98,6 @@ function buildDOM(
   root: DocumentFragment;
   headingEl: HTMLHeadingElement | null;
   mediaEl: HTMLElement;
-  mediaLinkEl: HTMLAnchorElement;
   statusEl: HTMLElement;
   posterEl: HTMLElement;
   videoA: HTMLVideoElement;
@@ -108,7 +107,7 @@ function buildDOM(
   phrasePrefixEl: HTMLElement;
   phraseSuffixEl: HTMLElement;
   prefixEl: HTMLElement;
-  suffixEl: HTMLElement;
+  suffixEl: HTMLAnchorElement;
   itemListEl: HTMLUListElement;
   itemsViewportEl: HTMLElement;
   controlsEl: HTMLElement;
@@ -148,13 +147,6 @@ function buildDOM(
   videoB.setAttribute('aria-hidden', 'true');
 
   mediaEl.append(posterEl, videoA, videoB);
-
-  // Full-bleed link; inert until the intro finishes. Selector/overlay are pointer-events: none, so
-  // only their interactive children (items, suffix, toggle) block clicks from reaching it. Appended
-  // after the selector (not here) so keyboard order reaches the destination list first.
-  const mediaLinkEl = document.createElement('a');
-  mediaLinkEl.className = 'hero-video-media-link';
-  mediaLinkEl.tabIndex = -1;
 
   // Announces user-initiated destination changes to screen readers.
   const statusEl = document.createElement('div');
@@ -201,10 +193,10 @@ function buildDOM(
   // Items are rendered by SelectorUI.renderItems() (single source of truth,
   // carries UE instrumentation and wires pointer/keyboard listeners).
 
-  const suffixEl = document.createElement('div');
+  const suffixEl = document.createElement('a');
   suffixEl.className = 'hero-video-suffix';
   suffixEl.textContent = config.suffix;
-  suffixEl.setAttribute('aria-hidden', 'true');
+  suffixEl.dataset.testid = 'hero-video-suffix';
 
   // Static (never transformed) viewport around the list — its own vertical center always lines up
   // with the active item's fixed on-screen position (itemListEl only ever translates within it),
@@ -237,17 +229,7 @@ function buildDOM(
   // reloads. It is appended last but positioned as an overlay by CSS.
   const { toggleWrapper, destLink, expLink } = buildToggle(config, isAuthoring);
 
-  fragment.append(
-    mediaEl,
-    overlayEl,
-    introPhraseEl,
-    selectorEl,
-    mediaLinkEl,
-    statusEl,
-    controlsEl,
-    cursorEl,
-    toggleWrapper,
-  );
+  fragment.append(mediaEl, overlayEl, introPhraseEl, selectorEl, statusEl, controlsEl, cursorEl, toggleWrapper);
 
   // Visually hidden page H1 mirroring the selector sentence; its text follows the active item.
   const headingEl = ownsPageHeading ? document.createElement('h1') : null;
@@ -260,7 +242,6 @@ function buildDOM(
     root: fragment,
     headingEl,
     mediaEl,
-    mediaLinkEl,
     statusEl,
     posterEl,
     videoA,
@@ -359,15 +340,9 @@ export default async function decorate(block: HTMLElement): Promise<void> {
 
   let pendingAdvance: number | null = null;
   const syncSuffixLink = (): void => {
-    dom.suffixEl.classList.toggle(
-      'hero-video-suffix--link',
-      !isAuthoring && state.introComplete && dom.mediaLinkEl.hasAttribute('href'),
-    );
+    const item = items[state.activeIndex];
+    if (item && state.introComplete) applyMediaLink(dom.suffixEl, item, isAuthoring);
   };
-  // "with new eyes ›" is a pointer shortcut to the media link (which stays the keyboard/AT target).
-  dom.suffixEl.addEventListener('click', () => {
-    if (dom.suffixEl.classList.contains('hero-video-suffix--link')) dom.mediaLinkEl.click();
-  });
 
   const autoAdvance = new AutoAdvance(isAuthoring ? 0 : items.length, (next) => {
     // Never yank the wheel out from under the user; advance once they let it settle.
@@ -385,7 +360,6 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     if (!item) return;
     state.activeIndex = index;
     syncHeading(item);
-    applyMediaLink(dom.mediaLinkEl, item, isAuthoring);
     applyMediaAlt(dom.posterEl, item);
     syncSuffixLink();
     autoAdvance.cancel();
@@ -409,7 +383,8 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   const isLiveConnected = (node: Element): boolean => node.isConnected && node.ownerDocument.defaultView !== null;
   const firstItem = items[state.activeIndex];
   if (firstItem) {
-    if (isAuthoring) media.setPoster(firstItem);
+    // Paint the poster immediately, independently of the deferred video startup.
+    media.setPoster(firstItem);
     const startFirstLoad = (): void => {
       goTo(state.activeIndex, false);
       // Self-healing "auto-click": on soft-nav mounts play() sometimes succeeds silently (no
@@ -495,7 +470,6 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     selectorUI.activateItem(state.activeIndex, false);
     selectorUI.setIntroComplete(true);
     state.introComplete = true;
-    dom.mediaLinkEl.tabIndex = 0;
     syncSuffixLink();
     autoAdvance.setReady(true);
   };
@@ -520,7 +494,6 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     ).then(() => {
       selectorUI.setIntroComplete(true);
       state.introComplete = true;
-      dom.mediaLinkEl.tabIndex = 0;
       syncSuffixLink();
       autoAdvance.setReady(true);
 
