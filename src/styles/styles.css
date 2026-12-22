@@ -106,7 +106,11 @@ body.appear {
     display: block;
 }
 
+/* Fixed from the first paint, as header.css makes it later, so main does not jump up when the header loads. */
 header {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
     height: var(--nav-height);
 }
 
