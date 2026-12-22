@@ -11,6 +11,7 @@ function cloneCard(card: HTMLElement): HTMLElement {
   [clone, ...clone.querySelectorAll('*')].forEach((element) => {
     moveInstrumentation(element, null);
     element.removeAttribute('data-testid');
+    if (element instanceof HTMLElement && element.tabIndex >= 0) element.tabIndex = -1;
   });
   return clone;
 }

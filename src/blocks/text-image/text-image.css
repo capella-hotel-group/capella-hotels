@@ -4,7 +4,7 @@
     align-items: center;
     gap: var(--dimension-spacing-general-2xl);
     padding: var(--dimension-layout-module-padding-block) var(--dimension-layout-module-padding-inline-s);
-    background: var(--background-color);
+    background: var(--color-surface-page);
     color: var(--color-text-main-heading);
 }
 
@@ -42,7 +42,7 @@
 }
 
 .text-image .text-image-eyebrow + h2 {
-    padding-block-start: var(--dimension-spacing-eyebrow-to-title);
+    padding-block-start: var(--dimension-spacing-general-s);
 }
 
 .text-image .text-image-copy h2 {
@@ -98,14 +98,24 @@
     }
 }
 
-@media (min-width: 1101px) {
+@media (min-width: 1200px) {
     .text-image:has(> .text-image-visual) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        /* The image spans half the content area minus half a 20px gutter. */
+        --text-image-width: calc((100% - var(--dimension-spacing-general-l)) / 2);
+        grid-template-columns: var(--text-image-width) minmax(0, 1fr);
         gap: var(--dimension-spacing-general-5xl);
+    }
+
+    .text-image.image-right:has(> .text-image-visual) {
+        grid-template-columns: minmax(0, 1fr) var(--text-image-width);
     }
 
     .text-image.image-right > .text-image-visual {
         order: 1;
+    }
+
+    .text-image .text-image-eyebrow + h2 {
+        padding-block-start: var(--dimension-spacing-eyebrow-to-title);
     }
 }
 
