@@ -53,6 +53,7 @@
       "content-listing",
       "page-listing",
       "room-listing",
+      "menu-v2",
       "booking-search",
       "separator",
       "breadcrumb",
@@ -211,6 +212,12 @@
     "components": [
       "hotel-architect-ritual",
       "hotel-architect-card"
+    ]
+  },
+  {
+    "id": "menu-v2",
+    "components": [
+      "menu-v2-card"
     ]
   },
   {
