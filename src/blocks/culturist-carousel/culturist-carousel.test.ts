@@ -34,30 +34,42 @@ describe('culturist-carousel overlay toggle', () => {
     }) as jest.Mock;
   });
 
-  it('shares one tab request and defers DAM images until the carousel approaches the viewport', async () => {
+  const mockObserver = () => {
     const original = window.IntersectionObserver;
-    let notify: IntersectionObserverCallback;
     const disconnect = jest.fn();
     const observer = { observe: jest.fn(), disconnect } as unknown as IntersectionObserver;
+    let notify: IntersectionObserverCallback | undefined;
     window.IntersectionObserver = jest.fn((callback) => {
       notify = callback;
       return observer;
     }) as unknown as typeof IntersectionObserver;
+    return {
+      disconnect,
+      intersect: (isIntersecting: boolean, top: number, height = 500) =>
+        notify!([{ isIntersecting, boundingClientRect: { top, height } } as IntersectionObserverEntry], observer),
+      restore: () => {
+        if (original) window.IntersectionObserver = original;
+        else Reflect.deleteProperty(window, 'IntersectionObserver');
+      },
+    };
+  };
+
+  it('shares one tab request and defers DAM images until the carousel approaches the viewport', async () => {
+    const io = mockObserver();
     try {
       const block = buildBlock([['Tab', '/cf/a']]);
       await decorate(block);
       expect(global.fetch).toHaveBeenCalledTimes(1);
-      const img = block.querySelector('.culturist-carousel-card-slot-img')!;
-      const intersect = (isIntersecting: boolean) =>
-        notify([{ isIntersecting } as IntersectionObserverEntry], observer);
-      intersect(false);
+      const img = block.querySelector<HTMLImageElement>('.culturist-carousel-card-slot-img')!;
+      // The browser first reports the still-hidden section: an empty rect that does not intersect.
+      io.intersect(false, 0, 0);
+      io.intersect(false, 1820);
       expect(img.hasAttribute('src')).toBe(false);
-      intersect(true);
+      io.intersect(true, 1200);
       expect(img.getAttribute('src')).toBe('https://publish.example/content/dam/a.jpg');
-      expect(disconnect).toHaveBeenCalled();
+      expect(io.disconnect).toHaveBeenCalled();
     } finally {
-      if (original) window.IntersectionObserver = original;
-      else Reflect.deleteProperty(window, 'IntersectionObserver');
+      io.restore();
     }
   });
 
