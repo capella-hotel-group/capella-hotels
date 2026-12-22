@@ -201,6 +201,27 @@ export function decorateMain(main: Element): void {
 }
 
 /**
+ * UE fragment pages already contain the authored header/footer content in main.
+ * Skip site-wide chrome before fetching it to prevent duplicates and flashing;
+ * regular UE pages and standalone preview/live pages keep their chrome.
+ */
+function isFragmentAuthoringPage(): boolean {
+  return isUniversalEditor() && /\/(?:nav|header|footer)(?:\.html)?\/?$/.test(window.location.pathname);
+}
+
+let headerStarted = false;
+
+/** Loads the header once, from the eager phase when a full-screen hero opens the page, else from the lazy phase. */
+function startHeader(doc: Document): void {
+  if (headerStarted) return;
+  headerStarted = true;
+  const header = doc.querySelector<HTMLElement>('header');
+  if (!header) return;
+  if (isFragmentAuthoringPage()) header.hidden = true;
+  else loadHeader(header);
+}
+
+/**
  * Loads everything needed to get to LCP.
  * @param {Element} doc The container element
  */
@@ -228,6 +249,9 @@ async function loadEager(doc: Document): Promise<void> {
       await loadBlock(hero);
       firstSection.classList.add('hero-video-first');
       firstSection.style.display = '';
+      // Chrome does not count a poster that covers the whole viewport as the LCP, so the header logo
+      // becomes it. Start the header with the poster instead of after the first section.
+      startHeader(doc);
       // Give the poster a paint before more stylesheets and media compete for bandwidth.
       await decoded;
       if (!doc.hidden) {
@@ -255,16 +279,8 @@ async function loadEager(doc: Document): Promise<void> {
  * @param {Element} doc The container element
  */
 async function loadLazy(doc: Document): Promise<void> {
-  // UE fragment pages already contain the authored header/footer content in main.
-  // Skip site-wide chrome before fetching it to prevent duplicates and flashing;
-  // regular UE pages and standalone preview/live pages keep their chrome.
-  const isFragmentAuthoring =
-    isUniversalEditor() && /\/(?:nav|header|footer)(?:\.html)?\/?$/.test(window.location.pathname);
-  const header = doc.querySelector<HTMLElement>('header');
-  if (header) {
-    if (isFragmentAuthoring) header.hidden = true;
-    else loadHeader(header);
-  }
+  const isFragmentAuthoring = isFragmentAuthoringPage();
+  startHeader(doc);
 
   const main = doc.querySelector('main');
   if (main) await loadSections(main);
