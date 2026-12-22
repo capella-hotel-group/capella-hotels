@@ -155,18 +155,22 @@
     pointer-events: auto;
 }
 
-/* Center both text runs independently of the arrow's height and baseline. */
+/* Use the suffix baseline as the reference for the chevron. */
 .hero-video-suffix {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     text-decoration: none;
 }
 
 .hero-video-suffix::after {
     content: '';
     flex: none;
+    /* Keep the icon's ascent from increasing the line height on shorter lines. */
+    margin-block-start: calc(-1 * var(--hero-video-arrow-size));
+    /* The path spans y=8..28 in the 28-unit SVG. Align its midpoint, 10 units
+       above the baseline, with the middle of the font's lowercase letters. */
     position: relative;
-    bottom: 0.15em;
+    top: calc(var(--hero-video-arrow-size) * 10 / 28 - 0.5ex);
     width: var(--hero-video-arrow-size);
     height: var(--hero-video-arrow-size);
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28' fill='none'%3E%3Cpath d='M17 8C20.73 11.16 24.24 14.56 27.71 18C25.92 19.78 24.12 21.56 22.27 23.27C20.75 24.68 18.58 26.69 17 28C20 24.46 25.5 18 25.5 18C25.5 18 18.4984 9.76279 17 8Z' fill='white'/%3E%3C/svg%3E")
