@@ -34,54 +34,88 @@ describe('culturist-carousel overlay toggle', () => {
     }) as jest.Mock;
   });
 
-  it('shares one tab request and defers DAM images until the carousel approaches the viewport', async () => {
+  const mockObserver = () => {
     const original = window.IntersectionObserver;
-    let notify: IntersectionObserverCallback;
     const disconnect = jest.fn();
     const observer = { observe: jest.fn(), disconnect } as unknown as IntersectionObserver;
+    let notify: IntersectionObserverCallback | undefined;
     window.IntersectionObserver = jest.fn((callback) => {
       notify = callback;
       return observer;
     }) as unknown as typeof IntersectionObserver;
+    return {
+      disconnect,
+      intersect: (isIntersecting: boolean, top: number) =>
+        notify!([{ isIntersecting, boundingClientRect: { top } } as IntersectionObserverEntry], observer),
+      restore: () => {
+        if (original) window.IntersectionObserver = original;
+        else Reflect.deleteProperty(window, 'IntersectionObserver');
+      },
+    };
+  };
+
+  // Places the block in main's first section, after another block when `after` is given.
+  const inFirstSection = (block: HTMLElement, after?: string): void => {
+    const main = document.createElement('main');
+    const section = document.createElement('div');
+    section.className = 'section';
+    if (after) {
+      const other = document.createElement('div');
+      other.className = `${after} block`;
+      section.append(other);
+    }
+    block.classList.add('block');
+    section.append(block);
+    main.append(section);
+    document.body.append(main);
+  };
+
+  it('shares one tab request and defers DAM images until the carousel approaches the viewport', async () => {
+    const io = mockObserver();
     try {
       const block = buildBlock([['Tab', '/cf/a']]);
+      inFirstSection(block, 'hero-video');
       await decorate(block);
       expect(global.fetch).toHaveBeenCalledTimes(1);
-      const img = block.querySelector('.culturist-carousel-card-slot-img')!;
-      const intersect = (isIntersecting: boolean) =>
-        notify([{ isIntersecting } as IntersectionObserverEntry], observer);
-      intersect(false);
+      const img = block.querySelector<HTMLImageElement>('.culturist-carousel-card-slot-img')!;
+      io.intersect(false, 1820);
       expect(img.hasAttribute('src')).toBe(false);
-      intersect(true);
+      io.intersect(true, 400);
       expect(img.getAttribute('src')).toBe('https://publish.example/content/dam/a.jpg');
-      expect(disconnect).toHaveBeenCalled();
+      expect(img.fetchPriority).not.toBe('high');
+      expect(io.disconnect).toHaveBeenCalled();
     } finally {
-      if (original) window.IntersectionObserver = original;
-      else Reflect.deleteProperty(window, 'IntersectionObserver');
+      io.restore();
     }
   });
 
-  it('loads the first card image at once with high priority when the block opens the page', async () => {
-    const original = window.IntersectionObserver;
-    window.IntersectionObserver = jest.fn(() => ({
-      observe: jest.fn(),
-      disconnect: jest.fn(),
-    })) as unknown as typeof IntersectionObserver;
+  it('loads the first card image at once with high priority when the carousel is the first block', async () => {
+    const io = mockObserver();
     try {
       const block = buildBlock([['Tab', '/cf/a']]);
-      const main = document.createElement('main');
-      const section = document.createElement('div');
-      section.className = 'section';
-      section.append(block);
-      main.append(section);
-      document.body.append(main);
+      inFirstSection(block);
       await decorate(block);
       const img = block.querySelector<HTMLImageElement>('.culturist-carousel-card-slot-img')!;
       expect(img.getAttribute('src')).toBe('https://publish.example/content/dam/a.jpg');
       expect(img.fetchPriority).toBe('high');
     } finally {
-      if (original) window.IntersectionObserver = original;
-      else Reflect.deleteProperty(window, 'IntersectionObserver');
+      io.restore();
+    }
+  });
+
+  it('gives the first card image high priority when a later carousel is on screen at load', async () => {
+    const io = mockObserver();
+    try {
+      const block = buildBlock([['Tab', '/cf/a']]);
+      inFirstSection(block, 'awards-list');
+      await decorate(block);
+      const img = block.querySelector<HTMLImageElement>('.culturist-carousel-card-slot-img')!;
+      expect(img.hasAttribute('src')).toBe(false);
+      io.intersect(true, 300);
+      expect(img.getAttribute('src')).toBe('https://publish.example/content/dam/a.jpg');
+      expect(img.fetchPriority).toBe('high');
+    } finally {
+      io.restore();
     }
   });
 
