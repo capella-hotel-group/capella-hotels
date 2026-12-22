@@ -20,10 +20,10 @@ Each **Highlight Card** has: Card Image, Image Alt Text, Card Heading, Card Desc
 | Viewport            | Cards per view | Behaviour                                         |
 | ------------------- | -------------- | ------------------------------------------------- |
 | Mobile (< 768px)    | 1              | White arrows over the image and one dot per card. |
-| Tablet (768–1199px) | 2              | Arrows outside the images and one dot per pair.   |
+| Tablet (768–1199px) | 2              | Arrows outside the images and one dot per card.   |
 | Desktop (≥ 1200px)  | 4              | Arrows outside the images and one dot per card.   |
 
-Controls appear only when the cards overflow. The carousel advances one card at a time on mobile and desktop and two at a time on tablet. With an odd number of cards on tablet, the last card appears alongside the first before the carousel loops.
+Controls appear only when the cards overflow. The carousel advances one card at a time at every width.
 
 Use the arrows, drag, swipe horizontally, or scroll with Shift + wheel to change slides. To navigate with the keyboard, tab to the dots and use the arrow keys, Home or End. Vertical swipes scroll the page.
 

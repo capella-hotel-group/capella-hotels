@@ -1,5 +1,5 @@
 /* Featured Highlights (CAP-135): centred intro above a row of 4:5 highlight cards.
-   Mobile 1 / tablet 2 / desktop 4 cards per view; the track loops by pairs on tablet and singly elsewhere
+   Mobile 1 / tablet 2 / desktop 4 cards per view; the track loops one card at a time
    whenever there are more cards than fit, otherwise the row stays left-aligned. */
 
 .featured-highlights {

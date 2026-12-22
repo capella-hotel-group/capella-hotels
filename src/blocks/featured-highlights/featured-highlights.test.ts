@@ -132,7 +132,7 @@ describe('featured-highlights', () => {
 
   it.each([
     { viewport: 'mobile', desktop: false, tablet: false, cards: 4, dots: 4 },
-    { viewport: 'tablet', desktop: false, tablet: true, cards: 4, dots: 2 },
+    { viewport: 'tablet', desktop: false, tablet: true, cards: 4, dots: 4 },
     { viewport: 'desktop', desktop: true, tablet: false, cards: 4, dots: 0 },
     { viewport: 'desktop', desktop: true, tablet: false, cards: 3, dots: 0 },
     { viewport: 'desktop', desktop: true, tablet: false, cards: 7, dots: 7 },
@@ -151,7 +151,7 @@ describe('featured-highlights', () => {
     }
   });
 
-  it.each([4, 5])('advances by pairs and wraps both ways on tablet with %i cards', (count) => {
+  it.each([4, 5])('advances one card and wraps both ways on tablet with %i cards', (count) => {
     media.tablet = true;
     media.reducedMotion = true;
     const block = createBlock(count);
@@ -163,7 +163,7 @@ describe('featured-highlights', () => {
     const click = (name: string): void =>
       block.querySelector<HTMLButtonElement>(`[data-testid="featured-highlights-${name}"]`)!.click();
     click('next');
-    expect(track.style.transform).toContain(`${-(count + 2) * 300}px`);
+    expect(track.style.transform).toContain(`${-(count + 1) * 300}px`);
     click('previous');
     click('previous');
     expect(block.querySelector('.featured-highlights-dot:last-child')?.getAttribute('aria-current')).toBe('true');
@@ -173,10 +173,10 @@ describe('featured-highlights', () => {
 
   it.each([
     [0, 0],
-    [1, 0],
-    [2, 1],
-    [3, 1],
-    [4, 2],
+    [1, 1],
+    [2, 2],
+    [3, 3],
+    [4, 4],
   ])('keeps focused tablet card %i visible on page %i', (cardIndex, pageIndex) => {
     media.tablet = true;
     const block = createBlock(5);
@@ -191,7 +191,7 @@ describe('featured-highlights', () => {
     link.focus();
 
     const track = block.querySelector<HTMLElement>('.featured-highlights-track')!;
-    expect(track.style.transform).toBe(`translate3d(-${(5 + 2 * pageIndex) * 300}px, 0, 0)`);
+    expect(track.style.transform).toBe(`translate3d(-${(5 + pageIndex) * 300}px, 0, 0)`);
     expect(block.querySelectorAll('.featured-highlights-dot')[pageIndex]?.getAttribute('aria-current')).toBe('true');
   });
 
@@ -219,7 +219,7 @@ describe('featured-highlights', () => {
       },
     });
     try {
-      for (let i = 0; i < 7; i += 1) next.click();
+      for (let i = 0; i < 12; i += 1) next.click();
       expect(frames).toEqual(['', '']);
       expect(track.style.transform).toBe('translate3d(-2100px, 0, 0)');
     } finally {

@@ -27,7 +27,7 @@ export interface Carousel {
 }
 
 /**
- * The slider state: 1 / 2 / 4 cards per view, paired steps on tablet, and dots that mirror the active
+ * The slider state: 1 / 2 / 4 cards per view, one card per step, and dots that mirror the active
  * page. When loop clones surround the cards, autoplay, drag and wheel
  * keep moving the same way past the last card and the track then swaps the clone it landed on for
  * the identical real card, so the row never rewinds. With four cards or fewer on desktop nothing
@@ -55,11 +55,9 @@ export function createCarousel(
 
   const isScrollable = (): boolean => count > cardsPerView();
   const loops = (): boolean => lead > 0 && isScrollable();
-  // The editor keeps single-card offsets so rail selection can target any real card.
-  const stride = (): number => (loops() && cardsPerView() === 2 ? 2 : 1);
-  const pageCount = (): number => (loops() ? Math.ceil(count / stride()) : Math.max(1, count - cardsPerView() + 1));
+  const pageCount = (): number => (loops() ? count : Math.max(1, count - cardsPerView() + 1));
   const index = (): number => (((position - lead) % count) + count) % count;
-  const pageForCard = (cardIndex: number): number => Math.min(Math.floor(cardIndex / stride()), pageCount() - 1);
+  const pageForCard = (cardIndex: number): number => Math.min(cardIndex, pageCount() - 1);
   const page = (): number => pageForCard(index());
   const isRtl = (): boolean => getComputedStyle(track).direction === 'rtl';
 
@@ -70,7 +68,7 @@ export function createCarousel(
     return first && slide ? first.offsetLeft - slide.offsetLeft : 0;
   };
 
-  const stepWidth = (): number => Math.abs(positionOf(lead + stride()) - positionOf(lead)) || viewport.clientWidth;
+  const stepWidth = (): number => Math.abs(positionOf(lead + 1) - positionOf(lead)) || viewport.clientWidth;
 
   function applyTranslate(value: number, animate: boolean): void {
     if (animate) {
@@ -165,9 +163,8 @@ export function createCarousel(
     const pages = pageCount();
     const requested = page() + steps;
     const target = ((requested % pages) + pages) % pages;
-    // An odd tablet set wraps by one card from the last pair to the first.
     const cycle = Math.sign(requested - target) * count;
-    moveTo(lead + target * stride() + cycle, true);
+    moveTo(lead + target + cycle, true);
   }
 
   function schedule(): void {
@@ -178,7 +175,7 @@ export function createCarousel(
 
   function goTo(requested: number, animate = true): void {
     recenter();
-    moveTo(lead + stride() * Math.min(Math.max(requested, 0), pageCount() - 1), animate);
+    moveTo(lead + Math.min(Math.max(requested, 0), pageCount() - 1), animate);
   }
 
   function settle(offset: number, steps: number): void {
