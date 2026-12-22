@@ -12,8 +12,9 @@ export { normalizeChoice, resolveCardHref };
 const PERSISTED_QUERY = '/graphql/execute.json/capella-hotels/Filter-grid-card';
 const PAGE_SIZE = 6;
 
-/* Card timeline (ms): every card shrinks out, then the next set grows in, each staggered by
-   card. The section background and text colours run for exactly the same span. */
+/* Card timeline (ms): the shown cards shrink out, then the next set grows in, each staggered
+   by card. A new choice interrupts whatever is playing, so the grid always answers the click
+   at once. Durations mirror --filters-grid-card-out/-in in the CSS. */
 interface Motion {
   out: number;
   outStep: number;
@@ -21,8 +22,10 @@ interface Motion {
   inStep: number;
   reduced: boolean;
 }
-const FULL_MOTION: Motion = { out: 850, outStep: 60, in: 1300, inStep: 100, reduced: false };
+const FULL_MOTION: Motion = { out: 400, outStep: 30, in: 850, inStep: 55, reduced: false };
 const REDUCED_MOTION: Motion = { out: 300, outStep: 0, in: 400, inStep: 0, reduced: true };
+// Filters further down a long list leave and arrive together, so the swap time stays bounded.
+const SWAP_STAGGER_LIMIT = 6;
 const REVEAL_VIEWPORT_GAP = 40;
 
 // Without matchMedia (non-browser environments) every change is applied at once.
@@ -815,11 +818,14 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
       .catch((error: unknown) => console.error('Filters Grid: popup could not be opened.', error));
   };
   const filterButtons = new Map<HTMLButtonElement, { modeKey: string; tag: string }>();
-  let busy = false;
   // True while the outgoing cards shrink away; the list is about to be replaced, so no more are added.
   let leaving = false;
-  let queued: ViewState | undefined;
-  const pending = (): ViewState => queued || { mode: activeMode, tag: activeTag };
+  let leaveEndsAt = 0;
+  // Pending steps of the running card change and filter swap; a newer change cancels them.
+  let cardTimers: number[] = [];
+  let swapTimers: number[] = [];
+  const later = (timers: number[], run: () => void, delay: number) => timers.push(window.setTimeout(run, delay));
+  const pending = (): ViewState => ({ mode: activeMode, tag: activeTag });
 
   const defaultTagFor = (modeKey: string): string => {
     const mode = modes.find(({ key }) => key === modeKey);
@@ -956,26 +962,52 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
     void list.offsetWidth;
     items.forEach((item, index) => {
       const delay = motion.inStep * index;
-      window.setTimeout(() => {
-        item.classList.add('is-entering');
-        item.classList.remove('is-pre');
-      }, delay);
-      window.setTimeout(() => item.classList.remove('is-entering'), delay + motion.in + 100);
+      later(
+        cardTimers,
+        () => {
+          item.classList.add('is-entering');
+          item.classList.remove('is-pre');
+        },
+        delay,
+      );
+      later(cardTimers, () => item.classList.remove('is-entering'), delay + motion.in + 100);
     });
   }
 
   // Outgoing filters slide down and fade, incoming ones slide up; every item has its own speed.
   function swapFilters(previousMode: string, motion: Motion) {
+    swapTimers.forEach((timer) => window.clearTimeout(timer));
+    swapTimers = [];
     const buttonsOf = (modeKey: string) =>
       [...filterButtons].filter(([, { modeKey: key }]) => key === modeKey).map(([button]) => button);
-    const outs = buttonsOf(previousMode);
+    const step = (index: number) => Math.min(index, SWAP_STAGGER_LIMIT);
+    // The list on screen leaves, even when an earlier switch had not finished bringing in another one.
+    const shownMode = config.itemLayout
+      ? modes.find(({ source }) => source && !source.classList.contains('is-inactive'))?.key || previousMode
+      : undefined;
+    const outs = shownMode ? buttonsOf(shownMode) : [...filterButtons.keys()];
+    if (shownMode === activeMode) {
+      // Switched back to the list still on screen: settle it in place.
+      filterButtons.forEach((_, button) => {
+        button.classList.remove('is-swap-in', 'is-swap-out', 'is-swap-pre');
+        button.style.removeProperty('color');
+      });
+      updateSelection();
+      return;
+    }
+    filterButtons.forEach((_, button) => {
+      if (outs.includes(button)) return;
+      button.classList.remove('is-swap-in', 'is-swap-out', 'is-swap-pre');
+      button.style.removeProperty('color');
+    });
     // Outgoing filters keep the colour they had until they are gone; the new theme only reaches the incoming list.
     outs.forEach((button, index) => {
-      button.style.color = getComputedStyle(button).color;
-      button.style.setProperty('--filters-grid-swap-duration', `${motion.reduced ? 200 : 420 + index * 85}ms`);
-      window.setTimeout(() => button.classList.add('is-swap-out'), motion.reduced ? 0 : index * 35);
+      if (!button.style.color) button.style.color = getComputedStyle(button).color;
+      button.classList.remove('is-swap-in', 'is-swap-pre');
+      button.style.setProperty('--filters-grid-swap-duration', `${motion.reduced ? 200 : 260 + step(index) * 50}ms`);
+      later(swapTimers, () => button.classList.add('is-swap-out'), motion.reduced ? 0 : step(index) * 20);
     });
-    const outEnd = motion.reduced ? 200 : 420 + Math.max(0, outs.length - 1) * 120;
+    const outEnd = motion.reduced ? 200 : 260 + step(Math.max(0, outs.length - 1)) * 70;
     const prepare = (buttons: HTMLButtonElement[]) =>
       buttons.forEach((button) => {
         button.classList.remove('is-swap-in', 'is-swap-out');
@@ -983,39 +1015,44 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
       });
     let ins = config.itemLayout ? buttonsOf(activeMode) : [];
     prepare(ins);
-    window.setTimeout(() => {
-      if (config.itemLayout) {
-        outs.forEach((button) => {
-          button.classList.remove('is-swap-out');
-          button.style.removeProperty('color');
+    later(
+      swapTimers,
+      () => {
+        if (config.itemLayout) {
+          outs.forEach((button) => {
+            button.classList.remove('is-swap-out');
+            button.style.removeProperty('color');
+          });
+        } else {
+          ins = renderLegacyFilters();
+          prepare(ins);
+        }
+        updateSelection();
+        const incomingList = ins[0]?.parentElement;
+        if (incomingList) incomingList.scrollTo?.({ top: 0, left: 0 });
+        void filters.offsetWidth;
+        ins.forEach((button, index) => {
+          const duration = motion.reduced ? 250 : 450 + step(index) * 55;
+          const delay = motion.reduced ? 0 : step(index) * 30;
+          button.style.setProperty('--filters-grid-swap-duration', `${duration}ms`);
+          later(
+            swapTimers,
+            () => {
+              button.classList.add('is-swap-in');
+              button.classList.remove('is-swap-pre');
+            },
+            delay,
+          );
+          later(swapTimers, () => button.classList.remove('is-swap-in'), duration + delay + 50);
         });
-      } else {
-        ins = renderLegacyFilters();
-        prepare(ins);
-      }
-      updateSelection();
-      const incomingList = ins[0]?.parentElement;
-      if (incomingList) incomingList.scrollTo?.({ top: 0, left: 0 });
-      void filters.offsetWidth;
-      ins.forEach((button, index) => {
-        const duration = motion.reduced ? 250 : 640 + index * 90;
-        const delay = motion.reduced ? 0 : index * 45;
-        button.style.setProperty('--filters-grid-swap-duration', `${duration}ms`);
-        window.setTimeout(() => {
-          button.classList.add('is-swap-in');
-          button.classList.remove('is-swap-pre');
-        }, delay);
-        window.setTimeout(() => button.classList.remove('is-swap-in'), duration + delay + 50);
-      });
-    }, outEnd * 0.7);
+      },
+      outEnd * 0.7,
+    );
   }
 
-  // A new selection made while a change is still playing waits for it; the latest one wins.
+  // Every choice plays at once: cards still on screen shrink out from wherever they are,
+  // including ones that are half-way in, and the newest choice replaces any pending one.
   function apply(next: ViewState) {
-    if (busy) {
-      queued = next;
-      return;
-    }
     if (next.mode === activeMode && normalizeTagId(next.tag) === normalizeTagId(activeTag)) return;
     const previousMode = activeMode;
     const modeChanged = previousMode !== next.mode;
@@ -1032,15 +1069,24 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
       return;
     }
 
-    busy = true;
+    cardTimers.forEach((timer) => window.clearTimeout(timer));
+    cardTimers = [];
+    const now = performance.now();
+    const remaining = leaving ? Math.max(0, leaveEndsAt - now) : 0;
     leaving = true;
     reveal.setAttribute('aria-disabled', 'true');
     const outgoing = [...list.children] as HTMLElement[];
+    // Cards not yet grown have nothing to show; the rest leave in order from their current scale.
+    const staggered = outgoing.filter(
+      (item) => !item.classList.contains('is-leaving') && !item.classList.contains('is-pre'),
+    );
+    outgoing.forEach((item) => {
+      item.classList.remove('is-entering');
+      if (item.classList.contains('is-pre')) item.classList.add('is-leaving');
+    });
+    const outTime = Math.max(remaining, staggered.length ? motion.out + motion.outStep * (staggered.length - 1) : 0);
+    leaveEndsAt = now + outTime;
     const nextCards = filteredCards();
-    const incomingCount = Math.max(1, Math.min(nextCards.length, visibleCount));
-    const outTime = motion.out + motion.outStep * Math.max(0, outgoing.length - 1);
-    const inTime = motion.in + motion.inStep * (incomingCount - 1);
-    block.style.setProperty('--filters-grid-duration', `${outTime + inTime}ms`);
 
     if (modeChanged) swapFilters(previousMode, motion);
     updateSelection(!modeChanged);
@@ -1048,27 +1094,25 @@ function render(block: HTMLElement, config: BlockConfig, cards: FilterGridCard[]
     warmImages(nextCards.slice(0, visibleCount));
     if (!reveal.hidden && nextCards.length <= visibleCount) reveal.classList.add('is-concealed');
 
-    outgoing.forEach((item, index) =>
-      window.setTimeout(() => item.classList.add('is-leaving'), motion.outStep * index),
+    staggered.forEach((item, index) =>
+      later(cardTimers, () => item.classList.add('is-leaving'), motion.outStep * index),
     );
-    window.setTimeout(() => {
-      // Layout changes happen while no card is on screen.
-      leaving = false;
-      reveal.removeAttribute('aria-disabled');
-      const wasHidden = reveal.hidden;
-      enter(renderCards(true), motion);
-      if (wasHidden && !reveal.hidden) {
-        reveal.classList.add('is-concealed');
-        void reveal.offsetWidth;
-        reveal.classList.remove('is-concealed');
-      }
-      window.setTimeout(() => {
-        busy = false;
-        const queuedState = queued;
-        queued = undefined;
-        if (queuedState) apply(queuedState);
-      }, inTime);
-    }, outTime);
+    later(
+      cardTimers,
+      () => {
+        // Layout changes happen while no card is on screen.
+        leaving = false;
+        reveal.removeAttribute('aria-disabled');
+        const wasHidden = reveal.hidden;
+        enter(renderCards(true), motion);
+        if (wasHidden && !reveal.hidden) {
+          reveal.classList.add('is-concealed');
+          void reveal.offsetWidth;
+          reveal.classList.remove('is-concealed');
+        }
+      },
+      outTime,
+    );
   }
 
   const selectMode = (key: string) => {
