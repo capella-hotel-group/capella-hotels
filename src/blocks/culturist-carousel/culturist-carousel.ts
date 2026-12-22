@@ -1052,7 +1052,7 @@ export default async function decorate(block: HTMLElement): Promise<void> {
 
   // Keep the layout and text in place while deferring the original DAM images, including loop clones.
   // The first card image is the LCP when the carousel is on screen at load, so fetch it ahead of the rest:
-  // at once when the carousel is the first block, or as soon as the observer finds it in the viewport.
+  // at once when the carousel is the first block, or when the observer finds it already in the viewport.
   const prioritiseFirstImage = (): void => {
     const lcpImage = wrapper.querySelector<HTMLImageElement>(`${REAL_CARD_SELECTOR} img[data-carousel-src]`);
     if (lcpImage) lcpImage.fetchPriority = 'high';
@@ -1063,14 +1063,13 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     loadImages(wrapper);
     return;
   }
-  let firstCheck = true;
+  // The first callback comes while the section is still hidden (empty rect, not intersecting), so decide
+  // "on screen" from the first intersecting entry. Reached by scrolling, it is still below the fold.
   const observer = new IntersectionObserver(
     ([entry]) => {
-      const onScreen = firstCheck && !!entry && entry.boundingClientRect.top < window.innerHeight;
-      firstCheck = false;
       if (!entry?.isIntersecting) return;
       observer.disconnect();
-      if (onScreen) prioritiseFirstImage();
+      if (entry.boundingClientRect.top < window.innerHeight) prioritiseFirstImage();
       loadImages(wrapper);
     },
     { rootMargin: '500px 0px' },
