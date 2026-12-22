@@ -5,8 +5,11 @@ main .filters-grid {
     --filters-grid-body: var(--color-text-main-body);
     --filters-grid-muted: var(--color-text-action-inactive);
 
-    /* Set per change by filters-grid.ts to the full card out + in timeline. */
-    --filters-grid-duration: 2600ms;
+    /* Theme colours change with the click, while the tiles swap (see the timeline below). */
+    --filters-grid-duration: 900ms;
+    /* Tile timeline; filters-grid.ts schedules the same durations (FULL_MOTION). */
+    --filters-grid-card-out: 400ms;
+    --filters-grid-card-in: 850ms;
     --filters-grid-ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
     --filters-grid-ease-soft: cubic-bezier(0.45, 0, 0.55, 1);
     --filters-grid-ease-settle: cubic-bezier(0.16, 0.84, 0.3, 1);
@@ -540,12 +543,12 @@ main .filters-grid .filters-grid-card-item.is-leaving {
 
 main .filters-grid .filters-grid-card-item.is-leaving .filters-grid-card-action {
     transform: scale(0);
-    transition: transform 850ms var(--filters-grid-ease-leave);
+    transition: transform var(--filters-grid-card-out) var(--filters-grid-ease-leave);
 }
 
 main .filters-grid .filters-grid-card-item.is-leaving .filters-grid-card img {
     transform: scale(1.15);
-    transition: transform 850ms var(--filters-grid-ease-leave);
+    transition: transform var(--filters-grid-card-out) var(--filters-grid-ease-leave);
 }
 
 main .filters-grid .filters-grid-card-item.is-pre .filters-grid-card-action {
@@ -559,11 +562,11 @@ main .filters-grid .filters-grid-card-item.is-pre .filters-grid-card img {
 }
 
 main .filters-grid .filters-grid-card-item.is-entering .filters-grid-card-action {
-    transition: transform 1300ms var(--filters-grid-ease-settle);
+    transition: transform var(--filters-grid-card-in) var(--filters-grid-ease-settle);
 }
 
 main .filters-grid .filters-grid-card-item.is-entering .filters-grid-card img {
-    transition: transform 1300ms var(--filters-grid-ease-out);
+    transition: transform var(--filters-grid-card-in) var(--filters-grid-ease-out);
 }
 
 main .filters-grid .filters-grid-empty {
@@ -578,13 +581,13 @@ main .filters-grid .filters-grid-empty.is-pre {
 
 main .filters-grid .filters-grid-empty.is-entering {
     transition:
-        opacity 1000ms var(--filters-grid-ease-out),
-        transform 1000ms var(--filters-grid-ease-out);
+        opacity var(--filters-grid-card-in) var(--filters-grid-ease-out),
+        transform var(--filters-grid-card-in) var(--filters-grid-ease-out);
 }
 
 main .filters-grid .filters-grid-empty.is-leaving {
     opacity: 0;
-    transition: opacity 500ms var(--filters-grid-ease-soft);
+    transition: opacity var(--filters-grid-card-out) var(--filters-grid-ease-soft);
 }
 
 /* Figma Button/text-standard (Text link, Label): Calibre Light 16/18px, a 7% underline at a
