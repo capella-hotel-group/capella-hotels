@@ -1051,7 +1051,14 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   block.replaceChildren(seoHeading, wrapper);
 
   // Keep the layout and text in place while deferring the original DAM images, including loop clones.
-  if (isUniversalEditor() || typeof IntersectionObserver !== 'function') {
+  // In the first section the first card image is the LCP, so fetch it at once and ahead of the rest.
+  const inFirstSection =
+    !!block.closest('main') && block.closest('main > .section') === block.closest('main')?.firstElementChild;
+  if (inFirstSection) {
+    const lcpImage = wrapper.querySelector<HTMLImageElement>(`${REAL_CARD_SELECTOR} img[data-carousel-src]`);
+    if (lcpImage) lcpImage.fetchPriority = 'high';
+  }
+  if (inFirstSection || isUniversalEditor() || typeof IntersectionObserver !== 'function') {
     loadImages(wrapper);
     return;
   }

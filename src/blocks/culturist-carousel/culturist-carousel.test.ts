@@ -61,6 +61,30 @@ describe('culturist-carousel overlay toggle', () => {
     }
   });
 
+  it('loads the first card image at once with high priority when the block opens the page', async () => {
+    const original = window.IntersectionObserver;
+    window.IntersectionObserver = jest.fn(() => ({
+      observe: jest.fn(),
+      disconnect: jest.fn(),
+    })) as unknown as typeof IntersectionObserver;
+    try {
+      const block = buildBlock([['Tab', '/cf/a']]);
+      const main = document.createElement('main');
+      const section = document.createElement('div');
+      section.className = 'section';
+      section.append(block);
+      main.append(section);
+      document.body.append(main);
+      await decorate(block);
+      const img = block.querySelector<HTMLImageElement>('.culturist-carousel-card-slot-img')!;
+      expect(img.getAttribute('src')).toBe('https://publish.example/content/dam/a.jpg');
+      expect(img.fetchPriority).toBe('high');
+    } finally {
+      if (original) window.IntersectionObserver = original;
+      else Reflect.deleteProperty(window, 'IntersectionObserver');
+    }
+  });
+
   it.each([
     [['Tab', '/cf/a'], false],
     [['Tab', '/cf/a', 'true'], false],
