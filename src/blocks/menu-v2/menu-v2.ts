@@ -1,5 +1,6 @@
 import { moveInstrumentation } from '@/app/scripts';
 import { applyBlockIdentity } from '@/utils/block-identity';
+import { setupCardParallax, setupCardReveal, setupCardSlider, reducedMotion } from '@/utils/card-slider';
 import { isUniversalEditor } from '@/utils/env';
 
 /*
@@ -16,13 +17,7 @@ const CARD_MODEL = 'menu-v2-card';
 const CONTENT_ROWS = 2;
 const DEFAULT_LINK_LABEL = 'View Menu';
 
-// Exported from the Figma "arrow-icon" component (28x28); fill is currentColor.
-const ARROW_PATHS: Record<'prev' | 'next', string> = {
-  prev: 'M19.71 4C15.98 7.16 12.47 10.56 9 14C10.79 15.78 12.59 17.56 14.44 19.27C15.96 20.68 18.13 22.69 19.71 24C16.71 20.46 11 14 11 14C11 14 18.2116 5.76279 19.71 4Z',
-  next: 'M9 4C12.73 7.16 16.24 10.56 19.71 14C17.92 15.78 16.12 17.56 14.27 19.27C12.75 20.68 10.58 22.69 9 24C12 20.46 17.5 14 17.5 14C17.5 14 10.4984 5.76279 9 4Z',
-};
-
-let blockCount = 0;
+const SLIDER = { prefix: BLOCK, labels: { previous: 'Previous menu', next: 'Next menu' } };
 
 function textOf(node?: Node | null): string {
   return node?.textContent?.trim() || '';
@@ -36,10 +31,6 @@ function create<K extends keyof HTMLElementTagNameMap>(tag: K, className?: strin
 
 function cellsOf(row: Element): HTMLElement[] {
   return [...row.querySelectorAll<HTMLElement>(':scope > div')];
-}
-
-function prefersReducedMotion(): boolean {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
 }
 
 // in the editor every item row carries its model; published markup falls back to the cell shape
@@ -66,16 +57,6 @@ function fill(target: HTMLElement, cell: Element): HTMLElement {
 function hasLabel(anchor: HTMLAnchorElement): boolean {
   const text = textOf(anchor);
   return !!text && text !== anchor.getAttribute('href')?.trim() && text !== anchor.href;
-}
-
-function createArrow(direction: 'prev' | 'next', controls: string): HTMLButtonElement {
-  const button = create('button', `${BLOCK}-arrow ${BLOCK}-arrow-${direction}`);
-  button.type = 'button';
-  button.setAttribute('aria-label', direction === 'prev' ? 'Previous menu' : 'Next menu');
-  button.setAttribute('aria-controls', controls);
-  button.dataset.testid = `${BLOCK}-${direction === 'prev' ? 'previous' : 'next'}`;
-  button.innerHTML = `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" focusable="false"><path d="${ARROW_PATHS[direction]}" fill="currentColor"/></svg>`;
-  return button;
 }
 
 /* ---------- intro ---------- */
@@ -150,7 +131,6 @@ function decorateLink(cell: HTMLElement, title: string): boolean {
 function decorateCard(row: HTMLElement, index: number): void {
   row.classList.add(`${BLOCK}-card`);
   row.setAttribute('role', 'listitem');
-  row.style.setProperty(`--${BLOCK}-index`, String(index));
 
   const { media, title, description, link } = sortCells(row);
 
@@ -158,7 +138,7 @@ function decorateCard(row: HTMLElement, index: number): void {
     media.classList.add(`${BLOCK}-card-media`);
     const img = media.querySelector('img');
     if (img) {
-      img.loading = 'lazy';
+      img.loading = index < 2 ? 'eager' : 'lazy';
       img.decoding = 'async';
       if (!img.hasAttribute('alt')) img.alt = '';
     }
@@ -187,60 +167,7 @@ function decorateCard(row: HTMLElement, index: number): void {
   row.append(body);
 }
 
-/* ---------- carousel ---------- */
-
-function setupCarousel(block: HTMLElement, track: HTMLElement, prev: HTMLButtonElement, next: HTMLButtonElement): void {
-  const sync = (): void => {
-    const max = track.scrollWidth - track.clientWidth;
-    const atStart = track.scrollLeft <= 1;
-    const atEnd = track.scrollLeft >= max - 1;
-    // keep keyboard focus inside the carousel when the focused arrow disappears
-    if (atStart && document.activeElement === prev && !atEnd) next.focus();
-    if (atEnd && document.activeElement === next && !atStart) prev.focus();
-    prev.disabled = atStart;
-    next.disabled = atEnd;
-  };
-
-  const step = (): number => {
-    const [first, second] = [...track.children] as HTMLElement[];
-    if (!first) return track.clientWidth;
-    return second ? second.offsetLeft - first.offsetLeft : first.offsetWidth;
-  };
-
-  const go = (direction: 1 | -1): void => {
-    track.scrollBy({ left: direction * step(), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-  };
-
-  prev.addEventListener('click', () => go(-1));
-  next.addEventListener('click', () => go(1));
-  track.addEventListener('scroll', sync, { passive: true });
-  if ('ResizeObserver' in window) new ResizeObserver(sync).observe(track);
-  sync();
-
-  // selecting a card in the editor rail scrolls it into view
-  block.addEventListener('aue:ui-select', (event: Event) => {
-    const card = (event.target as Element | null)?.closest?.<HTMLElement>(`.${BLOCK}-card`);
-    if (card && track.contains(card)) track.scrollTo({ left: card.offsetLeft - track.offsetLeft });
-  });
-}
-
-function setupReveal(block: HTMLElement): void {
-  if (isUniversalEditor() || prefersReducedMotion() || !('IntersectionObserver' in window)) return;
-
-  block.classList.add(`${BLOCK}-reveal`);
-  const observer = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      block.classList.add('is-visible');
-      observer.disconnect();
-    },
-    { rootMargin: '0px 0px -8% 0px' },
-  );
-  observer.observe(block);
-}
-
 export default function decorate(block: HTMLElement): void {
-  blockCount += 1;
   block.dataset.testid = BLOCK;
 
   const rows = [...block.children] as HTMLElement[];
@@ -259,7 +186,6 @@ export default function decorate(block: HTMLElement): void {
   carousel.setAttribute('aria-label', textOf(headingRow) || 'Menus');
 
   const track = create('div', `${BLOCK}-track`);
-  track.id = `${BLOCK}-track-${blockCount}`;
   track.setAttribute('role', 'list');
   // scrollable content must be reachable by keyboard even when no card has a link
   track.tabIndex = 0;
@@ -268,12 +194,12 @@ export default function decorate(block: HTMLElement): void {
     track.append(row);
   });
 
-  const prev = createArrow('prev', track.id);
-  const next = createArrow('next', track.id);
-  carousel.append(track, prev, next);
-
+  carousel.append(track);
   block.append(intro, carousel);
 
-  setupCarousel(block, track, prev, next);
-  setupReveal(block);
+  if (!cardRows.length) return;
+  setupCardSlider(carousel, track, cardRows, SLIDER);
+  if (isUniversalEditor() || reducedMotion()) return;
+  setupCardReveal(block, cardRows, SLIDER);
+  setupCardParallax(block, track, cardRows, SLIDER);
 }

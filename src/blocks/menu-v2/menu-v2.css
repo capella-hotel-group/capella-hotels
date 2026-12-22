@@ -136,6 +136,28 @@
             padding-inline: 0;
             scroll-padding-inline: 0;
         }
+
+        @media (pointer: fine) {
+            cursor: grab;
+        }
+
+        /* the shared card slider drives these while it moves the track itself */
+        &:is(.is-gliding, .is-dragging, .is-wheeling) {
+            scroll-snap-type: none;
+        }
+
+        /* touch can't scroll the track mid-glide, so nothing fights the glide */
+        &.is-gliding {
+            overflow-x: hidden;
+        }
+
+        &.is-dragging {
+            cursor: grabbing;
+
+            .menu-v2-card {
+                pointer-events: none;
+            }
+        }
     }
 
     .menu-v2-arrow {
@@ -182,7 +204,7 @@
     }
 
     /* the 44px hit area is centred on the 28px Figma icon */
-    .menu-v2-arrow-prev {
+    .menu-v2-arrow-previous {
         left: calc(var(--menu-v2-arrow-inset) - (var(--menu-v2-arrow-hit) - 28px) / 2);
     }
 
@@ -358,29 +380,36 @@
         }
     }
 
-    /* ---------- entrance ---------- */
+    /* ---------- entrance and parallax (card-slider) ---------- */
 
-    /* the card itself only fades: moving a snap target would shift the track's
-       snap position, so the slide runs on its layers instead */
-    &.menu-v2-reveal .menu-v2-card {
-        --menu-v2-delay: calc(var(--menu-v2-index, 0) * 80ms);
-
-        opacity: 0;
-        transition: opacity 0.9s var(--menu-v2-ease) var(--menu-v2-delay);
-
-        .menu-v2-card-media,
-        .menu-v2-card-body {
-            translate: 40px 0;
-            transition: translate 1s var(--menu-v2-ease) var(--menu-v2-delay);
+    @media (prefers-reduced-motion: no-preference) {
+        &.menu-v2-animate .menu-v2-card {
+            opacity: 0;
+            transform: translateX(40px);
+            transition:
+                opacity 0.9s var(--menu-v2-ease),
+                transform 1s var(--menu-v2-ease);
         }
-    }
 
-    &.menu-v2-reveal.is-visible .menu-v2-card {
-        opacity: 1;
+        &.menu-v2-animate.menu-v2-visible .menu-v2-card {
+            opacity: 1;
+            transform: none;
+        }
 
-        .menu-v2-card-media,
-        .menu-v2-card-body {
-            translate: 0;
+        /* snap areas follow the entrance transform, so snapping waits until the cards land */
+        &.menu-v2-animate:not(.menu-v2-revealed) .menu-v2-track {
+            scroll-snap-type: none;
+        }
+
+        /* the photo is oversized so the drift never shows the card's edge */
+        &.menu-v2-parallax .menu-v2-card-media img {
+            position: absolute;
+            inset-block-start: -12%;
+            inset-inline-start: -6%;
+            width: 112%;
+            max-width: none;
+            height: 124%;
+            translate: var(--menu-v2-drift-x, 0) var(--menu-v2-drift-y, 0);
         }
     }
 
