@@ -224,12 +224,7 @@ export function createCarousel(
 
   function goTo(requested: number, animate = true): void {
     recenter();
-    const target = Math.min(Math.max(requested, 0), pageCount() - 1);
-    const inMotion = animate && loops() && track.style.transition !== 'none';
-    const distance = lead + target - (inMotion ? visualPosition() : position);
-    // Use the nearer loop copy for dot navigation. Keep ties in the requested direction.
-    const wrap = animate && loops() && Math.abs(distance) > count / 2;
-    moveTo(lead + target - (wrap ? Math.sign(distance) * count : 0), animate);
+    moveTo(lead + Math.min(Math.max(requested, 0), pageCount() - 1), animate);
   }
 
   function settle(offset: number, steps: number): void {

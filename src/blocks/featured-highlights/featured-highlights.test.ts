@@ -161,29 +161,6 @@ describe('featured-highlights', () => {
     }
   });
 
-  it.each([5, 7])('takes the shorter route between dots with %i cards', (count) => {
-    media.desktop = true;
-    const block = createBlock(count);
-    decorate(block);
-    block.querySelectorAll<HTMLElement>('.featured-highlights-card').forEach((card, index) => {
-      Object.defineProperty(card, 'offsetLeft', { value: index * 300 });
-    });
-    const dots = block.querySelectorAll<HTMLButtonElement>('.featured-highlights-dot');
-    const track = block.querySelector<HTMLElement>('.featured-highlights-track')!;
-    const jump = (index: number, slide: number) => {
-      dots[index]!.click();
-      expect(dots[index]!.getAttribute('aria-current')).toBe('true');
-      expect(track.style.transform).toBe(`translate3d(-${slide * 300}px, 0, 0)`);
-      track.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'transform' }));
-    };
-
-    jump(count - 1, count - 1);
-    jump(0, count * 2);
-    jump(2, count + 2);
-    jump(0, count);
-    jump(count - 2, count - 2);
-  });
-
   it.each([4, 5])('advances one card and wraps both ways on tablet with %i cards', (count) => {
     media.tablet = true;
     media.reducedMotion = true;
@@ -344,7 +321,7 @@ describe('featured-highlights', () => {
     dots[0]!.click();
     expect(resets).toEqual([1, 2, 3, 2, 1, 0]);
     dots[6]!.click();
-    expect(resets).toEqual([1, 2, 3, 2, 1, 0, 6]);
+    expect(resets).toEqual([1, 2, 3, 2, 1, 0, 1, 2, 3, 4, 5, 6]);
   });
 
   it('keeps an exposed loop copy visible when reversing before the slide settles', () => {

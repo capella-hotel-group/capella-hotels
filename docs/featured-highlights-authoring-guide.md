@@ -22,7 +22,7 @@ Each **Highlight Card** has: Card Image, Image Alt Text, Card Heading, Card Desc
 | Tablet (768–1199px) | 2              | Arrows outside the images and one dot per card.   |
 | Desktop (≥ 1200px)  | 4              | Arrows outside the images and one dot per card.   |
 
-Controls appear only when the cards overflow. Arrows and autoplay advance one card at a time at every width. Selecting a dot takes the shorter route around the loop, so the first and last dots are one step apart.
+Controls appear only when the cards overflow. The carousel advances one card at a time at every width.
 
 Use the arrows, drag, swipe horizontally, or scroll with Shift + wheel to change slides. To navigate with the keyboard, tab to the dots and use the arrow keys, Home or End. Vertical swipes scroll the page.
 
