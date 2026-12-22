@@ -7,7 +7,6 @@ Centred introduction above a row of 4:5 highlight cards (e.g. "Guest Privileges 
 | Field               | Required | Notes                                                   |
 | ------------------- | -------- | ------------------------------------------------------- |
 | Block ID            | No       | Anchor id for the block.                                |
-| Data Test ID        | No       | `data-test-id` for QA automation.                       |
 | Eyebrow Text        | No       | Small uppercase label; hidden when empty.               |
 | Main Heading        | Yes      | Use a line break to split it over two lines.            |
 | Section Description | Yes      | Centred paragraph below the heading.                    |
