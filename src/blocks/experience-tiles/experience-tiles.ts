@@ -1,3 +1,4 @@
+import { whenNear } from '@/utils/when-near';
 import { buildControls, LABELS, type CarouselControls } from './lib/a11y-controls';
 import { CarouselController } from './lib/carousel-controller';
 import { buildSlide } from './lib/dom-builder';
@@ -147,23 +148,6 @@ function preloadNeighbours(slides: HTMLElement[], index: number): void {
       img.setAttribute('loading', 'eager');
     }),
   );
-}
-
-function whenNear(block: HTMLElement, callback: () => void): () => void {
-  if (typeof IntersectionObserver === 'undefined') {
-    callback();
-    return () => {};
-  }
-  const observer = new IntersectionObserver(
-    (records) => {
-      if (!records.some((record) => record.isIntersecting)) return;
-      observer.disconnect();
-      callback();
-    },
-    { rootMargin: '100% 0px' },
-  );
-  observer.observe(block);
-  return () => observer.disconnect();
 }
 
 export default function decorate(block: HTMLElement): void {
