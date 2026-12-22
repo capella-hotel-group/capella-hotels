@@ -17,11 +17,6 @@
     }
 }
 
-/* Sections stack at z-index 2. Keep open flyouts above the next section. */
-main > .section:has(.booking-search .booking-search-field.is-open) {
-    z-index: 3;
-}
-
 /* layout */
 
 .booking-search .booking-search-form {
@@ -599,5 +594,6 @@ html[dir='rtl'] .booking-search .booking-search-calendar-next::before {
 }
 
 .booking-search .booking-search-submit[aria-disabled='true'] {
+    color: var(--color-text-action-inactive);
     cursor: default;
 }
