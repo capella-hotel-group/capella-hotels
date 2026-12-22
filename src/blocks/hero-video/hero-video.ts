@@ -383,7 +383,8 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   const isLiveConnected = (node: Element): boolean => node.isConnected && node.ownerDocument.defaultView !== null;
   const firstItem = items[state.activeIndex];
   if (firstItem) {
-    if (isAuthoring) media.setPoster(firstItem);
+    // Paint the poster immediately, independently of the deferred video startup.
+    media.setPoster(firstItem);
     const startFirstLoad = (): void => {
       goTo(state.activeIndex, false);
       // Self-healing "auto-click": on soft-nav mounts play() sometimes succeeds silently (no
