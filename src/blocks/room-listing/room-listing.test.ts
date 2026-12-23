@@ -69,7 +69,6 @@ const LABEL_ORDER = [
   'allFilter',
   'floorPlan',
   'view360',
-  'gallery',
   'loading',
   'noRooms',
   'unavailable',
@@ -447,6 +446,22 @@ describe('room-listing', () => {
 
     expect(block.querySelector('[data-testid="room-listing-discover"]')).toBeNull();
     expect(block.querySelector('.room-listing-review-link')).toBeNull();
+  });
+
+  it('renders floor plan and 360 review links but not gallery links', async () => {
+    const block = await render(
+      ['floorPlan', '360', 'gallery'].map((type, index) =>
+        room(index + 1, 'rooms', { reviewLinkType: type, reviewLinkUrl: `https://example.com/${type}` }),
+      ),
+      '3',
+      '',
+      FOLDER_CELL,
+      labelRows({ floorPlan: 'Plan', view360: 'Tour' }),
+    );
+    const cards = visibleCards(block);
+    expect(cards[0]!.querySelector('.room-listing-review-link')?.textContent).toBe('Plan');
+    expect(cards[1]!.querySelector('.room-listing-review-link')?.textContent).toBe('Tour');
+    expect(cards[2]!.querySelector('.room-listing-review-link')).toBeNull();
   });
 });
 

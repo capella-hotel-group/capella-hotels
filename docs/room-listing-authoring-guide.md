@@ -15,23 +15,23 @@ Properties are split into three tabs in the Universal Editor.
 
 ### List Details
 
-| Field                           | Purpose                                                                                                |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Block ID                        | Optional `id` attribute, usable as an anchor target.                                                   |
-| Data Test ID                    | Optional `data-test-id` for QA automation.                                                             |
-| Eyebrow                         | Small text above the title.                                                                            |
-| Title                           | Rich text. Each paragraph or soft line break renders on its own row, and every second row is indented. |
-| Enable Category Filters         | Shows the room type selection bar above the cards. On by default.                                      |
-| Room Type Root Tag              | Tag whose direct children become the filters. No default. If empty, no filter bar is shown.            |
-| Accommodation Fragments Folder  | **Required.** DAM folder holding the room Content Fragments. Without it, no rooms are listed.          |
-| Items Per Page                  | Rooms shown first and revealed on each "Show more" click. Default 6, minimum 1.                        |
-| Show More Label                 | Defaults to "Show more".                                                                               |
-| Compare Checkbox Label          | Label beside each card's compare checkbox. Defaults to "Compare".                                      |
-| All Filter Label                | First filter option. Defaults to "All".                                                                |
-| Floor Plan / 360 View / Gallery | Labels of the icon links on the card image. Default to "Floor plan", "360 view" and "Gallery".         |
-| Loading Message                 | Shown while rooms load. Defaults to "Loading rooms…".                                                  |
-| No Rooms Message                | Shown when there are no rooms, or a filter matches nothing. Defaults to "No rooms are available.".     |
-| Rooms Unavailable Message       | Shown when loading rooms fails. Defaults to "Rooms are not available right now.".                      |
+| Field                          | Purpose                                                                                                |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Block ID                       | Optional `id` attribute, usable as an anchor target.                                                   |
+| Data Test ID                   | Optional `data-test-id` for QA automation.                                                             |
+| Eyebrow                        | Small text above the title.                                                                            |
+| Title                          | Rich text. Each paragraph or soft line break renders on its own row, and every second row is indented. |
+| Enable Category Filters        | Shows the room type selection bar above the cards. On by default.                                      |
+| Room Type Root Tag             | Tag whose direct children become the filters. No default. If empty, no filter bar is shown.            |
+| Accommodation Fragments Folder | **Required.** DAM folder holding the room Content Fragments. Without it, no rooms are listed.          |
+| Items Per Page                 | Rooms shown first and revealed on each "Show more" click. Default 6, minimum 1.                        |
+| Show More Label                | Defaults to "Show more".                                                                               |
+| Compare Checkbox Label         | Label beside each card's compare checkbox. Defaults to "Compare".                                      |
+| All Filter Label               | First filter option. Defaults to "All".                                                                |
+| Floor Plan / 360 View          | Labels of the icon links on the card image. Default to "Floor plan" and "360 view".                    |
+| Loading Message                | Shown while rooms load. Defaults to "Loading rooms…".                                                  |
+| No Rooms Message               | Shown when there are no rooms, or a filter matches nothing. Defaults to "No rooms are available.".     |
+| Rooms Unavailable Message      | Shown when loading rooms fails. Defaults to "Rooms are not available right now.".                      |
 
 ### Comparison Tray
 
@@ -67,16 +67,16 @@ Any label left empty uses its default.
 
 Each fragment in the folder supplies one card. A fragment without a **title** is skipped.
 
-| Fragment field                                                                  | Used for                                                                                            |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| title                                                                           | Card and overlay title.                                                                             |
-| description                                                                     | Card description (plain text).                                                                      |
-| carouselImages, carouselImageAltText                                            | Card image carousel and its alt text.                                                               |
-| category                                                                        | Tag that decides which filter the room belongs to, and the "Room type" row in the overlay.          |
-| specifications: size, guests, view, bed, livingSpace, highlights                | Card specs (size, guests, view) and the overlay comparison rows (all six, plus room type).          |
-| reviewLinkType, reviewLinkUrl                                                   | Icon link on the card image. Type is `floorPlan`, `360` or `gallery`; any other type shows no link. |
-| availabilityctalabel, availabilityCtaInternalLink / ExternalLink / OpenInNewTab | Primary button. An internal page link wins over the external URL.                                   |
-| detailsCtaLabel, detailsCtaInternalLink / ExternalLink / OpenInNewTab           | Secondary text link, with the same link rules.                                                      |
+| Fragment field                                                                  | Used for                                                                                   |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| title                                                                           | Card and overlay title.                                                                    |
+| description                                                                     | Card description (plain text).                                                             |
+| carouselImages, carouselImageAltText                                            | Card image carousel and its alt text.                                                      |
+| category                                                                        | Tag that decides which filter the room belongs to, and the "Room type" row in the overlay. |
+| specifications: size, guests, view, bed, livingSpace, highlights                | Card specs (size, guests, view) and the overlay comparison rows (all six, plus room type). |
+| reviewLinkType, reviewLinkUrl                                                   | Icon link on the card image. Type is `floorPlan` or `360`; any other type shows no link.   |
+| availabilityctalabel, availabilityCtaInternalLink / ExternalLink / OpenInNewTab | Primary button. An internal page link wins over the external URL.                          |
+| detailsCtaLabel, detailsCtaInternalLink / ExternalLink / OpenInNewTab           | Secondary text link, with the same link rules.                                             |
 
 - A CTA with an empty label, or with no link, is **not rendered**. There is no default CTA text.
 - Only `http(s)` and same-site links are accepted; other URLs are dropped.
@@ -101,6 +101,6 @@ The filter labels use the tag titles. Room types appear in the order the rooms a
 
 ## Editing Notes
 
-- The model fields are read **by position**. Pages authored before fields were added or reordered need to be opened and re-saved in the Universal Editor.
+- The model fields are read **by position**. After removal of the Gallery Link Label field, open and re-save existing pages in the Universal Editor, then preview and verify their labels before publishing.
 - Do not reorder the fields in `src/blocks/room-listing/_room-listing.json` without updating the matching order in `room-listing.ts` and the tests.
 - After changing the model, run `npm run build:json`.
