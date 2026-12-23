@@ -754,6 +754,31 @@ describe('hero-banner-overview', () => {
       expect(listen.mock.calls.filter(([type]) => type === 'resize')).toHaveLength(0);
     });
 
+    it('builds the bar once a hero decorated in a fragment reaches the page', async () => {
+      const resized: Array<() => void> = [];
+      global.ResizeObserver = class {
+        constructor(callback: () => void) {
+          resized.push(callback);
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      } as unknown as typeof ResizeObserver;
+      // fragment.ts decorates inside a detached <main>, then moves the result into the page.
+      const main = document.createElement('main');
+      const block = buildAccommodationBlock();
+      main.append(block);
+      decorate(block);
+      await settle();
+      expect(bars(block)).toHaveLength(0);
+
+      document.body.append(block);
+      resized.forEach((notify) => notify());
+      await settle();
+
+      expect(bars(block)).toHaveLength(1);
+    });
+
     it('removes the slot when the bar module fails to load', async () => {
       const log = jest.spyOn(console, 'error').mockImplementation(() => {});
       jest.doMock('./lib/accommodation-bar', () => {

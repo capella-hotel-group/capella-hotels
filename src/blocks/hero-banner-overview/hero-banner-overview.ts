@@ -217,6 +217,23 @@ function animateEntrance(block: HTMLElement, mediaEl: HTMLImageElement | HTMLVid
   });
 }
 
+// A hero in a fragment is decorated detached and moved into the page afterwards. Observing the element
+// itself needs no global listener, so a hero that never arrives leaves nothing behind.
+function whenConnected(el: Element): Promise<void> {
+  return new Promise((resolve) => {
+    if (el.isConnected) {
+      resolve();
+      return;
+    }
+    const observer = new ResizeObserver(() => {
+      if (!el.isConnected) return;
+      observer.disconnect();
+      resolve();
+    });
+    observer.observe(el);
+  });
+}
+
 // The bar is optional: the hero never waits for it, and gives its space back if it cannot load.
 async function loadFloatingBar(block: HTMLElement, slot: HTMLElement, config: AccommodationConfig): Promise<void> {
   try {
@@ -227,8 +244,8 @@ async function loadFloatingBar(block: HTMLElement, slot: HTMLElement, config: Ac
       import('./lib/bar-styles').then(({ loadBarStyles }) => loadBarStyles()),
     ]);
     if (styled.includes(false)) throw new Error('stylesheet unavailable');
-    // Re-rendered while loading: building now would leave window listeners behind.
-    if (!slot.isConnected) return;
+    // Building for a detached slot would leave window listeners behind if it was re-rendered meanwhile.
+    await whenConnected(slot);
     const bar = buildAccommodationBar(config);
     slot.append(bar.root);
     watchBar(slot, bar);
