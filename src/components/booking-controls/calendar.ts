@@ -1,7 +1,8 @@
 import { addDays, fromIso, sameDay, startOfDay, toIso } from './dates';
 import { el } from './dom';
-import { BLOCK } from './types';
 import type { Selection } from './types';
+
+const BLOCK = 'booking-controls';
 
 export interface Calendar {
   root: HTMLElement;
@@ -10,7 +11,12 @@ export interface Calendar {
   focusDay: () => void;
 }
 
-export function buildCalendar(lang: string, selection: Selection, onChange: () => void): Calendar {
+export function buildCalendar(
+  lang: string,
+  selection: Selection,
+  onChange: () => void,
+  testIdPrefix: string,
+): Calendar {
   const monthYearFormat = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' });
   const weekdayFormat = new Intl.DateTimeFormat(lang, { weekday: 'short' });
   const dayLabelFormat = new Intl.DateTimeFormat(lang, { dateStyle: 'full' });
@@ -25,11 +31,11 @@ export function buildCalendar(lang: string, selection: Selection, onChange: () =
   const prev = el('button', `${BLOCK}-calendar-prev`);
   prev.type = 'button';
   prev.setAttribute('aria-label', 'Previous month');
-  prev.dataset.testid = `${BLOCK}-calendar-previous`;
+  prev.dataset.testid = `${testIdPrefix}-calendar-previous`;
   const next = el('button', `${BLOCK}-calendar-next`);
   next.type = 'button';
   next.setAttribute('aria-label', 'Next month');
-  next.dataset.testid = `${BLOCK}-calendar-next`;
+  next.dataset.testid = `${testIdPrefix}-calendar-next`;
   const title = el('div', `${BLOCK}-calendar-title`);
   const header = el('div', `${BLOCK}-calendar-header`);
   header.append(prev, title, next);

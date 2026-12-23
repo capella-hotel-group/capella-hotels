@@ -1,5 +1,5 @@
 import { getBasePathBasedOnEnv } from '@/utils/env';
-import type { Location } from './types';
+import type { Location } from '@/components/booking-controls/types';
 
 const QUERY = '/graphql/execute.json/capella-hotels/Booking-locations';
 

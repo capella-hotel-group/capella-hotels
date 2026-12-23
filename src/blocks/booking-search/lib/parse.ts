@@ -1,5 +1,7 @@
-import { BLOCK, DEFAULT_LIMITS } from './types';
-import type { BookingConfig, Limits, Location } from './types';
+import { DEFAULT_LIMITS } from '@/components/booking-controls/types';
+import type { Limits, Location } from '@/components/booking-controls/types';
+import { BLOCK } from './types';
+import type { BookingConfig } from './types';
 
 const ITEM_MODEL = 'booking-search-location';
 

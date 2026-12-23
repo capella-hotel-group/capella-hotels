@@ -1,6 +1,7 @@
 import { el, nextId } from './dom';
-import { BLOCK } from './types';
 import type { Range, Selection } from './types';
+
+const BLOCK = 'booking-controls';
 
 export function buildCounter(
   name: 'adults' | 'children',
@@ -8,6 +9,7 @@ export function buildCounter(
   labelText: string,
   selection: Selection,
   onChange: () => void,
+  testIdPrefix: string,
 ): HTMLElement {
   const row = el('div', `${BLOCK}-counter`);
   const id = `${BLOCK}-counter-${name}-${nextId()}`;
@@ -19,7 +21,7 @@ export function buildCounter(
     const node = el('button', `${BLOCK}-counter-button ${BLOCK}-counter-${action}`);
     node.type = 'button';
     node.setAttribute('aria-label', `${action === 'decrease' ? 'Decrease' : 'Increase'} ${labelText}`);
-    node.dataset.testid = `${BLOCK}-${name}-${action}`;
+    node.dataset.testid = `${testIdPrefix}-${name}-${action}`;
     return node;
   };
   const decrease = button('decrease');

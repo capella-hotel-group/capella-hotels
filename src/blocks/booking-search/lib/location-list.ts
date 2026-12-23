@@ -1,6 +1,6 @@
-import { el } from './dom';
+import { el } from '@/components/booking-controls/dom';
+import type { Location } from '@/components/booking-controls/types';
 import { BLOCK } from './types';
-import type { Location } from './types';
 
 export interface LocationList {
   list: HTMLUListElement;
