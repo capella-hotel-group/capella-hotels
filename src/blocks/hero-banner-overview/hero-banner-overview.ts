@@ -2,13 +2,9 @@ import { whenNear } from '@/utils/when-near';
 import { moveInstrumentation } from '@/app/scripts.js';
 import { applyBlockIdentity } from '@/utils/block-identity.js';
 import { resolveDAMUrl } from '@/utils/env.js';
+import { parseHeroRows } from './lib/parse';
 
 const BLOCK = 'hero-banner-overview';
-// eyebrow, heading and description are never conditional, so they always close the block
-const TEXT_ROW_COUNT = 3;
-const IDENTITY_ROW_COUNT = 2;
-const MEDIA_TYPES = ['image', 'video'];
-const BOOLEAN_TEXTS = ['true', 'false', 'yes', 'no'];
 const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
 
 const LABEL_PAUSE = 'Pause background video';
@@ -27,45 +23,7 @@ interface BackgroundVideo {
   start: () => void;
 }
 
-interface RowLayout {
-  identityCount: number;
-  isVideo: boolean;
-  assetRow?: HTMLElement;
-  videoAltRow?: HTMLElement;
-  mobileRow?: HTMLElement;
-  overlayRow?: HTMLElement;
-  textRows: HTMLElement[];
-}
-
 const textOf = (el?: Element | null): string => el?.textContent?.trim() ?? '';
-const hasMedia = (row: Element): boolean => row.querySelector('picture, img, a[href]') !== null;
-
-// xwalk can drop the rows of conditionally hidden fields, so rows are matched by content, not position.
-function locateRows(rows: HTMLElement[]): RowLayout {
-  const head = rows.slice(0, Math.max(rows.length - TEXT_ROW_COUNT, 0));
-  const assetIndex = head.findIndex(hasMedia);
-  const typeIndex = head.findIndex((row) => MEDIA_TYPES.includes(textOf(row).toLowerCase()));
-
-  let mediaIndex = Math.max(head.length - 2, 0);
-  if (assetIndex >= 0) mediaIndex = Math.max(assetIndex - 1, 0);
-  else if (typeIndex >= 0) mediaIndex = typeIndex;
-
-  const typeRow = head[mediaIndex];
-  const afterAsset = assetIndex >= 0 ? assetIndex + 1 : mediaIndex + 1;
-  const tail = head.slice(afterAsset);
-  const overlayRow = [...tail]
-    .reverse()
-    .find((row) => !hasMedia(row) && BOOLEAN_TEXTS.includes(textOf(row).toLowerCase()));
-  return {
-    identityCount: Math.min(mediaIndex, IDENTITY_ROW_COUNT),
-    isVideo: typeRow !== undefined && !hasMedia(typeRow) && textOf(typeRow).toLowerCase() === 'video',
-    assetRow: assetIndex >= 0 ? head[assetIndex] : undefined,
-    videoAltRow: tail.find((row) => row !== overlayRow && !hasMedia(row) && textOf(row) !== ''),
-    mobileRow: assetIndex >= 0 ? head.slice(assetIndex + 1).find(hasMedia) : undefined,
-    overlayRow,
-    textRows: rows.slice(head.length),
-  };
-}
 
 // One <img> serves both sizes: the mobile source goes first so it wins below the breakpoint.
 function applyMobileSource(picture: Element, mobileRow?: Element): void {
@@ -260,7 +218,9 @@ function animateEntrance(block: HTMLElement, mediaEl: HTMLImageElement | HTMLVid
 
 export default function decorate(block: HTMLElement): void {
   const rows = [...block.children] as HTMLElement[];
-  const { identityCount, isVideo, assetRow, videoAltRow, mobileRow, overlayRow, textRows } = locateRows(rows);
+  const parsed = parseHeroRows(rows);
+  const { identityCount, isVideo, assetRow, videoAltRow, mobileRow, overlayRow, textRows } = parsed;
+  const { accommodation, sourceRows } = parsed;
   applyBlockIdentity(block, rows, { contentRows: rows.length - identityCount });
   const [eyebrowRow, headingRow, descriptionRow] = textRows;
   const showOverlay = !['false', 'no'].includes(textOf(overlayRow).toLowerCase());
@@ -295,13 +255,14 @@ export default function decorate(block: HTMLElement): void {
     ...[
       buildText('p', 'eyebrow', eyebrowRow?.firstElementChild),
       buildText('h1', 'heading', headingRow?.firstElementChild),
-      buildText('p', 'description', descriptionRow?.firstElementChild),
+      accommodation ? null : buildText('p', 'description', descriptionRow?.firstElementChild),
     ].filter((el): el is HTMLElement => el !== null),
   );
 
   block.setAttribute('data-testid', BLOCK);
   block.classList.toggle('no-overlay', !showOverlay);
-  block.replaceChildren(media, content, ...(background ? [background.toggle] : []));
+  sourceRows.forEach((row) => row.classList.add(`${BLOCK}-source`));
+  block.replaceChildren(media, content, ...(background ? [background.toggle] : []), ...sourceRows);
   if (background) whenNear(block, background.start);
   if (!shouldSkipEntrance()) animateEntrance(block, media.querySelector('img, video'));
 }

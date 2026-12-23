@@ -11,6 +11,10 @@
     text-align: center;
 }
 
+.hero-banner-overview .hero-banner-overview-source {
+    display: none;
+}
+
 .hero-banner-overview .hero-banner-overview-media {
     position: absolute;
     inset: 0;

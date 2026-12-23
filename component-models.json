@@ -2407,6 +2407,23 @@
         "value": true
       },
       {
+        "component": "select",
+        "name": "floatingBar",
+        "label": "Floating Bar Variation",
+        "valueType": "string",
+        "value": "bar-none",
+        "options": [
+          {
+            "name": "Normal",
+            "value": "bar-none"
+          },
+          {
+            "name": "Accommodation",
+            "value": "bar-accommodation"
+          }
+        ]
+      },
+      {
         "component": "text",
         "name": "eyebrow",
         "label": "Eyebrow Text",
@@ -2424,7 +2441,140 @@
         "name": "description",
         "label": "Brief Description",
         "valueType": "string",
-        "required": true
+        "required": true,
+        "condition": {
+          "!==": [
+            {
+              "var": "floatingBar"
+            },
+            "bar-accommodation"
+          ]
+        }
+      },
+      {
+        "component": "text",
+        "name": "datesLabel",
+        "label": "Date Selector Label",
+        "valueType": "string",
+        "value": "ARRIVAL/DEPARTURE",
+        "required": true,
+        "condition": {
+          "===": [
+            {
+              "var": "floatingBar"
+            },
+            "bar-accommodation"
+          ]
+        }
+      },
+      {
+        "component": "text",
+        "name": "guestPluralLabel",
+        "label": "Guest Selector Label (plural)",
+        "valueType": "string",
+        "value": "GUESTS",
+        "required": true,
+        "condition": {
+          "===": [
+            {
+              "var": "floatingBar"
+            },
+            "bar-accommodation"
+          ]
+        }
+      },
+      {
+        "component": "text",
+        "name": "guestSingularLabel",
+        "label": "Guest Label (singular)",
+        "valueType": "string",
+        "value": "GUEST",
+        "condition": {
+          "===": [
+            {
+              "var": "floatingBar"
+            },
+            "bar-accommodation"
+          ]
+        }
+      },
+      {
+        "component": "text",
+        "name": "adultsLabel",
+        "label": "Adults Label",
+        "valueType": "string",
+        "value": "Adult",
+        "condition": {
+          "===": [
+            {
+              "var": "floatingBar"
+            },
+            "bar-accommodation"
+          ]
+        }
+      },
+      {
+        "component": "text",
+        "name": "childrenLabel",
+        "label": "Children Label",
+        "valueType": "string",
+        "value": "Children",
+        "condition": {
+          "===": [
+            {
+              "var": "floatingBar"
+            },
+            "bar-accommodation"
+          ]
+        }
+      },
+      {
+        "component": "text",
+        "name": "doneLabel",
+        "label": "Done Label",
+        "valueType": "string",
+        "value": "Done",
+        "condition": {
+          "===": [
+            {
+              "var": "floatingBar"
+            },
+            "bar-accommodation"
+          ]
+        }
+      },
+      {
+        "component": "text",
+        "name": "stayCtaLabel",
+        "label": "Stay Booking CTA Label",
+        "valueType": "string",
+        "value": "CHECK AVAILABILITY",
+        "required": true,
+        "condition": {
+          "===": [
+            {
+              "var": "floatingBar"
+            },
+            "bar-accommodation"
+          ]
+        }
+      },
+      {
+        "component": "text",
+        "name": "stayCtaUrl",
+        "label": "Stay Booking CTA URL",
+        "description": "Full https:// address. The hotel can be included, e.g. https://be.synxis.com/?hotel=75985",
+        "valueType": "string",
+        "value": "",
+        "required": true,
+        "condition": {
+          "===": [
+            {
+              "var": "floatingBar"
+            },
+            "bar-accommodation"
+          ]
+        }
       }
     ]
   },
