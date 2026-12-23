@@ -219,6 +219,7 @@ function animateEntrance(block: HTMLElement, mediaEl: HTMLImageElement | HTMLVid
 
 // A hero in a fragment is decorated detached and moved into the page afterwards. Observing the element
 // itself needs no global listener, so a hero that never arrives leaves nothing behind.
+// Relies on the element having a non-zero box once connected: a ResizeObserver stays silent for a 0x0 one.
 function whenConnected(el: Element): Promise<void> {
   return new Promise((resolve) => {
     if (el.isConnected) {

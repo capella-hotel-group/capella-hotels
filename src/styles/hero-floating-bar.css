@@ -6,6 +6,19 @@ main > .section:has(.hero-banner-overview.has-floating-bar) {
     z-index: 3;
 }
 
+/* The compare tray and the asset modal are fixed inside z-index 2 sections further down, and a Booking
+   Search panel can open upwards over the hero: the hero gives up its lift while one is up, unless the
+   visitor has a panel of the bar open. */
+body:has(
+        .room-listing-tray.is-visible,
+        .interactive-asset-modal.is-open,
+        .booking-search .booking-controls-field.is-open
+    )
+    main
+    > .section:has(.hero-banner-overview.has-floating-bar):not(:has(.hero-floating-bar .is-open)) {
+    z-index: 2;
+}
+
 /* bar */
 
 .hero-floating-bar.booking-controls {
@@ -118,19 +131,25 @@ main > .section:has(.hero-banner-overview.has-floating-bar) {
 }
 
 /* Keeps a focused link or field from being scrolled to underneath the stuck bar (bar + gaps). */
-html:has(.hero-floating-bar.is-stuck):not(:has(.room-listing-tray.is-visible, .interactive-asset-modal.is-open)) {
+html:has(.hero-floating-bar.is-stuck):not(
+        :has(.room-listing-tray.is-visible, .interactive-asset-modal.is-open, .booking-search .booking-controls-field.is-open)
+    ) {
     scroll-padding-block-end: calc(184px + 48px);
 }
 
 @media (width >= 768px) {
-    html:has(.hero-floating-bar.is-stuck):not(:has(.room-listing-tray.is-visible, .interactive-asset-modal.is-open)) {
+    html:has(.hero-floating-bar.is-stuck):not(
+            :has(.room-listing-tray.is-visible, .interactive-asset-modal.is-open, .booking-search .booking-controls-field.is-open)
+        ) {
         scroll-padding-block-end: calc(80px + 48px);
     }
 }
 
-/* Room listing's compare tray and the interactive asset modal take the bottom of the viewport: the
-   stuck bar steps aside, out of the tab order too. In the hero it is unaffected. */
-body:has(.room-listing-tray.is-visible, .interactive-asset-modal.is-open) .hero-floating-bar.is-stuck {
+/* Room listing's compare tray, the interactive asset modal and an open Booking Search panel take the
+   bottom of the viewport: the stuck bar steps aside, out of the tab order too. In the hero it is
+   unaffected. */
+body:has(.room-listing-tray.is-visible, .interactive-asset-modal.is-open, .booking-search .booking-controls-field.is-open)
+    .hero-floating-bar.is-stuck {
     visibility: hidden;
 }
 

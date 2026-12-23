@@ -9,6 +9,7 @@ const BOOLEAN_TEXTS = ['true', 'false', 'yes', 'no'];
 // The prefix keeps the stored values apart from real eyebrow texts such as "Accommodation".
 const MARKER = /^bar-[a-z]+$/;
 const ACCOMMODATION = 'bar-accommodation';
+const KNOWN_MARKERS = ['bar-none', ACCOMMODATION];
 const ABSOLUTE_URL = /^https?:\/\//i;
 const NEW_FIELD_COUNT = 8;
 
@@ -115,7 +116,11 @@ function findMarker(rows: HTMLElement[]): number {
   let anchor = 0;
   if (assetIndex >= 0) anchor = assetIndex;
   else if (typeIndex >= 0) anchor = typeIndex;
-  return rows.findIndex((row, i) => i > anchor && MARKER.test(textOf(row)));
+  const find = (matches: (text: string) => boolean): number =>
+    rows.findIndex((row, i) => i > anchor && matches(textOf(row)));
+  // A known value wins, so that an alt text such as "bar-lounge" ahead of the marker is left alone.
+  const known = find((text) => KNOWN_MARKERS.includes(text));
+  return known >= 0 ? known : find((text) => MARKER.test(text));
 }
 
 export function parseHeroRows(rows: HTMLElement[]): HeroRows {

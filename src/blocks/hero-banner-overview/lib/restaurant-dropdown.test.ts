@@ -113,6 +113,7 @@ describe('buildRestaurantDropdown', () => {
     expect(document.activeElement).toBe(trigger);
     expect(label.textContent).toBe(name);
     expect(label.title).toBe(name);
+    expect(trigger.getAttribute('aria-label')).toBe(`${LABEL}: ${name}`);
   });
 
   it('closes when the open trigger is clicked', () => {

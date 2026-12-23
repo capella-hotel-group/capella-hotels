@@ -91,6 +91,8 @@ export function buildRestaurantDropdown(
     selected = restaurant;
     field.label.textContent = restaurant.name;
     field.label.title = restaurant.name;
+    // The visible text is now only the name; keep what the selector is for in its accessible name.
+    field.trigger.setAttribute('aria-label', `${label}: ${restaurant.name}`);
     options.forEach((option, i) => option.setAttribute('aria-selected', String(i === index)));
     flyouts.closeAll();
     field.trigger.focus();

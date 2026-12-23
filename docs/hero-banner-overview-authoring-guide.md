@@ -1,6 +1,6 @@
 # Hero Banner Overview Authoring
 
-Hero Banner Overview is the full-width introductory banner at the top of an accommodation page. It shows a background image or video with a short label, the page heading and a brief description centered in the lower part of the banner.
+Hero Banner Overview is the full-width introductory banner at the top of an accommodation page. It shows a background image or video with a short label and the page heading centered in the lower part of the banner.
 
 It comes in two variations, chosen with **Floating Bar Variation**:
 
@@ -23,7 +23,7 @@ It comes in two variations, chosen with **Floating Bar Variation**:
 
 ## Booking bar fields (Accommodation only)
 
-These eight fields appear only when **Floating Bar Variation** is **Accommodation**. If a label is left empty, the page shows its default; on translated pages, replace all the labels so that no English is left in the bar or its pop-up panels.
+These eight fields appear only when **Floating Bar Variation** is **Accommodation**. If a label is left empty, the page shows its default; on translated pages, replace all the labels so that no English text is shown in the bar or its pop-up panels. Screen readers will still hear a few button names in English (the previous and next month arrows, and the plus and minus buttons for guests); these cannot be changed here.
 
 | Field                             | Default            | Required | Where it appears                                             |
 | --------------------------------- | ------------------ | -------- | ------------------------------------------------------------ |
@@ -51,7 +51,7 @@ Keep labels short: long ones are cut off with "…".
 - The bar first sits across the bottom edge of the banner (on phones its three parts are stacked).
 - Once the visitor scrolls past it, it stays fixed near the bottom of the screen, keeping their choices.
 - It hides when the visitor reaches the end of the page content, where the footer appears, and comes back when they scroll up. It does not hide while someone using a keyboard is still working in it.
-- While it is fixed to the bottom of the screen, it also hides whenever the room comparison tray or an asset popup is open, and returns when that is closed.
+- While it is fixed to the bottom of the screen, it also hides whenever the room comparison tray, an asset popup or a Booking Search panel is open, and returns when that is closed.
 - In the editor, the bar stays in the banner and does not follow you down the page. Check the scrolling behaviour in preview.
 
 ## Behaviour

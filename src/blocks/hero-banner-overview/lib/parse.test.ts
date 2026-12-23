@@ -178,4 +178,15 @@ describe('parseHeroRows', () => {
     expect([parsed.eyebrow, parsed.heading, parsed.description]).toEqual(TEXT);
     expect(parsed.assetRow).toBeUndefined();
   });
+
+  it.each(['bar-none', 'bar-accommodation'])(
+    'a video alt text "bar-lounge" is not taken for the marker, %s',
+    (marker) => {
+      const video = '<a href="/media/room.mp4">/media/room.mp4</a>';
+      const parsed = read(['', 'video', video, 'bar-lounge', '', 'true', marker, ...TEXT]);
+      expect([parsed.eyebrow, parsed.heading]).toEqual(['Stay', 'A Retreat']);
+      expect(parsed.videoAltRow?.textContent).toBe('bar-lounge');
+      expect(!!parsed.accommodation).toBe(marker === 'bar-accommodation');
+    },
+  );
 });
