@@ -153,9 +153,35 @@ describe('accordion', () => {
 
     expect(block.id).toBe('faq-anchor');
     expect(block.dataset.testId).toBe('faq-test');
+    expect(block.querySelector('.accordion-heading-title')?.tagName).toBe('H2');
     expect(block.querySelector('.accordion-heading')!.textContent).toBe('Good to know');
     expect(block.querySelectorAll('.accordion-hidden')).toHaveLength(2);
     expect([...block.children].some((row) => row.textContent.trim().toLowerCase() === 'true')).toBe(false);
+  });
+
+  it('renders rich-text heading paragraphs as lines inside one semantic heading', () => {
+    const block = buildBlock([['Q1', 'A1']]);
+    const headingSource = block.children[2]!.querySelector('div')!;
+    headingSource.innerHTML = '<p>Good <strong>to</strong> know</p><p>What to expect</p>';
+    headingSource.setAttribute('data-aue-prop', 'heading');
+    decorate(block);
+
+    const heading = block.querySelector('.accordion-heading-title')!;
+    expect(heading.tagName).toBe('H2');
+    expect(heading.querySelectorAll('.accordion-heading-line')).toHaveLength(2);
+    expect(heading.querySelector('strong')?.textContent).toBe('to');
+    expect(heading.getAttribute('data-aue-prop')).toBe('heading');
+  });
+
+  it('renders the heading and retains the code-assigned test id without a legacy test id row', () => {
+    const block = buildBlock([['Q1', 'A1']]);
+    block.children[1]!.remove();
+    decorate(block);
+
+    expect(block.id).toBe('faq-anchor');
+    expect(block.dataset.testid).toBe('accordion');
+    expect(block.querySelector('.accordion-heading')!.textContent).toBe('Good to know');
+    expect(triggers(block)[0]!.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('skips empty published items but keeps an empty editor item with a placeholder', () => {
