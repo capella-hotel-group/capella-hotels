@@ -118,20 +118,20 @@ main > .section:has(.hero-banner-overview.has-floating-bar) {
 }
 
 /* Keeps a focused link or field from being scrolled to underneath the stuck bar (bar + gaps). */
-html:has(.hero-floating-bar.is-stuck) {
+html:has(.hero-floating-bar.is-stuck):not(:has(.room-listing-tray.is-visible, .interactive-asset-modal.is-open)) {
     scroll-padding-block-end: calc(184px + 48px);
 }
 
 @media (width >= 768px) {
-    html:has(.hero-floating-bar.is-stuck) {
+    html:has(.hero-floating-bar.is-stuck):not(:has(.room-listing-tray.is-visible, .interactive-asset-modal.is-open)) {
         scroll-padding-block-end: calc(80px + 48px);
     }
 }
 
-/* Room listing's compare tray and the interactive asset modal are fixed inside their own section,
-   which has to sit above the hero's for them not to be covered by the bar. */
-main > .section:has(.room-listing-tray.is-visible, .interactive-asset-modal.is-open) {
-    z-index: 4;
+/* Room listing's compare tray and the interactive asset modal take the bottom of the viewport: the
+   stuck bar steps aside, out of the tab order too. In the hero it is unaffected. */
+body:has(.room-listing-tray.is-visible, .interactive-asset-modal.is-open) .hero-floating-bar.is-stuck {
+    visibility: hidden;
 }
 
 /* selectors */
