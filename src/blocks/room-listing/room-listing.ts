@@ -472,6 +472,18 @@ function createCompare(
   // column x positions taken just before a room leaves, so the rest can slide into place
   let slideFrom: Map<string, number> | null = null;
 
+  // every section is its own stacking context (main > div has z-index: 2), so the fixed tray can only
+  // stay above the sections after this one if its section is lifted while it shows; it drops back once
+  // the tray's hide transition (0.5s in the CSS) has finished
+  const section = block.closest<HTMLElement>('.section');
+  let lowerSection = 0;
+  const liftSection = (lift: boolean): void => {
+    if (!section) return;
+    window.clearTimeout(lowerSection);
+    if (lift) section.style.zIndex = '3';
+    else lowerSection = window.setTimeout(() => section.style.removeProperty('z-index'), 500);
+  };
+
   // tray
   const tray = el('aside', 'room-listing-tray');
   tray.setAttribute('aria-label', 'Compare rooms');
@@ -847,6 +859,7 @@ function createCompare(
     hint.hidden = picked.length !== 1;
     tray.classList.toggle('is-visible', picked.length > 0);
     tray.inert = picked.length === 0;
+    liftSection(picked.length > 0);
     if (dialog.open) buildTable();
   }
 
