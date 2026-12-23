@@ -119,7 +119,7 @@
     grid-template-rows: 0fr;
     padding-block-end: 0;
     padding-inline-start: calc(var(--accordion-number-width) + var(--dimension-spacing-general-s));
-    padding-inline-end: 0;
+    padding-inline-end: var(--accordion-icon-size);
     visibility: hidden;
     transition:
         grid-template-rows 0.3s ease,
