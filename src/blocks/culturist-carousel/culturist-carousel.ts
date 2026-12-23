@@ -1,5 +1,8 @@
 import { moveInstrumentation } from '@/app/scripts.js';
-import { getPublishBaseUrl } from '@/utils/env.js';
+import { bindDrag, bindWheel } from '@/utils/carousel-gestures';
+import { createSlider } from '@/utils/carousel-slider';
+import { getPublishBaseUrl, isUniversalEditor } from '@/utils/env.js';
+import { type PageLinkReference, resolvePageLinkHref } from '@/utils/page-link.js';
 
 // Keeps combobox/option ids unique when several blocks share a page.
 let blockInstanceCount = 0;
@@ -11,11 +14,9 @@ function resolveAssetUrl(damPath?: string | null): string | null {
   return `${publishBase}${damPath}`;
 }
 
-function resolveLinkHref(internalRef: unknown, externalLink?: string | null): string | null {
-  // internalRef may be a plain path string or a reference object like { _path }
-  const { _path: refPath } = ((typeof internalRef === 'object' && internalRef) as { _path?: string }) || {};
-  const internalPath = typeof internalRef === 'string' ? internalRef : refPath;
-  if (internalPath) return resolveAssetUrl(internalPath);
+function resolveLinkHref(internalRef: PageLinkReference, externalLink?: string | null): string | null {
+  const internalHref = resolvePageLinkHref(internalRef);
+  if (internalHref) return internalHref;
   if (externalLink) return externalLink;
   return null;
 }
@@ -63,9 +64,16 @@ async function fetchCFDetails(cfPath: string): Promise<Record<string, any> | nul
   }
 }
 
-async function renderCulturistInfo(slot: HTMLElement, cfPath: string): Promise<void> {
-  const cfData = await fetchCFDetails(cfPath);
+type TabData = Awaited<ReturnType<typeof fetchCFDetails>>;
 
+function loadImages(container: HTMLElement): void {
+  container.querySelectorAll<HTMLImageElement>('img[data-carousel-src]').forEach((img) => {
+    img.src = img.dataset.carouselSrc!;
+    delete img.dataset.carouselSrc;
+  });
+}
+
+function renderCulturistInfo(slot: HTMLElement, cfData: TabData): void {
   if (!cfData) {
     slot.textContent = 'Failed to load content';
     return;
@@ -81,7 +89,7 @@ async function renderCulturistInfo(slot: HTMLElement, cfPath: string): Promise<v
   if (avatarPath) {
     const avatarImg = document.createElement('img');
     avatarImg.className = 'culturist-carousel-avatar';
-    avatarImg.src = resolveAssetUrl(avatarPath) ?? '';
+    avatarImg.dataset.carouselSrc = resolveAssetUrl(avatarPath) ?? '';
     avatarImg.alt = cfData.imageAltText || cfData.name || 'Avatar';
     photoSigCol.append(avatarImg);
   }
@@ -90,7 +98,7 @@ async function renderCulturistInfo(slot: HTMLElement, cfPath: string): Promise<v
   if (signaturePath) {
     const sigImg = document.createElement('img');
     sigImg.className = 'culturist-carousel-signature';
-    sigImg.src = resolveAssetUrl(signaturePath) ?? '';
+    sigImg.dataset.carouselSrc = resolveAssetUrl(signaturePath) ?? '';
     sigImg.alt = cfData.signatureAltText || `${cfData.name || 'Culturist'} Signature`;
     photoSigCol.append(sigImg);
   }
@@ -174,7 +182,7 @@ function buildCarouselCard(card: Record<string, any>): HTMLLIElement {
   if (cardImgPath) {
     const cardImg = document.createElement('img');
     cardImg.className = 'culturist-carousel-card-slot-img';
-    cardImg.src = resolveAssetUrl(cardImgPath) ?? '';
+    cardImg.dataset.carouselSrc = resolveAssetUrl(cardImgPath) ?? '';
     cardImg.alt = card.imagealt || card.title || 'Gallery card';
     cardContent.append(cardImg);
   }
@@ -217,6 +225,10 @@ const CARD_SELECTOR = '.culturist-carousel-carousel-card';
 const REAL_CARD_SELECTOR = `${CARD_SELECTOR}:not([data-clone])`;
 const SETTLE_DELAY_MS = 120;
 const INTERACTION_RESUME_MS = 4000;
+const DEFAULT_AUTOPLAY_MS = 3000;
+// The cards are large, so they glide slowly on a soft ease-in-out
+const SLIDE_MS = 2600;
+const SLIDE_EASE: [number, number, number, number] = [0.41, 0.07, 0.31, 1];
 
 interface CarouselNavigator {
   reset: () => void;
@@ -287,14 +299,18 @@ interface CarouselOptions {
   autoplayMs: number;
 }
 
-// Author toggles arrive as block classes (classes_loop -> "loop", classes_autoplay -> "autoplay-6s"), never as rows
+// Author toggles arrive as block classes (classes_noloop -> "noloop", classes_autoplay -> "autoplay-6s" /
+// "autoplay-off"), never as rows. Looping and a 4s autoplay are the defaults when nothing is authored.
 function readCarouselOptions(block: Element): CarouselOptions {
   const classes = [...block.classList];
   const autoplayClass = classes.map((name) => /^autoplay-(\d+)s$/.exec(name)).find(Boolean);
   const seconds = autoplayClass ? Number(autoplayClass[1]) : 0;
+  let autoplayMs = DEFAULT_AUTOPLAY_MS;
+  if (classes.includes('autoplay-off')) autoplayMs = 0;
+  else if (seconds > 0) autoplayMs = seconds * 1000;
   return {
-    loop: classes.includes('loop'),
-    autoplayMs: seconds > 0 ? seconds * 1000 : 0,
+    loop: !classes.includes('noloop'),
+    autoplayMs,
   };
 }
 
@@ -316,6 +332,12 @@ function createNavigator(
 
   const realCount = () => getRealSlides(track).length;
   const loops = () => lead > 0;
+  // Every card start the track can rest on (loop clones included), so drags and wheel notches land on a card
+  const slider = createSlider(
+    track,
+    () => [...new Set(getSlides(track).map((slide) => slideOffset(track, slide)))].sort((a, b) => a - b),
+    { ease: SLIDE_EASE, slideMs: SLIDE_MS },
+  );
   const realIndex = () => {
     const count = realCount();
     return count ? (((currentIndex - lead) % count) + count) % count : 0;
@@ -367,7 +389,9 @@ function createNavigator(
     if (!from || !to) return;
     const shift = to.getBoundingClientRect().left - from.getBoundingClientRect().left;
     track.classList.add('is-jumping');
-    setScrollInstant(track, track.scrollLeft + shift);
+    // A slide in flight moves along with the jump, so rapid clicks keep gliding instead of snapping back
+    if (slider.sliding()) slider.shift(shift);
+    else setScrollInstant(track, track.scrollLeft + shift);
     currentIndex = target;
     markActiveSlide(track, to);
     // Flush styles so the moved is-active state doesn't replay the description fade
@@ -387,12 +411,13 @@ function createNavigator(
     markActiveSlide(track, slide);
     updateButtons();
     if (instant) {
+      slider.stop();
       setScrollInstant(track, target);
       return;
     }
-    if (Math.abs(track.scrollLeft - target) < 1) return;
+    if (Math.abs(track.scrollLeft - target) < 1 && !slider.sliding()) return;
     isProgrammatic = true;
-    track.scrollTo({ left: target, behavior: 'smooth' });
+    slider.slideTo(target);
   };
 
   // Returns false when the step is blocked (bounded carousel at an end)
@@ -416,43 +441,31 @@ function createNavigator(
   const pauseReasons = new Set<string>();
   let autoplayTimer: number | undefined;
   let interactionTimer: number | undefined;
-  let userPaused = false;
   let autoplayEnded = false;
-  let autoplayBtn: HTMLButtonElement | null = null;
 
   const autoplayAvailable = () => options.autoplayMs > 0 && realCount() > 1 && !prefersReducedMotion();
-
-  const updateAutoplayButton = () => {
-    if (!autoplayBtn) return;
-    autoplayBtn.hidden = !autoplayAvailable();
-    const playing = !userPaused && !autoplayEnded;
-    autoplayBtn.classList.toggle('is-paused', !playing);
-    autoplayBtn.setAttribute('aria-label', playing ? 'Pause carousel autoplay' : 'Play carousel autoplay');
-  };
 
   const stopAutoplayTimer = () => {
     window.clearTimeout(autoplayTimer);
     autoplayTimer = undefined;
   };
 
-  const scheduleAutoplay = () => {
+  // The authored delay is how long a card rests, so a timer armed by a slide also waits out that slide
+  const scheduleAutoplay = (afterSlide = false) => {
     stopAutoplayTimer();
-    if (!autoplayAvailable() || userPaused || autoplayEnded || pauseReasons.size) return;
-    autoplayTimer = window.setTimeout(() => {
-      autoplayTimer = undefined;
-      if (!step(1)) {
+    if (!autoplayAvailable() || autoplayEnded || pauseReasons.size) return;
+    autoplayTimer = window.setTimeout(
+      () => {
+        autoplayTimer = undefined;
         // Bounded carousel: autoplay finishes on the last card
-        autoplayEnded = true;
-        updateAutoplayButton();
-        return;
-      }
-      if (!loops() && atEnd()) {
-        autoplayEnded = true;
-        updateAutoplayButton();
-        return;
-      }
-      scheduleAutoplay();
-    }, options.autoplayMs);
+        if (!step(1) || (!loops() && atEnd())) {
+          autoplayEnded = true;
+          return;
+        }
+        scheduleAutoplay(true);
+      },
+      options.autoplayMs + (afterSlide ? SLIDE_MS : 0),
+    );
   };
 
   const pause = (reason: string) => {
@@ -473,35 +486,17 @@ function createNavigator(
     interactionTimer = window.setTimeout(() => resume('interaction'), INTERACTION_RESUME_MS);
   };
 
+  // No play/pause button by design: hover, keyboard focus, swipes and leaving the viewport pause it
   if (options.autoplayMs > 0) {
-    autoplayBtn = document.createElement('button');
-    autoplayBtn.type = 'button';
-    autoplayBtn.className = 'culturist-carousel-carousel-autoplay';
-    autoplayBtn.addEventListener('click', () => {
-      if (autoplayEnded) {
-        // Restart a finished bounded autoplay from the first card
-        autoplayEnded = false;
-        userPaused = false;
-        goTo(0);
-      } else {
-        userPaused = !userPaused;
-      }
-      updateAutoplayButton();
-      scheduleAutoplay();
-    });
-    carouselCol.append(autoplayBtn);
-
     carouselCol.addEventListener('pointerenter', (event) => {
       if (event.pointerType === 'mouse') pause('hover');
     });
     carouselCol.addEventListener('pointerleave', (event) => {
       if (event.pointerType === 'mouse') resume('hover');
     });
-    // Keyboard focus inside the carousel pauses; the play/pause button itself must not, or "Play" could never resume
+    // Keyboard focus inside the carousel pauses
     carouselCol.addEventListener('focusin', (event) => {
-      const target = event.target as HTMLElement;
-      if (target === autoplayBtn) resume('focus');
-      else if (target.matches(':focus-visible')) pause('focus');
+      if ((event.target as HTMLElement).matches(':focus-visible')) pause('focus');
     });
     carouselCol.addEventListener('focusout', (event) => {
       if (!carouselCol.contains(event.relatedTarget as Node | null)) resume('focus');
@@ -520,8 +515,13 @@ function createNavigator(
     }
   }
 
-  // ---- Native scroll sync (tablet + mobile scroll natively, desktop via the arrows) ----
+  // ---- Scroll sync (touch scrolls natively; arrows, autoplay, mouse drag and wheel run through the slider) ----
   const settle = () => {
+    // A slide still in flight, a held mouse drag or a trackpad swipe settles once it lets go
+    if (slider.sliding() || track.classList.contains('is-dragging') || track.classList.contains('is-wheeling')) {
+      settleTimer = window.setTimeout(settle, SETTLE_DELAY_MS);
+      return;
+    }
     isProgrammatic = false;
     const slides = getSlides(track);
     currentIndex = nearestSlideIndex(track, slides);
@@ -550,10 +550,18 @@ function createNavigator(
     'touchstart',
     () => {
       isTouching = true;
+      if (slider.sliding()) slider.stop();
       noteInteraction();
     },
     { passive: true },
   );
+
+  // Mouse drag and wheel/trackpad use the same motion as the site's other carousels
+  bindWheel(track, slider);
+  bindDrag(track, slider);
+  track.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse') noteInteraction();
+  });
 
   const endTouch = () => {
     isTouching = false;
@@ -597,11 +605,11 @@ function createNavigator(
   // A manual step restarts the autoplay countdown so the next auto-advance never comes right after a click
   prevBtn.addEventListener('click', () => {
     step(-1);
-    scheduleAutoplay();
+    scheduleAutoplay(true);
   });
   nextBtn.addEventListener('click', () => {
     step(1);
-    scheduleAutoplay();
+    scheduleAutoplay(true);
   });
 
   return {
@@ -611,19 +619,16 @@ function createNavigator(
       autoplayEnded = false;
       lead = 0;
       currentIndex = 0;
+      slider.stop();
       realign();
       updateButtons();
-      updateAutoplayButton();
+      track.classList.toggle('is-draggable', realCount() > 1 && !isUniversalEditor());
       scheduleAutoplay();
     },
   };
 }
 
-async function renderGalleryCarousel(
-  carouselCol: HTMLElement,
-  cfPath: string,
-  options: CarouselOptions,
-): Promise<void> {
+function renderGalleryCarousel(carouselCol: HTMLElement, cfData: TabData, options: CarouselOptions): void {
   const track = carouselCol.querySelector<HTMLElement>('.culturist-carousel-carousel-track');
   const prevBtn = carouselCol.querySelector<HTMLButtonElement>('.culturist-carousel-carousel-prev');
   const nextBtn = carouselCol.querySelector<HTMLButtonElement>('.culturist-carousel-carousel-next');
@@ -635,7 +640,6 @@ async function renderGalleryCarousel(
     navigators.set(track, navigator);
   }
 
-  const cfData = await fetchCFDetails(cfPath);
   track.innerHTML = '';
 
   // Skip any null/empty entries so one bad card doesn't break the rest
@@ -667,12 +671,6 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   const rows = [...block.querySelectorAll(':scope > div')];
   if (!rows.length) return;
 
-  const idRow = rows.find(
-    (row) => row.getAttribute('data-aue-prop') === 'id' || row.querySelector('[data-aue-prop="id"]'),
-  );
-  const blockId = idRow?.textContent?.trim();
-  if (blockId) block.id = blockId;
-
   // Detect if first row is an image (backwards compatibility with old authored blocks)
   let firstDataRowIndex = 0;
   const hasImage = rows[0]?.querySelector('picture, img');
@@ -682,8 +680,23 @@ export default async function decorate(block: HTMLElement): Promise<void> {
 
   const titlePrefixRow = rows[firstDataRowIndex];
   const titleSuffixRow = rows[firstDataRowIndex + 1];
-  const itemRows = rows.slice(firstDataRowIndex + 2).filter((row) => {
-    if (row === idRow) return false;
+  // Block fields render as single-cell rows; items always have one cell per field
+  const isFieldRow = (row: Element) => row.querySelectorAll(':scope > div').length < 2;
+  const dataRows = rows.slice(firstDataRowIndex + 2);
+  const fieldRows = dataRows.filter(isFieldRow);
+  const findFieldRow = (name: string) =>
+    rows.find((row) => row.matches(`[data-aue-prop="${name}"]`) || row.querySelector(`[data-aue-prop="${name}"]`));
+  // Content authored with the removed seoHeading field may still deliver that row after the id
+  const looksLikeId = (row: Element) => {
+    const text = row.textContent?.trim() ?? '';
+    return /^[a-z0-9][a-z0-9_-]*$/.test(text) && !/^h[1-6]$/.test(text) && !row.querySelector('h1, h2, h3, h4, h5, h6');
+  };
+  const idRow = findFieldRow('id') ?? (fieldRows.length > 1 ? fieldRows[0] : fieldRows.find(looksLikeId));
+  const blockId = idRow?.textContent?.trim();
+  if (blockId) block.id = blockId;
+
+  const itemRows = dataRows.filter((row) => {
+    if (isFieldRow(row)) return false;
     const cells = [...row.querySelectorAll(':scope > div')];
     return cells.some((cell) => cell.textContent?.trim() !== '');
   });
@@ -708,7 +721,12 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   const titleBlock = document.createElement('div');
   titleBlock.className = 'culturist-carousel-title-block';
 
+  // Visually hidden H2 mirroring the visible title, kept in sync with the selected destination
+  const seoHeading = document.createElement('h2');
+  seoHeading.className = 'culturist-carousel-seo-heading';
+
   const titlePrefixText = titlePrefixRow?.textContent?.trim() || '';
+  const titleSuffixText = titleSuffixRow?.textContent?.trim() || '';
   if (titlePrefixText) {
     const titleTop = document.createElement('div');
     titleTop.className = 'culturist-carousel-title-top';
@@ -801,6 +819,7 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     const tabNameText =
       tabCells && tabCells[0] ? tabCells[0].textContent?.trim() : `Destination ${currentTabIndex + 1}`;
     destinationLabel.textContent = tabNameText || `Destination ${currentTabIndex + 1}`;
+    seoHeading.textContent = [titlePrefixText, destinationLabel.textContent, titleSuffixText].filter(Boolean).join(' ');
     destinationList.querySelectorAll('.culturist-carousel-destination-option').forEach((option, index) => {
       option.setAttribute('aria-selected', String(index === currentTabIndex));
     });
@@ -829,9 +848,11 @@ export default async function decorate(block: HTMLElement): Promise<void> {
     });
     if (generation !== selectTabGeneration) return;
 
-    await renderCulturistInfo(infoSlot, cfRef);
-    await renderGalleryCarousel(carouselCol, cfRef, carouselOptions);
+    const data = await fetchCFDetails(cfRef);
     if (generation !== selectTabGeneration) return;
+    renderCulturistInfo(infoSlot, data);
+    renderGalleryCarousel(carouselCol, data, carouselOptions);
+    loadImages(wrapper);
 
     applyOverlay(currentTabIndex);
 
@@ -1003,7 +1024,6 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   destinationWrapper.append(destinationDropdown);
   titleBlock.append(destinationWrapper);
 
-  const titleSuffixText = titleSuffixRow?.textContent?.trim() || '';
   if (titleSuffixText) {
     const titleBottom = document.createElement('div');
     titleBottom.className = 'culturist-carousel-title-bottom';
@@ -1022,10 +1042,26 @@ export default async function decorate(block: HTMLElement): Promise<void> {
   // Load initial tab data
   const initialCfRef = itemRows[0]?.querySelectorAll(':scope > div')[1]?.textContent?.trim() || '';
   if (initialCfRef) {
-    await renderCulturistInfo(infoSlot, initialCfRef);
-    await renderGalleryCarousel(carouselCol, initialCfRef, carouselOptions);
+    const data = await fetchCFDetails(initialCfRef);
+    renderCulturistInfo(infoSlot, data);
+    renderGalleryCarousel(carouselCol, data, carouselOptions);
   }
 
   moveInstrumentation(block, wrapper);
-  block.replaceChildren(wrapper);
+  block.replaceChildren(seoHeading, wrapper);
+
+  // Keep the layout and text in place while deferring the original DAM images, including loop clones.
+  if (isUniversalEditor() || typeof IntersectionObserver !== 'function') {
+    loadImages(wrapper);
+    return;
+  }
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry?.isIntersecting) return;
+      observer.disconnect();
+      loadImages(wrapper);
+    },
+    { rootMargin: '500px 0px' },
+  );
+  observer.observe(wrapper);
 }

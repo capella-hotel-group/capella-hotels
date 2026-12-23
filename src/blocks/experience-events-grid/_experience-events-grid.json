@@ -9,7 +9,8 @@
             "resourceType": "core/franklin/components/block/v1/block",
             "template": {
               "name": "Experience Events Grid",
-              "model": "experience-events-grid"
+              "model": "experience-events-grid",
+              "filter": "experience-events-grid"
             }
           }
         }
@@ -120,5 +121,11 @@
       ]
     }
   ],
-  "filters": []
+  "filters": [
+    {
+      "id": "experience-events-grid",
+      "...": "../../models/_rte-toolbar.json",
+      "components": []
+    }
+  ]
 }

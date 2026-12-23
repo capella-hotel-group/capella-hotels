@@ -1,4 +1,5 @@
 import decorate, { resolveCardHref, resolvePickerPath } from './filters-grid';
+import { isUniversalEditor } from '@/utils/env.js';
 
 jest.mock('@/app/scripts.js', () => ({
   moveInstrumentation: (from: Element, to: Element) => {
@@ -15,12 +16,17 @@ jest.mock('@/app/aem.js', () => ({ loadCSS: jest.fn().mockResolvedValue(undefine
 jest.mock('@/utils/env.js', () => ({
   getPublishBaseUrl: () => 'https://publish.example.com',
   resolveDAMUrl: (value: string) => value,
+  isUniversalEditor: jest.fn(() => false),
 }));
 
 const flushModalOpen = async () => {
   await Promise.resolve();
   await Promise.resolve();
 };
+
+beforeEach(() => {
+  window.scrollBy = jest.fn();
+});
 
 describe('filters-grid authored filters', () => {
   const fetchMock = jest.fn();
@@ -129,6 +135,39 @@ describe('filters-grid authored filters', () => {
     const modal = document.querySelector('.filters-grid-modal:not([hidden])')!;
     expect(modal.querySelector('.filters-grid-modal-eyebrow')?.textContent).toBe('Bangkok');
     expect(modal.querySelector('.filters-grid-modal-category')?.textContent).toBe('Bangkok');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  });
+
+  it('anchors its popup to the card list', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        data: {
+          filterGridCardDetailsList: {
+            items: [
+              {
+                cardHeadline: 'Anchored popup',
+                cardLocationTag: ['capella-hotels:destination/bangkok'],
+                associatedFilterTags: ['capella-hotels:destination/bangkok'],
+                cardClickActionBehavior: 'popup',
+                modalDetails: { modalImageAspectRatioVariant: 'square' },
+              },
+            ],
+          },
+        },
+      }),
+    });
+    const block = createItemBlock();
+    await decorate(block);
+    block.querySelector<HTMLButtonElement>('[aria-haspopup="dialog"]')!.click();
+    await flushModalOpen();
+    const modal = document.querySelector('.filters-grid-modal:not([hidden])')!;
+    expect(modal.classList.contains('filters-grid-modal-anchored')).toBe(true);
+    expect(
+      modal
+        .querySelector<HTMLElement>('.filters-grid-modal-panel')!
+        .style.getPropertyValue('--filters-grid-modal-width'),
+    ).not.toBe('');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   });
 
@@ -385,7 +424,7 @@ describe('filters-grid authored filters', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(block.querySelectorAll('.filters-grid-filter')).toHaveLength(0);
-    expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('No matching results.');
+    expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('Experiences are coming soon.');
     block.querySelector<HTMLButtonElement>('[data-mode-key="experience"]')?.click();
     expect(block.querySelectorAll('.filters-grid-filter')).toHaveLength(0);
     expect(block.querySelectorAll('.filters-grid-card')).toHaveLength(0);
@@ -648,10 +687,44 @@ describe('filters-grid authored filters', () => {
         .querySelectorAll<HTMLButtonElement>('.filters-grid-mode-item:not(.is-inactive) .filters-grid-filter')[1]!
         .click();
       expect(block.classList.contains('filters-grid-theme-pink')).toBe(true);
-      expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('No matching results.');
+      expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('Nature experiences are coming soon.');
       if (instrumented) expect(block.querySelectorAll('[data-aue-model="filters-grid-tab"]')).toHaveLength(2);
     },
   );
+
+  it.each([
+    ['tab items', () => createItemBlock(false)],
+    ['legacy rows', () => createBlock()],
+  ])('renders the title of a grid with %s as a real h2', async (_, create) => {
+    const block = create();
+    await decorate(block);
+    const titles = block.querySelectorAll('.filters-grid-title');
+    expect(titles).toHaveLength(1);
+    expect(titles[0]?.tagName).toBe('H2');
+    expect(titles[0]?.hasAttribute('role')).toBe(false);
+    expect(titles[0]?.textContent).toBe('Experiences');
+  });
+
+  it('keeps an authored heading in the title instead of nesting a second one', async () => {
+    const block = createItemBlock(false);
+    block.children[3]!.firstElementChild!.innerHTML = '<h2>Experiences</h2>';
+    await decorate(block);
+    const title = block.querySelector('.filters-grid-title');
+    expect(title?.tagName).toBe('DIV');
+    expect(title?.hasAttribute('role')).toBe(false);
+    expect(block.querySelectorAll('.filters-grid-heading h2')).toHaveLength(1);
+  });
+
+  it('keeps the title markup in Universal Editor and exposes it as a level 2 heading', async () => {
+    jest.mocked(isUniversalEditor).mockReturnValue(true);
+    const block = createItemBlock(false);
+    await decorate(block);
+    jest.mocked(isUniversalEditor).mockReturnValue(false);
+    const title = block.querySelector('.filters-grid-title');
+    expect(title?.tagName).toBe('DIV');
+    expect(title?.getAttribute('role')).toBe('heading');
+    expect(title?.getAttribute('aria-level')).toBe('2');
+  });
 
   it('keeps new empty child items and activates an item selected in Universal Editor', async () => {
     const block = createItemBlock(true, false);
@@ -944,6 +1017,150 @@ describe('filters-grid authored filters', () => {
     expect(block.querySelectorAll('.filters-grid-card')).toHaveLength(6);
   });
 
+  describe('with motion', () => {
+    const originalMatchMedia = window.matchMedia;
+    const cardsFor = (count: number, tag: string, prefix: string) =>
+      Array.from({ length: count }, (_, index) => ({
+        cardHeadline: `${prefix} ${index}`,
+        associatedFilterTags: [tag],
+      }));
+    const decorateWith = async (items: object[]) => {
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: { filterGridCardDetailsList: { items } } }),
+      });
+      const block = createItemBlock(false);
+      block.lastElementChild!.remove();
+      await decorate(block);
+      return block;
+    };
+    const itemClasses = (block: HTMLElement) =>
+      [...block.querySelectorAll('.filters-grid-list > li')].map((item) =>
+        ['is-leaving', 'is-pre', 'is-entering'].filter((name) => item.classList.contains(name)).join(' '),
+      );
+
+    beforeEach(() => {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        value: jest.fn().mockReturnValue({ matches: false }),
+      });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      if (originalMatchMedia) {
+        Object.defineProperty(window, 'matchMedia', { configurable: true, value: originalMatchMedia });
+      } else {
+        Reflect.deleteProperty(window, 'matchMedia');
+      }
+    });
+
+    it('keeps the shown cards and grows only the revealed ones in, in order', async () => {
+      const block = await decorateWith(cardsFor(8, 'capella-hotels:experience/culture', 'Culture'));
+      const first = block.querySelector('.filters-grid-card-item');
+      jest.useFakeTimers();
+      block.querySelector<HTMLButtonElement>('.filters-grid-reveal')!.click();
+      expect(block.querySelector('.filters-grid-card-item')).toBe(first);
+      expect(itemClasses(block)).toEqual(['', '', '', '', '', '', 'is-pre', 'is-pre']);
+      expect(block.querySelector<HTMLButtonElement>('.filters-grid-reveal')!.hidden).toBe(true);
+      jest.advanceTimersByTime(0);
+      expect(itemClasses(block).slice(6)).toEqual(['is-entering', 'is-pre']);
+      jest.advanceTimersByTime(100);
+      expect(itemClasses(block).slice(6)).toEqual(['is-entering', 'is-entering']);
+      jest.advanceTimersByTime(1500);
+      expect(itemClasses(block).every((name) => name === '')).toBe(true);
+    });
+
+    it('reveals more cards as soon as the next set starts growing in', async () => {
+      const block = await decorateWith([
+        ...cardsFor(8, 'capella-hotels:experience/culture', 'Culture'),
+        ...cardsFor(8, 'capella-hotels:experience/nature', 'Nature'),
+      ]);
+      const reveal = block.querySelector<HTMLButtonElement>('.filters-grid-reveal')!;
+      jest.useFakeTimers();
+      block.querySelectorAll<HTMLButtonElement>('.filters-grid-filter')[1]!.click();
+      expect(reveal.getAttribute('aria-disabled')).toBe('true');
+      reveal.click();
+      jest.advanceTimersByTime(1150);
+      expect(reveal.hasAttribute('aria-disabled')).toBe(false);
+      reveal.click();
+      expect([...block.querySelectorAll('.filters-grid-card-title')].map((title) => title.textContent)).toEqual(
+        Array.from({ length: 8 }, (_, index) => `Nature ${index}`),
+      );
+    });
+
+    it('shrinks the cards out, then grows the next set in, with the theme following the click', async () => {
+      const block = await decorateWith([
+        ...cardsFor(3, 'capella-hotels:experience/culture', 'Culture'),
+        ...cardsFor(2, 'capella-hotels:experience/nature', 'Nature'),
+      ]);
+      const nature = block.querySelectorAll<HTMLButtonElement>('.filters-grid-filter')[1]!;
+      jest.useFakeTimers();
+      nature.click();
+      expect(nature.getAttribute('aria-pressed')).toBe('true');
+      expect(block.querySelector('.filters-grid-backdrop-layer.is-active')?.classList).toContain(
+        'filters-grid-theme-pink',
+      );
+      jest.advanceTimersByTime(60);
+      expect(itemClasses(block)).toEqual(['is-leaving', 'is-leaving', 'is-leaving']);
+      // 400ms out + 2 x 30ms stagger for three cards.
+      jest.advanceTimersByTime(399);
+      expect(block.querySelector('.filters-grid-card-title')?.textContent).toBe('Culture 0');
+      jest.advanceTimersByTime(1);
+      expect(itemClasses(block)).toEqual(['is-pre', 'is-pre']);
+      jest.advanceTimersByTime(55);
+      expect(itemClasses(block)).toEqual(['is-entering', 'is-entering']);
+      jest.advanceTimersByTime(1000);
+      expect([...block.querySelectorAll('.filters-grid-card-title')].map((title) => title.textContent)).toEqual([
+        'Nature 0',
+        'Nature 1',
+      ]);
+      expect(itemClasses(block)).toEqual(['', '']);
+    });
+
+    it('answers a new choice at once, shrinking cards that are still growing in', async () => {
+      const block = await decorateWith([
+        ...cardsFor(3, 'capella-hotels:experience/culture', 'Culture'),
+        ...cardsFor(2, 'capella-hotels:experience/nature', 'Nature'),
+      ]);
+      const [culture, nature] = [...block.querySelectorAll<HTMLButtonElement>('.filters-grid-filter')];
+      jest.useFakeTimers();
+      nature!.click();
+      jest.advanceTimersByTime(460 + 20);
+      expect(itemClasses(block)).toEqual(['is-entering', 'is-pre']);
+      culture!.click();
+      expect(culture!.getAttribute('aria-pressed')).toBe('true');
+      expect(itemClasses(block)).toEqual(['', 'is-leaving is-pre']);
+      jest.advanceTimersByTime(0);
+      expect(itemClasses(block)).toEqual(['is-leaving', 'is-leaving is-pre']);
+      // Only the card that had started growing staggers out: 400ms.
+      jest.advanceTimersByTime(399);
+      expect(block.querySelector('.filters-grid-card-title')?.textContent).toBe('Nature 0');
+      jest.advanceTimersByTime(1);
+      expect(block.querySelector('.filters-grid-card-title')?.textContent).toBe('Culture 0');
+    });
+
+    it('does not wait longer than the cards already leaving when the choice changes again', async () => {
+      const block = await decorateWith([
+        ...cardsFor(3, 'capella-hotels:experience/culture', 'Culture'),
+        ...cardsFor(2, 'capella-hotels:experience/nature', 'Nature'),
+      ]);
+      const [culture, nature] = [...block.querySelectorAll<HTMLButtonElement>('.filters-grid-filter')];
+      const first = block.querySelector('.filters-grid-card-item');
+      jest.useFakeTimers();
+      nature!.click();
+      jest.advanceTimersByTime(200);
+      culture!.click();
+      // The three cards finish leaving at 460ms, as first scheduled.
+      jest.advanceTimersByTime(259);
+      expect(block.querySelector('.filters-grid-card-item')).toBe(first);
+      jest.advanceTimersByTime(1);
+      expect(block.querySelector('.filters-grid-card-item')).not.toBe(first);
+      expect(itemClasses(block)).toEqual(['is-pre', 'is-pre', 'is-pre']);
+      expect(block.querySelector('.filters-grid-card-title')?.textContent).toBe('Culture 0');
+    });
+  });
+
   it.each([
     [false, true, 'Destination'],
     [true, false, 'Experience'],
@@ -1204,7 +1421,7 @@ describe('filters-grid authored filters', () => {
     await decorate(block);
     expect(block.querySelector('[aria-selected="true"]')?.textContent).toBe('Destination');
     expect(block.querySelector('.filters-grid-filter[aria-pressed="true"]')?.textContent).toBe('Singapore');
-    expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('No matching results.');
+    expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('Experiences in Singapore are coming soon.');
   });
 
   it('shows a single mode as text and hides all mode labels with the global setting', async () => {
@@ -1245,7 +1462,7 @@ describe('filters-grid authored filters', () => {
     );
     await decorate(block);
     expect(block.querySelectorAll('.filters-grid-card')).toHaveLength(0);
-    expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('No matching results.');
+    expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('Culture experiences are coming soon.');
   });
 
   it.each(['square', 'wide'])('loads visible %s popup images eagerly and reveals them when loaded', async (variant) => {
@@ -1299,7 +1516,11 @@ describe('filters-grid authored filters', () => {
     trigger.click();
     await flushModalOpen();
     expect(modal.querySelectorAll('.filters-grid-modal-content')).toHaveLength(1);
+    jest.useFakeTimers();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(modal.classList.contains('is-open')).toBe(false);
+    jest.advanceTimersByTime(550);
+    jest.useRealTimers();
     expect(modal.hidden).toBe(true);
     expect(document.activeElement).toBe(trigger);
   });
@@ -1351,14 +1572,14 @@ describe('filters-grid authored filters', () => {
     }
   });
 
-  it('uses a generic message when the cards response is empty', async () => {
+  it('says experiences are coming soon for the selected filter when the cards response is empty', async () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
       json: async () => ({ data: { filterGridCardDetailsList: { items: [] } } }),
     });
     const block = createItemBlock();
     await decorate(block);
-    expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('No results are available.');
+    expect(block.querySelector('.filters-grid-empty')?.textContent).toBe('Experiences in Bangkok are coming soon.');
     expect(block.querySelectorAll('.filters-grid-mode-item:not(.is-inactive) .filters-grid-filter')).toHaveLength(2);
   });
 });

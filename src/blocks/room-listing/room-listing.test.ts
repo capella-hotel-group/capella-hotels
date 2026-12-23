@@ -1,5 +1,20 @@
 import decorate from './room-listing';
 
+jest.mock(
+  '@/app/scripts.js',
+  () => ({
+    moveInstrumentation: (source: HTMLElement, target: HTMLElement | null) => {
+      [...source.attributes]
+        .filter(({ name }) => name.startsWith('data-aue-'))
+        .forEach(({ name, value }) => {
+          target?.setAttribute(name, value);
+          source.removeAttribute(name);
+        });
+    },
+  }),
+  { virtual: true },
+);
+
 jest.mock('@/utils/env.js', () => ({
   getBasePathBasedOnEnv: () => 'https://publish.example',
   isUniversalEditor: () => true,
@@ -98,9 +113,13 @@ describe('room-listing', () => {
     document.body.replaceChildren();
   });
 
-  it('splits soft breaks in the title into separate lines', async () => {
+  it('renders the title as an h2 and splits soft breaks into one span per line', async () => {
     const block = await render([room(1, 'rooms')]);
-    const lines = block.querySelectorAll('.room-listing-title > p');
+    const title = block.querySelector('.room-listing-title')!;
+    expect(title.tagName).toBe('H2');
+    expect(title.hasAttribute('role')).toBe(false);
+    expect(title.querySelector('p')).toBeNull();
+    const lines = block.querySelectorAll('.room-listing-title > span');
     expect([...lines].map((line) => line.textContent)).toEqual(['Unhurried', 'Private living']);
   });
 

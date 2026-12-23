@@ -229,25 +229,6 @@
             "value": "highlight"
           }
         ]
-      },
-      {
-        "component": "select",
-        "name": "mode",
-        "label": "Mode",
-        "options": [
-          {
-            "name": "All (always visible)",
-            "value": ""
-          },
-          {
-            "name": "Experiences",
-            "value": "experiences"
-          },
-          {
-            "name": "Destinations",
-            "value": "destinations"
-          }
-        ]
       }
     ]
   },
@@ -294,64 +275,6 @@
         "component": "boolean",
         "name": "openInNewTab",
         "label": "Open in New Tab",
-        "valueType": "boolean",
-        "value": false
-      }
-    ]
-  },
-  {
-    "id": "nav-category",
-    "fields": [
-      {
-        "component": "text",
-        "name": "name",
-        "label": "Section Name",
-        "description": "The label shown for this section in the Content Tree",
-        "valueType": "string"
-      },
-      {
-        "component": "text",
-        "name": "title",
-        "label": "Category Title",
-        "valueType": "string",
-        "required": true
-      },
-      {
-        "component": "aem-content",
-        "name": "link",
-        "label": "Category Link — only for a category without regions",
-        "valueType": "string"
-      },
-      {
-        "component": "reference",
-        "name": "promoImage",
-        "label": "Promo Image",
-        "valueType": "string",
-        "multi": false
-      },
-      {
-        "component": "text",
-        "name": "promoImageDescription",
-        "label": "Promo Image Alt Text",
-        "valueType": "string"
-      },
-      {
-        "component": "text",
-        "name": "promoCtaLabel",
-        "label": "Promo CTA Label",
-        "valueType": "string",
-        "value": "EXPLORE MORE"
-      },
-      {
-        "component": "aem-content",
-        "name": "promoLink",
-        "label": "Promo CTA Link",
-        "valueType": "string"
-      },
-      {
-        "component": "boolean",
-        "name": "promoOpenInNewTab",
-        "label": "Promo CTA: Open in New Tab",
         "valueType": "boolean",
         "value": false
       }
@@ -503,14 +426,6 @@
       },
       {
         "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
         "name": "locationLabel",
         "label": "Location Label",
         "description": "Shown on the selector until a location is picked.",
@@ -521,11 +436,11 @@
       {
         "component": "text",
         "name": "datesLabel",
-        "label": "Arrival/Depart Label",
+        "label": "Arrival/Departure Label",
         "description": "Shown on the selector until both dates are picked.",
         "valueType": "string",
         "required": true,
-        "value": "ARRIVAL/DEPART"
+        "value": "ARRIVAL/DEPARTURE"
       },
       {
         "component": "text",
@@ -663,17 +578,22 @@
       {
         "component": "select",
         "name": "classes",
-        "label": "Style",
+        "label": "Background",
+        "description": "Match the breadcrumb background shown in the page design",
         "valueType": "string",
         "value": "",
         "options": [
           {
-            "name": "Default",
+            "name": "White",
             "value": ""
           },
           {
-            "name": "Inverse",
-            "value": "inverse"
+            "name": "Subtle",
+            "value": "bg-subtle"
+          },
+          {
+            "name": "Light",
+            "value": "bg-light"
           }
         ]
       }
@@ -706,14 +626,6 @@
         "name": "id",
         "label": "Block ID",
         "description": "Sets the id attribute on the block, usable as an anchor target.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
         "valueType": "string",
         "value": ""
       },
@@ -753,7 +665,7 @@
       {
         "component": "text",
         "name": "label",
-        "label": "Tab Label",
+        "label": "Tab Label (Max 3 Space Options displayed)",
         "description": "Caption shown on the thumbnail, e.g. Manors",
         "valueType": "string",
         "required": true,
@@ -1287,9 +1199,9 @@
       {
         "component": "boolean",
         "valueType": "boolean",
-        "name": "classes_loop",
-        "label": "Loop slides",
-        "description": "After the last card, next returns to the first card (and prev from the first goes to the last).",
+        "name": "classes_noloop",
+        "label": "Disable loop",
+        "description": "Cards loop by default (after the last card, next returns to the first). Turn on to stop at the first and last card instead.",
         "value": false
       },
       {
@@ -1297,24 +1209,28 @@
         "valueType": "string",
         "name": "classes_autoplay",
         "label": "Autoplay",
-        "description": "Automatically advances the cards. Pauses on hover, focus, swipe and when off-screen; a pause button is shown.",
-        "value": "",
+        "description": "Automatically advances the cards after the card has rested for the chosen delay (3 seconds by default). Pauses on hover, keyboard focus, swipe and when off-screen.",
+        "value": "autoplay-3s",
         "options": [
           {
-            "name": "Off",
-            "value": ""
+            "name": "3 seconds between slides",
+            "value": "autoplay-3s"
           },
           {
-            "name": "Every 4 seconds",
+            "name": "4 seconds between slides",
             "value": "autoplay-4s"
           },
           {
-            "name": "Every 6 seconds",
+            "name": "6 seconds between slides",
             "value": "autoplay-6s"
           },
           {
-            "name": "Every 8 seconds",
+            "name": "8 seconds between slides",
             "value": "autoplay-8s"
+          },
+          {
+            "name": "Off",
+            "value": "autoplay-off"
           }
         ]
       }
@@ -1358,14 +1274,6 @@
         "valueType": "string",
         "value": "",
         "placeholder": "e.g., capella-signature"
-      },
-      {
-        "component": "text",
-        "name": "testId",
-        "label": "Test ID",
-        "valueType": "string",
-        "value": "",
-        "placeholder": "e.g., destination-cards-signature"
       },
       {
         "component": "text",
@@ -1662,14 +1570,6 @@
       },
       {
         "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
         "name": "eyebrow",
         "label": "Eyebrow",
         "valueType": "string",
@@ -1919,15 +1819,6 @@
         "description": "Sets the id attribute on the block, usable as an anchor target.",
         "value": "",
         "placeholder": "e.g., experience-tiles"
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "valueType": "string",
-        "label": "Automation Key",
-        "description": "Adds a data-automation-key attribute so QA can target this instance. Leave empty to omit it.",
-        "value": "",
-        "placeholder": "e.g., homepage-experiences"
       }
     ]
   },
@@ -2629,6 +2520,22 @@
         "name": "content",
         "label": "Content",
         "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "seoHeading",
+        "label": "SEO Heading (H1)",
+        "description": "Rendered as the page H1 for search engines and screen readers; not visible on screen. Used only when the page has no other H1.",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "seoHeadingType",
+        "label": "SEO Heading Type",
+        "valueType": "string",
+        "value": "h1",
+        "hidden": true,
+        "readOnly": true
       }
     ]
   },
@@ -2904,6 +2811,24 @@
         "name": "showOverlay",
         "label": "Show Media Overlay",
         "value": true
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "activeMode",
+        "label": "Active Toggle Mode",
+        "description": "Which side of the Destinations / Experiences toggle is shown as active on this page.",
+        "required": true,
+        "options": [
+          {
+            "name": "Destinations",
+            "value": "destinations"
+          },
+          {
+            "name": "Experiences",
+            "value": "experiences"
+          }
+        ]
       }
     ]
   },
@@ -2931,6 +2856,12 @@
         "multi": false
       },
       {
+        "component": "text",
+        "valueType": "string",
+        "name": "posterAlt",
+        "label": "Poster Image Alt Text"
+      },
+      {
         "component": "aem-content",
         "valueType": "string",
         "name": "link",
@@ -2944,18 +2875,119 @@
         "value": false
       },
       {
-        "component": "text",
+        "component": "select",
         "valueType": "string",
         "name": "focalDesktop",
-        "label": "Focal Point (Desktop)",
-        "value": "center"
+        "label": "Focal Point (Landscape screens)",
+        "description": "Part of the video and poster kept in view on desktop, laptop and landscape tablets/phones, where wide windows mostly crop the top and bottom.",
+        "value": "center",
+        "options": [
+          {
+            "name": "Center",
+            "value": "center"
+          },
+          {
+            "name": "Left",
+            "value": "left"
+          },
+          {
+            "name": "Center Left",
+            "value": "25% center"
+          },
+          {
+            "name": "Center Right",
+            "value": "75% center"
+          },
+          {
+            "name": "Right",
+            "value": "right"
+          },
+          {
+            "name": "Top",
+            "value": "top"
+          },
+          {
+            "name": "Bottom",
+            "value": "bottom"
+          },
+          {
+            "name": "Top Left",
+            "value": "left top"
+          },
+          {
+            "name": "Top Right",
+            "value": "right top"
+          },
+          {
+            "name": "Bottom Left",
+            "value": "left bottom"
+          },
+          {
+            "name": "Bottom Right",
+            "value": "right bottom"
+          }
+        ]
+      },
+      {
+        "component": "select",
+        "valueType": "string",
+        "name": "focalMobile",
+        "label": "Focal Point (Portrait screens)",
+        "description": "Part of the video and poster kept in view on phones and tablets held upright, where only a narrow vertical slice of the video is visible.",
+        "value": "center",
+        "options": [
+          {
+            "name": "Center",
+            "value": "center"
+          },
+          {
+            "name": "Left",
+            "value": "left"
+          },
+          {
+            "name": "Center Left",
+            "value": "25% center"
+          },
+          {
+            "name": "Center Right",
+            "value": "75% center"
+          },
+          {
+            "name": "Right",
+            "value": "right"
+          },
+          {
+            "name": "Top",
+            "value": "top"
+          },
+          {
+            "name": "Bottom",
+            "value": "bottom"
+          },
+          {
+            "name": "Top Left",
+            "value": "left top"
+          },
+          {
+            "name": "Top Right",
+            "value": "right top"
+          },
+          {
+            "name": "Bottom Left",
+            "value": "left bottom"
+          },
+          {
+            "name": "Bottom Right",
+            "value": "right bottom"
+          }
+        ]
       },
       {
         "component": "text",
         "valueType": "string",
-        "name": "focalMobile",
-        "label": "Focal Point (Mobile)",
-        "value": "center"
+        "name": "videoAlt",
+        "label": "Video Alt Text",
+        "description": "Describes the video for screen readers. Falls back to the poster alt text when empty."
       }
     ]
   },
@@ -2993,14 +3025,6 @@
         "name": "id",
         "label": "Component Anchor ID",
         "description": "Sets the id attribute on the block, usable as an anchor target.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
         "valueType": "string",
         "value": ""
       }
@@ -3240,251 +3264,6 @@
     ]
   },
   {
-    "id": "nav-region-rte",
-    "fields": [
-      {
-        "component": "text",
-        "name": "title",
-        "label": "Region Title",
-        "valueType": "string"
-      },
-      {
-        "component": "boolean",
-        "name": "mergeColumns",
-        "label": "Merge with Next Region",
-        "valueType": "boolean",
-        "value": false
-      },
-      {
-        "component": "richtext",
-        "name": "links",
-        "label": "Links",
-        "description": "One link per list item (or paragraph). An item without a link is shown disabled.",
-        "valueType": "string"
-      }
-    ]
-  },
-  {
-    "id": "nav-region",
-    "fields": [
-      {
-        "component": "text",
-        "name": "title",
-        "label": "Region Title",
-        "valueType": "string"
-      },
-      {
-        "component": "boolean",
-        "name": "mergeColumns",
-        "label": "Merge with Next Region",
-        "valueType": "boolean",
-        "value": false
-      },
-      {
-        "component": "container",
-        "name": "links",
-        "label": "Links",
-        "multi": true,
-        "fields": [
-          {
-            "component": "text",
-            "name": "label",
-            "label": "Link Label",
-            "valueType": "string",
-            "required": true
-          },
-          {
-            "component": "aem-content",
-            "name": "link",
-            "label": "Link URL — empty shows a disabled item",
-            "valueType": "string"
-          },
-          {
-            "component": "text",
-            "name": "note",
-            "label": "Note (e.g. (2029))",
-            "valueType": "string"
-          },
-          {
-            "component": "boolean",
-            "name": "openInNewTab",
-            "label": "Open in New Tab",
-            "valueType": "boolean",
-            "value": false
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "nav-top",
-    "fields": [
-      {
-        "component": "select",
-        "name": "classes",
-        "label": "Nav Type",
-        "valueType": "string",
-        "required": true,
-        "value": "global",
-        "options": [
-          {
-            "name": "Global",
-            "value": "global"
-          },
-          {
-            "name": "Destination",
-            "value": "destination"
-          }
-        ]
-      },
-      {
-        "component": "reference",
-        "name": "logo",
-        "label": "Logo (menu closed)",
-        "valueType": "string",
-        "required": true,
-        "multi": false
-      },
-      {
-        "component": "text",
-        "name": "logoAlt",
-        "label": "Logo Alt Text (brand name)",
-        "valueType": "string",
-        "required": true
-      },
-      {
-        "component": "reference",
-        "name": "logoActive",
-        "label": "Logo (menu open) — empty uses Logo",
-        "valueType": "string",
-        "multi": false
-      },
-      {
-        "component": "reference",
-        "name": "logoSimple",
-        "label": "Logo (sticky) — empty uses Logo",
-        "valueType": "string",
-        "multi": false
-      },
-      {
-        "component": "aem-content",
-        "name": "home_link",
-        "label": "Logo Link — empty uses current language home",
-        "valueType": "string"
-      },
-      {
-        "component": "boolean",
-        "name": "home_openInNewTab",
-        "label": "Logo Link: Open in New Tab",
-        "valueType": "boolean",
-        "value": false
-      },
-      {
-        "component": "text",
-        "name": "menu_openLabel",
-        "label": "Menu Button Label",
-        "valueType": "string",
-        "required": true,
-        "value": "Menu"
-      },
-      {
-        "component": "text",
-        "name": "menu_closeLabel",
-        "label": "Close Button Label",
-        "valueType": "string",
-        "required": true,
-        "value": "Close"
-      },
-      {
-        "component": "aem-content",
-        "name": "cta_link",
-        "label": "CTA Link",
-        "valueType": "string",
-        "required": true
-      },
-      {
-        "component": "text",
-        "name": "cta_linkText",
-        "label": "CTA Label",
-        "valueType": "string",
-        "required": true,
-        "value": "Book"
-      },
-      {
-        "component": "boolean",
-        "name": "cta_openInNewTab",
-        "label": "CTA: Open in New Tab",
-        "valueType": "boolean",
-        "value": false
-      },
-      {
-        "component": "aem-content",
-        "name": "back_link",
-        "label": "Back Link",
-        "valueType": "string",
-        "required": true,
-        "condition": {
-          "===": [
-            {
-              "var": "classes"
-            },
-            "destination"
-          ]
-        }
-      },
-      {
-        "component": "text",
-        "name": "back_linkText",
-        "label": "Back Label — empty shows \"BACK\"",
-        "valueType": "string",
-        "condition": {
-          "===": [
-            {
-              "var": "classes"
-            },
-            "destination"
-          ]
-        }
-      },
-      {
-        "component": "container",
-        "name": "languages",
-        "label": "Languages",
-        "multi": true,
-        "fields": [
-          {
-            "component": "aem-content",
-            "name": "link",
-            "label": "Language URL",
-            "valueType": "string",
-            "required": true
-          },
-          {
-            "component": "text",
-            "name": "linkText",
-            "label": "Language Label",
-            "valueType": "string",
-            "required": true
-          },
-          {
-            "component": "text",
-            "name": "shortLabel",
-            "label": "Short Label (e.g. EN, JP, 中文)",
-            "description": "Shown on the language button. Empty: derived from the language in the URL.",
-            "valueType": "string"
-          },
-          {
-            "component": "boolean",
-            "name": "openInNewTab",
-            "label": "Open in New Tab",
-            "valueType": "boolean",
-            "value": false
-          }
-        ]
-      }
-    ]
-  },
-  {
     "id": "navigation-lists",
     "fields": [
       {
@@ -3640,6 +3419,15 @@
         "description": "Require hCaptcha verification before submitting the form.",
         "valueType": "boolean",
         "value": false
+      },
+      {
+        "component": "text",
+        "name": "formName",
+        "label": "Form Name",
+        "description": "Value sent as 'form' in the submission payload.",
+        "valueType": "string",
+        "required": true,
+        "value": "General"
       },
       {
         "component": "text",
@@ -3816,15 +3604,6 @@
         "description": "Sets the id attribute on the block, usable as an anchor target.",
         "value": "",
         "placeholder": "e.g., offer-cards"
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "valueType": "string",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
-        "value": "",
-        "placeholder": "offers-carousel"
       },
       {
         "component": "text",
@@ -4293,15 +4072,8 @@
       },
       {
         "component": "boolean",
-        "name": "visibleInPublish",
-        "label": "Visible in Publish",
-        "valueType": "boolean",
-        "value": false
-      },
-      {
-        "component": "boolean",
         "name": "visibleSeparator",
-        "label": "Visible Separator",
+        "label": "Visible in Editor",
         "valueType": "boolean",
         "value": false
       }
@@ -4315,14 +4087,6 @@
         "name": "id",
         "label": "Block ID",
         "description": "Sets the id attribute on the block, usable as an anchor target.",
-        "valueType": "string",
-        "value": ""
-      },
-      {
-        "component": "text",
-        "name": "dataTestId",
-        "label": "Data Test ID",
-        "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
         "valueType": "string",
         "value": ""
       },
@@ -4449,6 +4213,15 @@
         "description": "Maps the current page to the Newsletter API property code.",
         "valueType": "string",
         "required": true
+      },
+      {
+        "component": "text",
+        "name": "formName",
+        "label": "Form Name",
+        "description": "Value sent as 'form' in the submission payload.",
+        "valueType": "string",
+        "required": true,
+        "value": "General"
       },
       {
         "component": "text",
@@ -4622,6 +4395,14 @@
         "component": "boolean",
         "name": "cta_openInNewTab",
         "label": "CTA Open in new tab",
+        "valueType": "boolean",
+        "value": false
+      },
+      {
+        "component": "boolean",
+        "name": "classes_noimagelink",
+        "label": "Disable image link",
+        "description": "When on, the image is not linked to the CTA link. The text CTA is unaffected.",
         "valueType": "boolean",
         "value": false
       },
