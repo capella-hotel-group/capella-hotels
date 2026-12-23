@@ -152,4 +152,30 @@ describe('parseHeroRows', () => {
     expect(parsed.assetRow).toBeUndefined();
     expect(parsed.accommodation).toEqual({ labels: AUTHORED_LABELS, ctaUrl: CTA_URL });
   });
+
+  const MP4 = '<a href="/content/dam/capella/room.mp4">room.mp4</a>';
+  const MP4_MOBILE = '<a href="/content/dam/capella/room-mobile.mp4">room-mobile.mp4</a>';
+
+  it.each([
+    ['video with a mobile asset', ['', 'video', MP4, '', MP4_MOBILE, '', '', '', ''], 2, 4],
+    ['a Block ID and no asset', ['myid', 'image', '', '', '', '', ''], null, null],
+    ['image with alt text', ['', 'image', PICTURE, 'Alt', '', '', '', ''], 2, null],
+    ['image with an overlay value', ['', 'image', PICTURE, '', 'true', '', '', '', ''], 2, null],
+  ])('a hero with no text parses as before: %s', (_, cells, asset, mobile) => {
+    const rows = toRows(cells);
+    const parsed = parseHeroRows(rows);
+    expect(parsed.textRows.map((row) => row.textContent)).toEqual(['', '', '']);
+    expect(parsed.identityCount).toBe(1);
+    expect(parsed.assetRow).toBe(asset === null ? undefined : rows[asset]);
+    expect(parsed.mobileRow).toBe(mobile === null ? undefined : rows[mobile]);
+    expect(parsed.isVideo).toBe(cells[1] === 'video');
+    expect(parsed.accommodation).toBeNull();
+  });
+
+  it('a stale CTA link is not taken for the asset under bar-none', () => {
+    const link = `<a href="${CTA_URL}">Book</a>`;
+    const parsed = read(['', 'image', '', '', 'bar-none', ...TEXT, ...AUTHORED, link]);
+    expect([parsed.eyebrow, parsed.heading, parsed.description]).toEqual(TEXT);
+    expect(parsed.assetRow).toBeUndefined();
+  });
 });

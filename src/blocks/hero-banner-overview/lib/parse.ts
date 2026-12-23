@@ -11,7 +11,6 @@ const MARKER = /^bar-[a-z]+$/;
 const ACCOMMODATION = 'bar-accommodation';
 const ABSOLUTE_URL = /^https?:\/\//i;
 const NEW_FIELD_COUNT = 8;
-const MAX_LEGACY_EMPTY_ROWS = 3;
 
 type LabelKey = keyof AccommodationConfig['labels'];
 
@@ -77,19 +76,11 @@ function locateMedia(head: HTMLElement[]): Omit<RowLayout, 'textRows'> {
   };
 }
 
-// Content saved before the variation fields existed can arrive with them as empty rows after the text.
+// Content saved before the variation fields existed can arrive with all of them as empty rows after the text.
+// Only the complete set is dropped, so a hero that merely has no text parses as before.
 function dropNewEmptyRows(rows: HTMLElement[]): HTMLElement[] {
-  let empty = 0;
-  for (const row of [...rows].reverse()) {
-    if (!isEmpty(row)) break;
-    empty += 1;
-  }
-  if (empty <= MAX_LEGACY_EMPTY_ROWS) return rows;
-
-  const assetIndex = rows.findIndex(hasMedia);
-  const minLength = assetIndex + 1 + TEXT_ROW_COUNT;
-  const drop = Math.max(Math.min(empty, NEW_FIELD_COUNT, rows.length - minLength), 0);
-  return rows.slice(0, rows.length - drop);
+  const added = rows.slice(-NEW_FIELD_COUNT);
+  return added.length === NEW_FIELD_COUNT && added.every(isEmpty) ? rows.slice(0, -NEW_FIELD_COUNT) : rows;
 }
 
 function urlOf(row?: HTMLElement): string {
@@ -118,7 +109,7 @@ function parseAccommodation(rows: HTMLElement[]): Pick<HeroRows, 'accommodation'
 function findMarker(rows: HTMLElement[]): number {
   let assetIndex = rows.findIndex(hasMedia);
   // Without an asset the first link can be the Accommodation CTA URL, which sits after the marker.
-  if (rows.slice(1, Math.max(assetIndex, 0)).some((row) => textOf(row) === ACCOMMODATION)) assetIndex = -1;
+  if (rows.slice(1, Math.max(assetIndex, 0)).some((row) => MARKER.test(textOf(row)))) assetIndex = -1;
   const typeIndex = rows.findIndex((row) => MEDIA_TYPES.includes(textOf(row).toLowerCase()));
 
   let anchor = 0;
