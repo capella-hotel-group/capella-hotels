@@ -36,9 +36,12 @@ export function buildAccommodationBar({ labels, ctaUrl }: AccommodationConfig): 
     const href = buildStayUrl(ctaUrl, selection, lang);
     if (href) {
       cta.href = href;
+      cta.removeAttribute('role');
       cta.removeAttribute('aria-disabled');
     } else {
       cta.removeAttribute('href');
+      // An <a> without href is no longer a link to assistive technology.
+      cta.setAttribute('role', 'link');
       cta.setAttribute('aria-disabled', 'true');
     }
   };

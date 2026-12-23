@@ -96,6 +96,13 @@ describe('accommodation bar', () => {
     expect(cta.hasAttribute('aria-disabled')).toBe(false);
   });
 
+  it('CTA keeps the link role only while it has no href', () => {
+    mount();
+    expect(byId('booking-cta').getAttribute('role')).toBe('link');
+    pickDates();
+    expect(byId('booking-cta').hasAttribute('role')).toBe(false);
+  });
+
   it('CTA stays disabled with an empty URL after picking dates', () => {
     mount(config({}, ''));
     pickDates();

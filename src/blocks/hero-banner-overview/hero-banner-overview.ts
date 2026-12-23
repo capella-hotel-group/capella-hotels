@@ -220,12 +220,14 @@ function animateEntrance(block: HTMLElement, mediaEl: HTMLImageElement | HTMLVid
 // The bar is optional: the hero never waits for it, and gives its space back if it cannot load.
 async function loadFloatingBar(block: HTMLElement, slot: HTMLElement, config: AccommodationConfig): Promise<void> {
   try {
-    // Imported here too, so that a Normal hero requests nothing for the bar.
-    const styles = import('@/components/booking-controls/styles').then(({ ensureStyles }) =>
-      Promise.all([ensureStyles('booking-controls'), ensureStyles('hero-floating-bar')]),
-    );
-    const [{ buildAccommodationBar }, styled] = await Promise.all([import('./lib/accommodation-bar'), styles]);
+    // Both imported here, so that a Normal hero requests nothing for the bar.
+    const [{ buildAccommodationBar }, styled] = await Promise.all([
+      import('./lib/accommodation-bar'),
+      import('./lib/bar-styles').then(({ loadBarStyles }) => loadBarStyles()),
+    ]);
     if (styled.includes(false)) throw new Error('stylesheet unavailable');
+    // Re-rendered while loading: building now would leave window listeners behind.
+    if (!slot.isConnected) return;
     slot.append(buildAccommodationBar(config).root);
   } catch (error) {
     console.error(`[${BLOCK}] Failed to load the booking bar:`, error);

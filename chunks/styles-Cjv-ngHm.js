@@ -1,0 +1,2 @@
+/*! v0.1.0 | hee8351e1 */
+import{u as e}from"./aem-core.js";var t=new Map;function n(n){let r=t.get(n);if(!r){let i=`${window.hlx?.codeBasePath||``}/styles/${n}.css`;r=e(i).then(()=>!0,e=>(console.error(`[${n}] Failed to load stylesheet:`,i,e),document.head.querySelector(`link[href="${i}"]`)?.remove(),t.delete(n),!1)),t.set(n,r)}return r}export{n as t};

@@ -739,6 +739,18 @@ describe('hero-banner-overview', () => {
       },
     );
 
+    it('builds no bar when the block is gone before loading finishes', async () => {
+      const listen = jest.spyOn(window, 'addEventListener');
+      const block = buildAccommodationBlock();
+      decorate(block);
+      const slot = block.querySelector('.hero-banner-overview-slot') as HTMLElement;
+      block.remove();
+      await settle();
+
+      expect(slot.childElementCount).toBe(0);
+      expect(listen.mock.calls.filter(([type]) => type === 'resize')).toHaveLength(0);
+    });
+
     it('removes the slot when the bar module fails to load', async () => {
       const log = jest.spyOn(console, 'error').mockImplementation(() => {});
       jest.doMock('./lib/accommodation-bar', () => {

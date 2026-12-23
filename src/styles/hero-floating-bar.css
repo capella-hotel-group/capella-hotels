@@ -1,8 +1,8 @@
 /* Booking bar overlapping the hero. Controls come from booking-controls.css; this file sets the
    layout, the selectors, the CTA and the panel positions. */
 
-/* Lifts the hero's section over the ones after it while a panel hangs below the hero. */
-main > .section:has(.hero-floating-bar .booking-controls-field.is-open) {
+/* Lifts the hero's section over the ones after it, for the bar's shadow and open panels. */
+main > .section:has(.hero-banner-overview.has-floating-bar) {
     z-index: 3;
 }
 
@@ -82,7 +82,7 @@ main > .section:has(.hero-floating-bar .booking-controls-field.is-open) {
 
 /* selectors */
 
-/* Static, so the panels are placed against the bar, at Figma's coordinates. */
+/* Static, so a panel is placed against the bar, at Figma's coordinates (guests: see below). */
 .hero-floating-bar.booking-controls .booking-controls-field {
     position: static;
     min-width: 0;
@@ -93,9 +93,16 @@ main > .section:has(.hero-floating-bar .booking-controls-field.is-open) {
         flex: 1 1 0;
     }
 
-    /* The wider dates selector puts the guests selector under its panel (x 322, 386 from 1200). */
+    /* The wider dates selector puts the guests selector at Figma's x (322, 386 from 1200). */
     .hero-floating-bar.booking-controls .booking-controls-field-dates {
         flex-basis: 44px;
+    }
+}
+
+/* Below the 834 artboard the bar is narrower, and the default dates label needs more of it. */
+@media (768px <= width < 834px) {
+    .hero-floating-bar.booking-controls .booking-controls-field-dates {
+        flex-basis: 64px;
     }
 }
 
@@ -137,6 +144,9 @@ main > .section:has(.hero-floating-bar .booking-controls-field.is-open) {
     overflow: hidden;
     text-overflow: ellipsis;
     text-transform: uppercase;
+
+    /* Untranslated Latin labels keep their own direction on RTL pages. */
+    unicode-bidi: plaintext;
 
     /* GoudyWtcT's caps sit above the line-box centre; level them with the icon. */
     transform: translateY(0.175em);
@@ -237,13 +247,21 @@ main > .section:has(.hero-floating-bar .booking-controls-field.is-open) {
 }
 
 @media (width >= 768px) {
-    .hero-floating-bar.booking-controls .booking-controls-panel-dates:not(.is-above),
-    .hero-floating-bar.booking-controls .booking-controls-panel-guests:not(.is-above) {
+    .hero-floating-bar.booking-controls .booking-controls-panel-dates:not(.is-above) {
         inset-block-start: 60px;
     }
 
+    /* The guests panel follows its selector, however wide the labels make the dates selector. */
+    .hero-floating-bar.booking-controls .booking-controls-field-guests {
+        position: relative;
+    }
+
+    .hero-floating-bar.booking-controls .booking-controls-panel-guests:not(.is-above) {
+        inset-block-start: 48px;
+    }
+
     .hero-floating-bar.booking-controls .booking-controls-panel-guests.is-above {
-        inset-block-end: calc(100% - 12px);
+        inset-block-end: 100%;
     }
 
     .hero-floating-bar.booking-controls .booking-controls-panel-dates {
@@ -251,13 +269,6 @@ main > .section:has(.hero-floating-bar .booking-controls-field.is-open) {
     }
 
     .hero-floating-bar.booking-controls .booking-controls-panel-guests {
-        inset-inline-start: 322px;
         width: 256px;
-    }
-}
-
-@media (width >= 1200px) {
-    .hero-floating-bar.booking-controls .booking-controls-panel-guests {
-        inset-inline-start: 386px;
     }
 }
