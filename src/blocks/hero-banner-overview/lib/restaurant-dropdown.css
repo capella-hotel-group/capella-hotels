@@ -1,0 +1,157 @@
+/* Restaurant selector and listbox. Positions and controls come from booking-controls.css. */
+
+/* selector */
+
+.hero-banner-overview-restaurant.booking-controls .booking-controls-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dimension-spacing-general-xs);
+    box-sizing: border-box;
+    width: 100%;
+    height: 56px;
+    padding: 0 var(--dimension-spacing-general-xs);
+    border: var(--stroke-weight-m) solid transparent;
+    background: none;
+    color: var(--color-text-main-body);
+    font-family: var(--type-font-family-subtitle);
+    font-size: var(--typography-fontsize-body-m);
+    font-weight: var(--type-font-weight-subtitle);
+    line-height: var(--typography-line-height-body-md);
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.hero-banner-overview-restaurant.booking-controls .booking-controls-field.is-open .booking-controls-trigger {
+    border-color: var(--color-text-main-body);
+}
+
+.hero-banner-overview-restaurant.booking-controls .booking-controls-trigger:focus-visible {
+    outline: var(--stroke-weight-m) solid var(--color-stroke-action-default);
+    outline-offset: 2px;
+}
+
+.hero-banner-overview-restaurant.booking-controls .booking-controls-trigger-main {
+    min-width: 0;
+}
+
+.hero-banner-overview-restaurant.booking-controls .booking-controls-label {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+
+    /* Untranslated Latin names keep their own direction on RTL pages. */
+    unicode-bidi: plaintext;
+
+    /* GoudyWtcT's caps sit above the line-box centre; level them with the chevron. */
+    transform: translateY(0.175em);
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+    .hero-banner-overview-restaurant.booking-controls .booking-controls-label {
+        text-box: trim-both cap alphabetic;
+        transform: translateY(1px);
+
+        /* The trimmed box would clip descenders. */
+        padding-block: 0.2em;
+        margin-block: -0.2em;
+    }
+}
+
+/* panel */
+
+.hero-banner-overview-restaurant.booking-controls .booking-controls-panel {
+    box-sizing: border-box;
+    align-items: stretch;
+    gap: 0;
+    inset-inline: 0 auto;
+    width: min(345px, 100vw - 2 * var(--dimension-spacing-general-xs));
+    max-height: 336px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--dimension-spacing-general-s) 0;
+    box-shadow:
+        0 93px 37px 0 rgb(0 0 0 / 1%),
+        0 52px 31px 0 rgb(0 0 0 / 3%),
+        0 23px 23px 0 rgb(0 0 0 / 5%),
+        0 6px 13px 0 rgb(0 0 0 / 6%);
+}
+
+@media (width >= 768px) {
+    .hero-banner-overview-restaurant.booking-controls .booking-controls-panel {
+        width: 356px;
+    }
+}
+
+/* options */
+
+.hero-banner-overview-restaurant .hero-banner-overview-restaurant-options {
+    flex: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hero-banner-overview-restaurant .hero-banner-overview-restaurant-option {
+    display: flex;
+    align-items: center;
+    gap: var(--dimension-spacing-general-m);
+    box-sizing: border-box;
+    min-height: 78px;
+    padding: var(--dimension-spacing-general-s) var(--dimension-spacing-general-xl);
+    text-align: start;
+    cursor: pointer;
+}
+
+/* The selected row borrows the hover background until Design confirms its style. */
+.hero-banner-overview-restaurant .hero-banner-overview-restaurant-option:is(:hover, [aria-selected='true']) {
+    background-color: var(--color-surface-general-subtle);
+}
+
+/* Inside the row: the panel's scroll container would crop an outline around it. */
+.hero-banner-overview-restaurant .hero-banner-overview-restaurant-option:focus-visible {
+    outline: var(--stroke-weight-m) solid var(--color-stroke-action-default);
+    outline-offset: -2px;
+}
+
+.hero-banner-overview-restaurant .hero-banner-overview-restaurant-image {
+    flex: none;
+    width: 72px;
+    height: 54px;
+    object-fit: cover;
+}
+
+.hero-banner-overview-restaurant .hero-banner-overview-restaurant-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dimension-spacing-general-2xs);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.hero-banner-overview-restaurant .hero-banner-overview-restaurant-name {
+    font-family: var(--type-font-family-subtitle);
+    font-size: 16px;
+    font-weight: var(--type-font-weight-subtitle);
+    line-height: 1.25;
+}
+
+.hero-banner-overview-restaurant .hero-banner-overview-restaurant-cuisine {
+    font-family: var(--type-font-family-body);
+    font-size: 12px;
+    font-weight: var(--type-font-weight-body-light);
+    line-height: 1.25;
+    text-transform: uppercase;
+}
+
+@media (width >= 768px) {
+    .hero-banner-overview-restaurant .hero-banner-overview-restaurant-name {
+        font-size: 18px;
+    }
+
+    .hero-banner-overview-restaurant .hero-banner-overview-restaurant-cuisine {
+        font-size: 14px;
+    }
+}
