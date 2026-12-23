@@ -151,6 +151,7 @@ describe('booking-search', () => {
     // Dates alone are not enough while the location selector is shown.
     pickDates(block);
 
+    expect(get(block, 'dates').textContent).toContain('10 Jan');
     expect(submit.hasAttribute('href')).toBe(false);
     expect(submit.getAttribute('aria-disabled')).toBe('true');
   });
@@ -169,6 +170,9 @@ describe('booking-search', () => {
       'https://be.synxis.com/?chain=21430&hotel=75985&arrive=2027-01-10&depart=2027-01-12&adult=2&child=0&locale=en-US',
     );
     expect(submit.hasAttribute('aria-disabled')).toBe(false);
+    // The fixture authors checkRatesOpenInNewTab as true.
+    expect(submit.getAttribute('target')).toBe('_blank');
+    expect(submit.getAttribute('rel')).toBe('noopener noreferrer');
   });
 
   it('omits the location selector when showLocation is false', async () => {
