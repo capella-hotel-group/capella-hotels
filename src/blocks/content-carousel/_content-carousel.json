@@ -46,14 +46,6 @@
         },
         {
           "component": "text",
-          "name": "dataTestId",
-          "valueType": "string",
-          "label": "Data Test ID",
-          "value": "",
-          "placeholder": "content-carousel"
-        },
-        {
-          "component": "text",
           "name": "eyebrow",
           "valueType": "string",
           "label": "Eyebrow Text",
