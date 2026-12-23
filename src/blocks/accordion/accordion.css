@@ -20,7 +20,7 @@
 
 .accordion .accordion-heading,
 .accordion .accordion-heading > div,
-.accordion .accordion-heading :is(p, h1, h2, h3, h4, h5, h6) {
+.accordion .accordion-heading-title {
     margin: 0;
     color: var(--color-text-main-heading);
     font-family: var(--type-font-family-heading);
@@ -32,12 +32,13 @@
 }
 
 /* every line after the first is indented by the 2xl spacing: wrapped lines of the first paragraph hang, later paragraphs start indented */
-.accordion .accordion-heading :is(p, h1, h2, h3, h4, h5, h6) {
+.accordion .accordion-heading-line {
+    display: block;
     padding-inline-start: var(--dimension-spacing-general-2xl);
     text-indent: calc(-1 * var(--dimension-spacing-general-2xl));
 }
 
-.accordion .accordion-heading :is(p, h1, h2, h3, h4, h5, h6) + :is(p, h1, h2, h3, h4, h5, h6) {
+.accordion .accordion-heading-line + .accordion-heading-line {
     text-indent: 0;
 }
 
@@ -176,7 +177,7 @@
 
     .accordion .accordion-heading,
     .accordion .accordion-heading > div,
-    .accordion .accordion-heading :is(p, h1, h2, h3, h4, h5, h6) {
+    .accordion .accordion-heading-title {
         font-size: 40px;
         line-height: 44px;
     }
@@ -216,7 +217,7 @@
 
     .accordion .accordion-heading,
     .accordion .accordion-heading > div,
-    .accordion .accordion-heading :is(p, h1, h2, h3, h4, h5, h6) {
+    .accordion .accordion-heading-title {
         font-size: 48px;
         line-height: 48px;
     }

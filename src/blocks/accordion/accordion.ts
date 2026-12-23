@@ -117,6 +117,27 @@ export default function decorate(block: HTMLElement): void {
     hiddenClass: `${BLOCK}-hidden`,
   });
   headingRow?.classList.add(`${BLOCK}-heading`);
+  const headingSource =
+    headingRow?.querySelector<HTMLElement>('[data-aue-prop="heading"]') ||
+    headingRow?.querySelector<HTMLElement>('div') ||
+    (headingRow?.firstElementChild instanceof HTMLElement ? headingRow.firstElementChild : null);
+  if (headingSource) {
+    const heading = el('h2', `${BLOCK}-heading-title`);
+    const paragraphs = [...headingSource.querySelectorAll('p')];
+    if (paragraphs.length) {
+      paragraphs.forEach((paragraph) => {
+        const line = el('span', `${BLOCK}-heading-line`);
+        line.append(...paragraph.childNodes);
+        heading.append(line);
+      });
+    } else if (headingSource.textContent?.trim()) {
+      const line = el('span', `${BLOCK}-heading-line`);
+      line.append(...headingSource.childNodes);
+      heading.append(line);
+    }
+    moveInstrumentation(headingSource, heading);
+    headingSource.replaceWith(heading);
+  }
   expandFirstItemRow?.classList.add(`${BLOCK}-hidden`);
   const expandFirstItem = expandFirstItemRow?.children[0]?.textContent?.trim().toLowerCase() !== 'false';
   if (expandFirstItemRow && !block.closest('.adobe-ue-edit')) expandFirstItemRow.remove();
