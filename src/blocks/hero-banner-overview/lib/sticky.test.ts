@@ -152,6 +152,55 @@ describe('watchBar', () => {
     expect(state()).toBe('hidden');
   });
 
+  it('keeps holding the bar for a mouse press inside, until focus leaves it', () => {
+    const other = document.createElement('button');
+    root.append(other);
+    watch();
+    focusByKeyboard();
+    scroll(-10, 500);
+    other.matches = () => false;
+    other.focus();
+    scroll(-10, 500);
+    expect(state()).toBe('stuck');
+
+    other.blur();
+    frame();
+    expect(state()).toBe('hidden');
+  });
+
+  it('keeps the bar where :focus-visible is not supported', () => {
+    watch();
+    jest.spyOn(button, 'matches').mockImplementation(() => {
+      throw new SyntaxError(':focus-visible');
+    });
+    button.focus();
+    scroll(-10, 500);
+    expect(state()).toBe('stuck');
+  });
+
+  it('repositions when the header finishes sliding, until cleanup', () => {
+    const header = document.createElement('header');
+    const logo = document.createElement('span');
+    header.append(logo);
+    document.body.prepend(header);
+    const slid = (target: Element, propertyName: string): void => {
+      target.dispatchEvent(Object.assign(new Event('transitionend', { bubbles: true }), { propertyName }));
+    };
+    const cleanup = watch();
+    flyouts.reposition.mockClear();
+
+    slid(header, 'transform');
+    slid(header, 'height');
+    expect(flyouts.reposition).toHaveBeenCalledTimes(2);
+    slid(header, 'background-color');
+    slid(logo, 'transform');
+    expect(flyouts.reposition).toHaveBeenCalledTimes(2);
+
+    cleanup();
+    slid(header, 'transform');
+    expect(flyouts.reposition).toHaveBeenCalledTimes(2);
+  });
+
   it('hides despite focus that is not from the keyboard', () => {
     watch();
     focusByKeyboard(false);

@@ -8,6 +8,8 @@ export interface FlyoutOptions {
   prefer?: 'below' | 'above';
   /** Cap the panel to the room on its side and let it scroll, instead of scrolling the page to it. */
   fitViewport?: boolean;
+  /** How much of the viewport's top is covered, e.g. by a fixed header. */
+  topInset?: () => number;
 }
 
 export interface Flyouts {
@@ -34,7 +36,7 @@ function frameHeight(panel: HTMLElement): number {
 export function createFlyouts(
   root: HTMLElement,
   fields: Field[],
-  { prefer = 'below', fitViewport = false }: FlyoutOptions = {},
+  { prefer = 'below', fitViewport = false, topInset = () => 0 }: FlyoutOptions = {},
 ): Flyouts {
   const closeAll = (except?: Field): void => {
     fields.forEach((field) => {
@@ -44,6 +46,8 @@ export function createFlyouts(
 
   const place = (field: Field): void => {
     const { panel } = field;
+    // Lifting the height cap below resets it.
+    const scrolled = panel.scrollTop;
     panel.classList.remove('is-above');
     panel.style.removeProperty('translate');
     if (fitViewport) {
@@ -55,7 +59,7 @@ export function createFlyouts(
     const rect = panel.getBoundingClientRect();
     const space = {
       below: window.innerHeight - anchor.bottom - VIEWPORT_GAP,
-      above: anchor.top - VIEWPORT_GAP,
+      above: anchor.top - VIEWPORT_GAP - topInset(),
     };
     const other = prefer === 'below' ? 'above' : 'below';
     const side = rect.height > space[prefer] && space[other] > space[prefer] ? other : prefer;
@@ -63,6 +67,7 @@ export function createFlyouts(
     if (fitViewport && rect.height > space[side]) {
       panel.style.maxHeight = `${Math.max(0, space[side] - frameHeight(panel))}px`;
       panel.style.overflowY = 'auto';
+      panel.scrollTop = scrolled;
     }
 
     // Horizontally only clamp to the edge: the tablet guests flyout is meant to sit flush with it.

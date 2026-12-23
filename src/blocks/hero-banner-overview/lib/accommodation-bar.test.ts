@@ -131,8 +131,65 @@ describe('accommodation bar', () => {
     press('adults-increase', 10);
     press('children-increase', 10);
     expect(byId('guests').textContent).toBe('9 GUESTS');
-    expect((byId('adults-increase') as HTMLButtonElement).disabled).toBe(true);
-    expect((byId('children-increase') as HTMLButtonElement).disabled).toBe(true);
+    expect(byId('adults-increase').getAttribute('aria-disabled')).toBe('true');
+    expect(byId('children-increase').getAttribute('aria-disabled')).toBe('true');
+    press('adults-decrease', 10);
+    press('children-decrease', 10);
+    expect(byId('guests').textContent).toBe('1 GUEST');
+  });
+
+  it('keeps focus on a counter button that reaches its limit', () => {
+    mount();
+    byId('guests').click();
+    const increase = byId('adults-increase') as HTMLButtonElement;
+    increase.focus();
+    press('adults-increase', 4);
+
+    expect(increase.disabled).toBe(false);
+    expect(increase.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(increase);
+    press('adults-decrease');
+    expect(increase.hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('keeps previous month focusable at the first month, where it does nothing', () => {
+    mount();
+    byId('dates').click();
+    const previous = byId('calendar-previous') as HTMLButtonElement;
+    const month = (): string => document.querySelector('.booking-controls-calendar-title')?.textContent ?? '';
+    const first = month();
+    expect(previous.disabled).toBe(false);
+    expect(previous.getAttribute('aria-disabled')).toBe('true');
+    previous.click();
+    expect(month()).toBe(first);
+
+    byId('calendar-next').click();
+    previous.focus();
+    previous.click();
+    expect(month()).toBe(first);
+    expect(document.activeElement).toBe(previous);
+  });
+
+  it('keeps an open panel clear of the header', () => {
+    const header = document.createElement('header');
+    header.getBoundingClientRect = () => ({ bottom: 100 }) as DOMRect;
+    document.body.append(header);
+    jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0);
+      return 0;
+    });
+    window.innerHeight = 800;
+    const root = mount();
+    const field = root.querySelector('.booking-controls-field-guests') as HTMLElement;
+    const panel = root.querySelector('.booking-controls-panel-guests') as HTMLElement;
+    field.getBoundingClientRect = () => ({ top: 500, bottom: 750 }) as DOMRect;
+    panel.getBoundingClientRect = () => ({ top: 0, bottom: 600, left: 0, right: 0, height: 600 }) as DOMRect;
+
+    byId('guests').click();
+
+    // 500 - 8 above, less the header.
+    expect(panel.style.maxHeight).toBe('392px');
+    jest.restoreAllMocks();
   });
 
   it('exposes the full label through title', () => {

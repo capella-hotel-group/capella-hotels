@@ -92,6 +92,7 @@ main > .section:has(.hero-banner-overview.has-floating-bar) {
 .hero-floating-bar.booking-controls.is-hidden {
     opacity: 0;
     translate: 0 calc(100% + var(--dimension-spacing-general-xl));
+    visibility: hidden;
     pointer-events: none;
 }
 
@@ -104,7 +105,8 @@ main > .section:has(.hero-banner-overview.has-floating-bar) {
     .hero-floating-bar.booking-controls.is-hidden {
         transition:
             translate 300ms ease,
-            opacity 300ms ease;
+            opacity 300ms ease,
+            visibility 0s 300ms;
     }
 }
 
@@ -113,6 +115,23 @@ main > .section:has(.hero-banner-overview.has-floating-bar) {
         opacity: 0;
         translate: 0 calc(100% + var(--dimension-spacing-general-xl));
     }
+}
+
+/* Keeps a focused link or field from being scrolled to underneath the stuck bar (bar + gaps). */
+html:has(.hero-floating-bar.is-stuck) {
+    scroll-padding-block-end: calc(184px + 48px);
+}
+
+@media (width >= 768px) {
+    html:has(.hero-floating-bar.is-stuck) {
+        scroll-padding-block-end: calc(80px + 48px);
+    }
+}
+
+/* Room listing's compare tray and the interactive asset modal are fixed inside their own section,
+   which has to sit above the hero's for them not to be covered by the bar. */
+main > .section:has(.room-listing-tray.is-visible, .interactive-asset-modal.is-open) {
+    z-index: 4;
 }
 
 /* selectors */

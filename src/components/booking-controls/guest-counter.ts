@@ -30,13 +30,20 @@ export function buildCounter(
   const value = el('output', `${BLOCK}-counter-value`);
   value.setAttribute('aria-labelledby', id);
 
+  // `aria-disabled`, not `disabled`: a focused button that disables itself drops focus to the body.
+  const setLimit = (node: HTMLButtonElement, reached: boolean): void => {
+    if (reached) node.setAttribute('aria-disabled', 'true');
+    else node.removeAttribute('aria-disabled');
+  };
   const refresh = (): void => {
     value.textContent = String(selection[name]);
-    decrease.disabled = selection[name] <= min;
-    increase.disabled = selection[name] >= max;
+    setLimit(decrease, selection[name] <= min);
+    setLimit(increase, selection[name] >= max);
   };
   const step = (delta: number): void => {
-    selection[name] = Math.max(min, Math.min(max, selection[name] + delta));
+    const next = Math.max(min, Math.min(max, selection[name] + delta));
+    if (next === selection[name]) return;
+    selection[name] = next;
     refresh();
     onChange();
   };

@@ -26,9 +26,13 @@ export function getHidePoint(): number {
 const inEditor = (): boolean =>
   isUniversalEditor() || [document.documentElement, document.body].some((el) => el.classList.contains('adobe-ue-edit'));
 
-const hasKeyboardFocus = (root: HTMLElement): boolean => {
-  const active = document.activeElement;
-  return !!active && root.contains(active) && active.matches(':focus-visible');
+const isFocusVisible = (el: Element): boolean => {
+  try {
+    return el.matches(':focus-visible');
+  } catch {
+    // Unsupported selector: assume the keyboard, so a focused bar is never taken away.
+    return true;
+  }
 };
 
 /** Sticks the bar to the viewport once its slot has scrolled away. Returns the cleanup. */
@@ -40,6 +44,8 @@ export function watchBar(slot: HTMLElement, { root, flyouts }: FloatingBar): () 
   const listeners = new AbortController();
   let state: BarState = 'hero';
   let frame = 0;
+  // Set while keyboard focus is what keeps the bar past the hide point.
+  let held = false;
   let resizeObserver: ResizeObserver | undefined;
 
   const cleanup = (): void => {
@@ -73,14 +79,17 @@ export function watchBar(slot: HTMLElement, { root, flyouts }: FloatingBar): () 
       cleanup();
       return;
     }
-    apply(
-      resolveBarState({
-        slotBottom: slot.getBoundingClientRect().bottom,
-        hidePoint: getHidePoint(),
-        viewportHeight: window.innerHeight,
-        keyboardFocus: hasKeyboardFocus(root),
-      }),
-    );
+    const active = document.activeElement;
+    const metrics: BarMetrics = {
+      slotBottom: slot.getBoundingClientRect().bottom,
+      hidePoint: getHidePoint(),
+      viewportHeight: window.innerHeight,
+      // Once holding, any focus inside counts: a mouse press there must not take the bar away.
+      keyboardFocus: !!active && root.contains(active) && (held || isFocusVisible(active)),
+    };
+    const next = resolveBarState(metrics);
+    held = next === 'stuck' && metrics.keyboardFocus && metrics.hidePoint <= metrics.viewportHeight;
+    apply(next);
   };
 
   const schedule = (): void => {
@@ -96,6 +105,15 @@ export function watchBar(slot: HTMLElement, { root, flyouts }: FloatingBar): () 
     'animationend',
     (event) => {
       if (event.target === root) flyouts.reposition();
+    },
+    { signal },
+  );
+  // An open panel stops short of the header, which slides in and out and changes height.
+  const header = document.querySelector('header');
+  header?.addEventListener(
+    'transitionend',
+    (event) => {
+      if (event.target === header && ['transform', 'height'].includes(event.propertyName)) flyouts.reposition();
     },
     { signal },
   );

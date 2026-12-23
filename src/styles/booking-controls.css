@@ -166,7 +166,7 @@ html[dir='rtl'] .booking-controls .booking-controls-calendar-next::before {
     transform: rotate(90deg);
 }
 
-.booking-controls .booking-controls-calendar-prev:disabled {
+.booking-controls .booking-controls-calendar-prev[aria-disabled='true'] {
     opacity: 0.35;
     cursor: default;
 }
@@ -300,7 +300,7 @@ html[dir='rtl'] .booking-controls .booking-controls-calendar-next::before {
     mask-image: url('/icons/booking-plus.svg');
 }
 
-.booking-controls .booking-controls-counter-button:disabled {
+.booking-controls .booking-controls-counter-button[aria-disabled='true'] {
     cursor: default;
 }
 

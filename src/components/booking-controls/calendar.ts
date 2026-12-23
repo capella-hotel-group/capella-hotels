@@ -76,7 +76,9 @@ export function buildCalendar(
     const month = viewStart.getMonth();
     title.textContent = monthYearFormat.format(viewStart);
     root.setAttribute('aria-label', title.textContent);
-    prev.disabled = viewStart <= firstMonth;
+    // `aria-disabled`, not `disabled`: it disables itself while focused, which would drop focus.
+    if (viewStart <= firstMonth) prev.setAttribute('aria-disabled', 'true');
+    else prev.removeAttribute('aria-disabled');
 
     // Pad to whole weeks with the neighbouring months' days.
     const offset = (viewStart.getDay() + 6) % 7;
@@ -99,7 +101,9 @@ export function buildCalendar(
     viewStart = new Date(viewStart.getFullYear(), viewStart.getMonth() + delta, 1);
     render();
   };
-  prev.addEventListener('click', () => shiftView(-1));
+  prev.addEventListener('click', () => {
+    if (prev.getAttribute('aria-disabled') !== 'true') shiftView(-1);
+  });
   next.addEventListener('click', () => shiftView(1));
 
   grid.addEventListener('click', (event) => {

@@ -83,6 +83,26 @@ describe('createFlyouts', () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
+  it('takes topInset off the room above', () => {
+    // 800 - 550 - 8 = 192 below, 500 - 8 = 492 above, of which 140 are covered.
+    const { field, flyouts } = setup(500, 400, { fitViewport: true, topInset: () => 140 });
+    flyouts.open(field);
+
+    expect(field.panel.classList.contains('is-above')).toBe(true);
+    expect(field.panel.style.maxHeight).toBe('352px');
+  });
+
+  it('keeps the panel scroll position when placing it again', () => {
+    const { field, flyouts } = setup(300, 700, { fitViewport: true });
+    flyouts.open(field);
+    const scrolled = jest.fn();
+    Object.defineProperty(field.panel, 'scrollTop', { configurable: true, get: () => 90, set: scrolled });
+
+    flyouts.reposition();
+
+    expect(scrolled).toHaveBeenCalledWith(90);
+  });
+
   it('removes document and window listeners on destroy', () => {
     const removeFromDocument = jest.spyOn(document, 'removeEventListener');
     const removeFromWindow = jest.spyOn(window, 'removeEventListener');

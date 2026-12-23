@@ -22,6 +22,8 @@ export function buildStayUrl(ctaUrl: string, selection: Selection, lang: string)
   return ctaUrl ? buildBookingUrl(ctaUrl, selection, { locale: toSynxisLocale(lang) }) : null;
 }
 
+const headerBottom = (): number => Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 0);
+
 export function buildAccommodationBar({ labels, ctaUrl }: AccommodationConfig): FloatingBar {
   const lang = getPageLang();
   const selection: Selection = { adults: DEFAULT_ADULTS, children: 0 };
@@ -55,7 +57,7 @@ export function buildAccommodationBar({ labels, ctaUrl }: AccommodationConfig): 
     onChange: syncCta,
   });
   stay.dates.label.title = labels.dates;
-  const flyouts = createFlyouts(root, [stay.dates, stay.guests], { fitViewport: true });
+  const flyouts = createFlyouts(root, [stay.dates, stay.guests], { fitViewport: true, topInset: headerBottom });
   stay.connect(flyouts);
 
   const divider = el('span', `${BAR}-divider`);
