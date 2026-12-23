@@ -1,2 +1,2 @@
-/*! v0.1.0 | h67382f88 */
-var e=new Set(Array.from({length:10},(e,t)=>`${(t+1)*10}px`));function t(e,t,n){return e.querySelector(`[data-aue-prop="${t}"]`)||e.children[n]?.firstElementChild||e.children[n]||null}function n(e,n,r){return t(e,n,r)?.textContent?.trim().toLowerCase()??``}function r(t){let r=n(t,`topPadding`,0),i=n(t,`bottomPadding`,1),a=n(t,`visibleSeparator`,t.children.length===4?3:2)===`true`;t.style.setProperty(`--separator-padding-top`,e.has(r)?r:`10px`),t.style.setProperty(`--separator-padding-bottom`,e.has(i)?i:`10px`),t.classList.toggle(`separator--with-line`,a),t.dataset.testid=`separator`}export{r as default};
+/*! v0.1.0 | hf9bc92ba */
+function e(e){e.dataset.testid=`separator`}export{e as default};
