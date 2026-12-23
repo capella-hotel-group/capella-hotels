@@ -221,14 +221,17 @@ function animateEntrance(block: HTMLElement, mediaEl: HTMLImageElement | HTMLVid
 async function loadFloatingBar(block: HTMLElement, slot: HTMLElement, config: AccommodationConfig): Promise<void> {
   try {
     // Both imported here, so that a Normal hero requests nothing for the bar.
-    const [{ buildAccommodationBar }, styled] = await Promise.all([
+    const [{ buildAccommodationBar }, { watchBar }, styled] = await Promise.all([
       import('./lib/accommodation-bar'),
+      import('./lib/sticky'),
       import('./lib/bar-styles').then(({ loadBarStyles }) => loadBarStyles()),
     ]);
     if (styled.includes(false)) throw new Error('stylesheet unavailable');
     // Re-rendered while loading: building now would leave window listeners behind.
     if (!slot.isConnected) return;
-    slot.append(buildAccommodationBar(config).root);
+    const bar = buildAccommodationBar(config);
+    slot.append(bar.root);
+    watchBar(slot, bar);
   } catch (error) {
     console.error(`[${BLOCK}] Failed to load the booking bar:`, error);
     slot.remove();

@@ -10,7 +10,10 @@ jest.mock('@/app/scripts.js', () => ({
       });
   },
 }));
-jest.mock('@/utils/env.js', () => ({ resolveDAMUrl: (url: string) => `https://publish.example${url}` }));
+jest.mock('@/utils/env.js', () => ({
+  isUniversalEditor: () => false,
+  resolveDAMUrl: (url: string) => `https://publish.example${url}`,
+}));
 
 type Decorate = (block: HTMLElement) => void;
 

@@ -80,6 +80,41 @@ main > .section:has(.hero-banner-overview.has-floating-bar) {
     }
 }
 
+/* stuck to the viewport (sticky.ts); the slot keeps its height, so nothing below moves */
+
+.hero-floating-bar.booking-controls:is(.is-stuck, .is-hidden) {
+    position: fixed;
+    inset-block-end: calc(var(--dimension-spacing-general-xl) + env(safe-area-inset-bottom));
+    inset-inline: 0;
+    margin-inline: auto;
+}
+
+.hero-floating-bar.booking-controls.is-hidden {
+    opacity: 0;
+    translate: 0 calc(100% + var(--dimension-spacing-general-xl));
+    pointer-events: none;
+}
+
+/* Sliding in is an animation and sliding out a transition, so going back to the hero is instant. */
+@media (prefers-reduced-motion: no-preference) {
+    .hero-floating-bar.booking-controls.is-stuck {
+        animation: hero-floating-bar-in 300ms ease;
+    }
+
+    .hero-floating-bar.booking-controls.is-hidden {
+        transition:
+            translate 300ms ease,
+            opacity 300ms ease;
+    }
+}
+
+@keyframes hero-floating-bar-in {
+    from {
+        opacity: 0;
+        translate: 0 calc(100% + var(--dimension-spacing-general-xl));
+    }
+}
+
 /* selectors */
 
 /* Static, so a panel is placed against the bar, at Figma's coordinates (guests: see below). */
