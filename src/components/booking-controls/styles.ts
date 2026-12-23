@@ -13,7 +13,7 @@ export function ensureStyles(name: 'booking-controls' | 'hero-floating-bar'): Pr
     request = loadCSS(href).then(
       () => true,
       (error: unknown) => {
-        console.error('[booking-controls] Failed to load stylesheet:', href, error);
+        console.error(`[${name}] Failed to load stylesheet:`, href, error);
         // loadCSS treats an existing link as loaded, so the failed one has to go.
         document.head.querySelector(`link[href="${href}"]`)?.remove();
         requests.delete(name);

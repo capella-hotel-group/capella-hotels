@@ -33,6 +33,11 @@
     transform: rotate(180deg);
 }
 
+/* The panel is placed against its field. */
+.booking-controls .booking-controls-field {
+    position: relative;
+}
+
 /* flyout panels: overlay below the field, start-aligned; full field width on mobile */
 
 /* Figma binds every flyout frame to the desktop mode at every width: 22/18 type and 40px block padding. */
