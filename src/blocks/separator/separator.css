@@ -1,17 +1,22 @@
 main .separator {
-    padding-block: var(--separator-padding-top, 10px) var(--separator-padding-bottom, 10px);
+    display: none;
 }
 
 main .separator > div {
     display: none;
 }
 
-main .separator.separator--with-line::before {
+main .separator::before {
     display: none;
     border-block-start: 1px solid var(--color-stroke-main-primary, #898987);
     content: '';
 }
 
-.adobe-ue-edit main .separator.separator--with-line::before {
+.adobe-ue-edit main .separator {
+    display: block;
+    padding-block: 20px;
+}
+
+.adobe-ue-edit main .separator::before {
     display: block;
 }
