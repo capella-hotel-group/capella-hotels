@@ -16,6 +16,7 @@ const STYLE_ENTRIES: Record<string, string> = {
   'styles/fonts': 'src/styles/fonts.css',
   'styles/experience-modal': 'src/styles/experience-modal.css',
   'styles/booking-controls': 'src/styles/booking-controls.css',
+  'styles/hero-floating-bar': 'src/styles/hero-floating-bar.css',
 };
 
 /** Stable (non-hashed) chunk names, so head.html can modulepreload them directly. */

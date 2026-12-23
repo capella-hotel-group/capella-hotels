@@ -3,6 +3,7 @@ import { moveInstrumentation } from '@/app/scripts.js';
 import { applyBlockIdentity } from '@/utils/block-identity.js';
 import { resolveDAMUrl } from '@/utils/env.js';
 import { parseHeroRows } from './lib/parse';
+import type { AccommodationConfig } from './lib/parse';
 
 const BLOCK = 'hero-banner-overview';
 const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
@@ -216,6 +217,23 @@ function animateEntrance(block: HTMLElement, mediaEl: HTMLImageElement | HTMLVid
   });
 }
 
+// The bar is optional: the hero never waits for it, and gives its space back if it cannot load.
+async function loadFloatingBar(block: HTMLElement, slot: HTMLElement, config: AccommodationConfig): Promise<void> {
+  try {
+    // Imported here too, so that a Normal hero requests nothing for the bar.
+    const styles = import('@/components/booking-controls/styles').then(({ ensureStyles }) =>
+      Promise.all([ensureStyles('booking-controls'), ensureStyles('hero-floating-bar')]),
+    );
+    const [{ buildAccommodationBar }, styled] = await Promise.all([import('./lib/accommodation-bar'), styles]);
+    if (styled.includes(false)) throw new Error('stylesheet unavailable');
+    slot.append(buildAccommodationBar(config).root);
+  } catch (error) {
+    console.error(`[${BLOCK}] Failed to load the booking bar:`, error);
+    slot.remove();
+    block.classList.remove('has-floating-bar');
+  }
+}
+
 export default function decorate(block: HTMLElement): void {
   const rows = [...block.children] as HTMLElement[];
   const parsed = parseHeroRows(rows);
@@ -259,10 +277,19 @@ export default function decorate(block: HTMLElement): void {
     ].filter((el): el is HTMLElement => el !== null),
   );
 
+  let slot: HTMLElement | null = null;
+  if (accommodation) {
+    slot = document.createElement('div');
+    slot.className = `${BLOCK}-slot`;
+    block.classList.add('has-floating-bar');
+  }
+
   block.setAttribute('data-testid', BLOCK);
   block.classList.toggle('no-overlay', !showOverlay);
   sourceRows.forEach((row) => row.classList.add(`${BLOCK}-source`));
-  block.replaceChildren(media, content, ...(background ? [background.toggle] : []), ...sourceRows);
+  const extras = [background?.toggle, slot].filter((el): el is HTMLElement => !!el);
+  block.replaceChildren(media, content, ...extras, ...sourceRows);
+  if (slot && accommodation) void loadFloatingBar(block, slot, accommodation);
   if (background) whenNear(block, background.start);
   if (!shouldSkipEntrance()) animateEntrance(block, media.querySelector('img, video'));
 }

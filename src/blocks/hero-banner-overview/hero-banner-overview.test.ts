@@ -1,4 +1,6 @@
+jest.mock('@/app/aem.js', () => ({ loadCSS: jest.fn() }));
 jest.mock('@/app/scripts.js', () => ({
+  getPageLang: () => 'en',
   moveInstrumentation: (from: Element, to: Element) => {
     [...from.attributes]
       .filter(({ name }) => name.startsWith('data-aue-'))
@@ -645,6 +647,111 @@ describe('hero-banner-overview', () => {
 
       expect(block.classList.contains('is-animated')).toBe(false);
       expect(block.querySelector('.hero-banner-overview-heading-text')).toBeNull();
+    });
+  });
+
+  describe('floating bar', () => {
+    let loadCSS: jest.Mock;
+
+    function buildAccommodationBlock(marker = 'bar-accommodation'): HTMLElement {
+      const cells = ['', '', 'image', PICTURE, '', 'true', marker, 'Stay', 'A Rainforest Retreat'];
+      if (marker === 'bar-accommodation') {
+        cells.push('DATES', 'GUESTS', 'GUEST', 'Adult', 'Children', 'Done', 'BOOK', 'https://be.synxis.com/?hotel=1');
+      } else cells.push('A description');
+      const block = document.createElement('div');
+      block.className = 'hero-banner-overview block';
+      block.innerHTML = cells.map((cell) => `<div><div>${cell}</div></div>`).join('');
+      document.body.append(block);
+      return block;
+    }
+
+    const settle = async (): Promise<void> => {
+      for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    const bars = (block: HTMLElement) => block.querySelectorAll('[data-testid="hero-banner-overview-floating-bar"]');
+
+    beforeEach(() => {
+      ({ loadCSS } = jest.requireMock('@/app/aem.js'));
+      loadCSS.mockReset().mockResolvedValue(undefined);
+      global.ResizeObserver = class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      };
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('Normal has no slot and never loads bar styles', async () => {
+      const block = buildAccommodationBlock('bar-none');
+      decorate(block);
+      await settle();
+
+      expect(block.classList.contains('has-floating-bar')).toBe(false);
+      expect(block.querySelector('.hero-banner-overview-slot')).toBeNull();
+      expect(bars(block)).toHaveLength(0);
+      expect(loadCSS).not.toHaveBeenCalled();
+    });
+
+    it('Accommodation creates the slot synchronously, then one bar', async () => {
+      const block = buildAccommodationBlock();
+      decorate(block);
+
+      const slot = block.querySelector(':scope > .hero-banner-overview-slot');
+      expect(block.classList.contains('has-floating-bar')).toBe(true);
+      expect(slot).not.toBeNull();
+      expect(bars(block)).toHaveLength(0);
+
+      await settle();
+      expect(bars(block)).toHaveLength(1);
+      expect(bars(block)[0]?.parentElement).toBe(slot);
+      expect(loadCSS.mock.calls.map(([href]) => href).sort()).toEqual([
+        '/styles/booking-controls.css',
+        '/styles/hero-floating-bar.css',
+      ]);
+    });
+
+    it('keeps the h1 and omits the description', () => {
+      const block = buildAccommodationBlock();
+      decorate(block);
+
+      expect(block.querySelector('h1')?.textContent).toBe('A Rainforest Retreat');
+      expect(block.querySelector('.hero-banner-overview-description')).toBeNull();
+    });
+
+    it.each(['booking-controls', 'hero-floating-bar'])(
+      'removes the slot and has-floating-bar when loading fails (%s), leaving the hero intact',
+      async (name) => {
+        const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+        loadCSS.mockImplementation((href: string) =>
+          href.includes(name) ? Promise.reject(new Error('404')) : Promise.resolve(),
+        );
+        const block = buildAccommodationBlock();
+        decorate(block);
+        await settle();
+
+        expect(block.classList.contains('has-floating-bar')).toBe(false);
+        expect(block.querySelector('.hero-banner-overview-slot')).toBeNull();
+        expect(bars(block)).toHaveLength(0);
+        expect(block.querySelector('h1')?.textContent).toBe('A Rainforest Retreat');
+        expect(block.querySelector('.hero-banner-overview-media picture')).not.toBeNull();
+        expect(log).toHaveBeenCalled();
+      },
+    );
+
+    it('removes the slot when the bar module fails to load', async () => {
+      const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+      jest.doMock('./lib/accommodation-bar', () => {
+        throw new Error('chunk 404');
+      });
+      const block = buildAccommodationBlock();
+      decorate(block);
+      await settle();
+      jest.dontMock('./lib/accommodation-bar');
+
+      expect(block.classList.contains('has-floating-bar')).toBe(false);
+      expect(block.querySelector('.hero-banner-overview-slot')).toBeNull();
+      expect(log).toHaveBeenCalled();
     });
   });
 });

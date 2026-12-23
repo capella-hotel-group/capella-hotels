@@ -1,0 +1,2 @@
+/*! v0.1.0 | h9b51f39a */
+import{s as e}from"./newsletter-submission-DktdsWq7.js";import{u as t}from"./aem-core.js";var n=e({ensureStyles:()=>i}),r=new Map;function i(e){let n=r.get(e);if(!n){let i=`${window.hlx?.codeBasePath||``}/styles/${e}.css`;n=t(i).then(()=>!0,t=>(console.error(`[${e}] Failed to load stylesheet:`,i,t),document.head.querySelector(`link[href="${i}"]`)?.remove(),r.delete(e),!1)),r.set(e,n)}return n}export{n,i as t};
