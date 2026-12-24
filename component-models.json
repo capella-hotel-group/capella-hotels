@@ -4427,14 +4427,6 @@
       },
       {
         "component": "text",
-        "name": "galleryLabel",
-        "label": "Gallery Link Label",
-        "description": "Label of the gallery icon link on the card image. Defaults to \"Gallery\" when empty.",
-        "valueType": "string",
-        "value": "Gallery"
-      },
-      {
-        "component": "text",
         "name": "loadingMessage",
         "label": "Loading Message",
         "description": "Shown while rooms load. Defaults to \"Loading rooms…\" when empty.",

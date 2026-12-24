@@ -26,7 +26,7 @@ const COLUMN_SLIDE_MS = 450;
 const EASE = 'cubic-bezier(0.22, 0.61, 0.36, 1)';
 const MODAL_FADE_MS = 450;
 
-type ReviewLinkType = 'floorPlan' | '360' | 'gallery';
+type ReviewLinkType = 'floorPlan' | '360';
 
 interface RoomImage {
   src: string;
@@ -77,7 +77,6 @@ const DEFAULT_LISTING_LABELS = {
   maxSelectedTooltip: 'You can compare up to {max} rooms',
   floorPlan: 'Floor plan',
   view360: '360 view',
-  gallery: 'Gallery',
   loading: 'Loading rooms…',
   unavailable: 'Rooms are not available right now.',
   noRooms: 'No rooms are available.',
@@ -87,7 +86,6 @@ interface ListingLabels {
   allFilter: string;
   floorPlan: string;
   view360: string;
-  gallery: string;
   loading: string;
   unavailable: string;
   noRooms: string;
@@ -95,10 +93,10 @@ interface ListingLabels {
 
 const DEFAULT_ROW_HEADERS = ['Room type', 'Size', 'Guests', 'Bed', 'View', 'Living space', 'Highlights'] as const;
 // content rows after the identity rows. Pages rendered before the label fields existed carry only
-// the 7 listing fields (eyebrow through the load-more label); current pages carry all 28 fields
+// the 7 listing fields (eyebrow through the load-more label); current pages carry all 27 fields
 // plus the comparison row headers. Identity rows are measured from the tail against this count.
 const LEGACY_CONTENT_ROW_COUNT = 7;
-const CONTENT_ROW_COUNT = 28 + DEFAULT_ROW_HEADERS.length;
+const CONTENT_ROW_COUNT = 27 + DEFAULT_ROW_HEADERS.length;
 const contentRowCount = (rowCount: number): number =>
   rowCount > LEGACY_CONTENT_ROW_COUNT + 2 ? CONTENT_ROW_COUNT : LEGACY_CONTENT_ROW_COUNT;
 
@@ -125,8 +123,6 @@ const ICONS = {
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21H3V3H21V21H16"/><path d="M11 3V8M11 11V21M11 12H21"/><path d="M16 21V17C14.9391 17 13.9217 17.4214 13.1716 18.1716C12.4214 18.9217 12 19.9391 12 21"/></svg>',
   '360':
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5C5.5 4.5 6 4.5 6.5 4.5C8.5 4.5 8.5 7.5 6.5 7.5C8.5 7.5 8.5 10.5 6.5 10.5C6 10.5 5.5 10.5 5 10"/><path d="M13 4.5C11 4.5 10 6 10 8.5C10 11.2 13.5 11.2 13.5 8.7C13.5 6.5 10 6.5 10 8.7"/><path d="M18.5 6C18.5 5.17157 17.8284 4.5 17 4.5C16.1716 4.5 15.5 5.17157 15.5 6V9C15.5 9.82843 16.1716 10.5 17 10.5C17.8284 10.5 18.5 9.82843 18.5 9V6Z"/><path d="M21 5C21.5523 5 22 4.55228 22 4C22 3.44772 21.5523 3 21 3C20.4477 3 20 3.44772 20 4C20 4.55228 20.4477 5 21 5Z"/><path d="M19 13.8C20.3 14.5 21 15.5 21 16.5C21 19 17 21 12 21C7 21 3 19 3 16.5C3 14.2 7 13 12 13H15"/><path d="M13 11.5L15 13L13 14.5"/></svg>',
-  gallery:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17L9 12L13 15.5L16 13L21 17"/></svg>',
   size: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9V5H9M15 5H19V9M19 15V19H15M9 19H5V15"/><path d="M8 16L16 8M8 12.5V16H11.5M16 11.5V8H12.5"/></svg>',
   guests:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 10.5C10.3807 10.5 11.5 9.38071 11.5 8C11.5 6.61929 10.3807 5.5 9 5.5C7.61929 5.5 6.5 6.61929 6.5 8C6.5 9.38071 7.61929 10.5 9 10.5Z"/><path d="M4.5 18V16.5C4.5 15.3065 4.97411 14.1619 5.81802 13.318C6.66193 12.4741 7.80653 12 9 12C10.1935 12 11.3381 12.4741 12.182 13.318C13.0259 14.1619 13.5 15.3065 13.5 16.5V18"/><path d="M16.5 11C17.6046 11 18.5 10.1046 18.5 9C18.5 7.89543 17.6046 7 16.5 7C15.3954 7 14.5 7.89543 14.5 9C14.5 10.1046 15.3954 11 16.5 11Z"/><path d="M14.5 13.3C15.12 12.78 15.82 12.5 16.5 12.5C17.4283 12.5 18.3185 12.8687 18.9749 13.5251C19.6313 14.1815 20 15.0717 20 16V17.5"/></svg>',
@@ -226,9 +222,7 @@ function parseRoom(value: unknown, index: number): Room | null {
   const reviewType = data.reviewLinkType;
   const reviewUrl = safeUrl(data.reviewLinkUrl);
   const reviewLinks: ReviewLink[] =
-    (reviewType === 'floorPlan' || reviewType === '360' || reviewType === 'gallery') && reviewUrl
-      ? [{ type: reviewType, url: reviewUrl }]
-      : [];
+    (reviewType === 'floorPlan' || reviewType === '360') && reviewUrl ? [{ type: reviewType, url: reviewUrl }] : [];
   const category = Array.isArray(data.category) ? data.category[0] : data.category;
   return {
     id: str(data._path) || `room-${index + 1}`,
@@ -1135,7 +1129,6 @@ function createCard(room: Room, compare: CompareApi, compareLabel: string, label
   const reviewLinks = createReviewLinks(room, {
     floorPlan: labels.floorPlan,
     '360': labels.view360,
-    gallery: labels.gallery,
   });
   if (reviewLinks) media.append(reviewLinks);
   card.append(media);
@@ -1317,7 +1310,7 @@ export default function decorate(block: HTMLElement): void {
   // Keep the legacy row count so identity fields are detected for existing and extended models.
   // Rows after the identity fields, in model order: eyebrow, title, enableCategoryFilters,
   // categoryRootTag, fragmentPath, itemsPerPage, loadMoreLabel, compareLabel, allFilterLabel,
-  // floorPlanLabel, view360Label, galleryLabel, loadingMessage, noRoomsMessage, unavailableMessage, then the Comparison Tray tab
+  // floorPlanLabel, view360Label, loadingMessage, noRoomsMessage, unavailableMessage, then the Comparison Tray tab
   // (heading, selectionCountText, clearAllLabel, compareButtonLabel, trayHint, maxSelectedTooltip), the Comparison Overlay
   // tab (eyebrow, heading, close, selectionCountText, emptySlot, select, remove, 7 row headers)
   const rows = [...block.children] as HTMLElement[];
@@ -1333,7 +1326,6 @@ export default function decorate(block: HTMLElement): void {
     allFilterRow,
     floorPlanRow,
     view360Row,
-    galleryRow,
     loadingRow,
     noRoomsRow,
     unavailableRow,
@@ -1366,7 +1358,6 @@ export default function decorate(block: HTMLElement): void {
     allFilterRow,
     floorPlanRow,
     view360Row,
-    galleryRow,
     loadingRow,
     noRoomsRow,
     unavailableRow,
@@ -1415,7 +1406,6 @@ export default function decorate(block: HTMLElement): void {
       allFilter: textOf(allFilterRow) || DEFAULT_LISTING_LABELS.allFilter,
       floorPlan: textOf(floorPlanRow) || DEFAULT_LISTING_LABELS.floorPlan,
       view360: textOf(view360Row) || DEFAULT_LISTING_LABELS.view360,
-      gallery: textOf(galleryRow) || DEFAULT_LISTING_LABELS.gallery,
       loading: textOf(loadingRow) || DEFAULT_LISTING_LABELS.loading,
       unavailable: textOf(unavailableRow) || DEFAULT_LISTING_LABELS.unavailable,
       noRooms: textOf(noRoomsRow) || DEFAULT_LISTING_LABELS.noRooms,
