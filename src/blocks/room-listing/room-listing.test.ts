@@ -356,6 +356,48 @@ describe('room-listing', () => {
     expect(boxes[3]!.closest('label')?.title).toBe('Max 3 only');
   });
 
+  it('reads specs from the "key || value" multifield and ignores the legacy JSON', async () => {
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    const specs = [
+      'size || 109 m² (1,173 sq ft)',
+      'Guests ||  2 adults, 1 child ',
+      'living space || Bedroom || lounge',
+      'bed || King-size',
+      'highlights ||',
+      'unknown || ignored',
+      'no separator',
+    ];
+    const block = await render([room(1, 'rooms', { specs }), room(2, 'rooms', { specs })]);
+    const card = block.querySelector('.room-listing-card')!;
+
+    expect(card.querySelector('.room-listing-spec-size')!.textContent).toBe('109 m² (1,173 sq ft)');
+    expect(card.querySelector('.room-listing-spec-guests')!.textContent).toBe('2 adults, 1 child');
+    // the legacy JSON view is not merged in once the multifield has entries
+    expect(card.querySelector('.room-listing-spec-view')).toBeNull();
+
+    block
+      .querySelectorAll<HTMLInputElement>('[data-testid="room-listing-compare-checkbox"]')
+      .forEach((box) => box.click());
+    block.querySelector<HTMLButtonElement>('[data-testid="room-listing-compare-open"]')!.click();
+    const rows = Object.fromEntries(
+      [...block.querySelectorAll('.room-listing-compare-data')].map((row) => [
+        row.children[0]!.textContent,
+        row.children[1]!.textContent,
+      ]),
+    );
+    expect(rows).toMatchObject({ Bed: 'King-size', 'Living space': 'Bedroom || lounge', Highlights: '—' });
+  });
+
+  it('falls back to the legacy specifications JSON when the multifield has no valid entry', async () => {
+    const block = await render([room(1, 'rooms', { specs: ['', 'no separator'] })]);
+    const card = block.querySelector('.room-listing-card')!;
+
+    expect(card.querySelector('.room-listing-spec-size')!.textContent).toBe('77 m²');
+    expect(card.querySelector('.room-listing-spec-view')!.textContent).toBe('Sea');
+  });
+
   it('queries the PageListing persisted query for the authored folder', async () => {
     const block = await render([room(1, 'rooms')]);
 
