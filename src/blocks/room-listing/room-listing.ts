@@ -163,11 +163,27 @@ function parseCta(data: Record<string, unknown>, prefix: string, labelKey: strin
   return { label: str(data[labelKey]) || fallback, url, newTab: data[`${prefix}OpenInNewTab`] === true };
 }
 
+const SPEC_KEYS: Array<keyof RoomSpecs> = ['size', 'guests', 'view', 'bed', 'livingSpace', 'highlights'];
+const specKey = (key: string): string => key.toLowerCase().replace(/[^a-z0-9]/g, '');
+const SPEC_KEY_LOOKUP = new Map(SPEC_KEYS.map((key) => [specKey(key), key]));
+
+// CAP-236: the `specs` multifield holds one "key || value" entry per spec and replaces the
+// legacy `specifications` JSON field, which is still read when no entry parses.
+function parseSpecs(data: Record<string, unknown>): RoomSpecs {
+  const entries = (Array.isArray(data.specs) ? data.specs : [])
+    .map((entry) => {
+      const [key = '', ...rest] = str(entry).split('||');
+      return [SPEC_KEY_LOOKUP.get(specKey(key)), rest.join('||').trim()] as const;
+    })
+    .filter((entry): entry is readonly [keyof RoomSpecs, string] => !!entry[0] && !!entry[1]);
+  const source: Record<string, unknown> = entries.length ? Object.fromEntries(entries) : record(data.specifications);
+  return Object.fromEntries(SPEC_KEYS.map((key) => [key, str(source[key])])) as unknown as RoomSpecs;
+}
+
 function parseRoom(value: unknown, index: number): Room | null {
   const data = record(value);
   const title = str(data.title);
   if (!title) return null;
-  const specs = record(data.specifications);
   const alt = str(data.carouselImageAltText);
   const images = (Array.isArray(data.carouselImages) ? data.carouselImages : [])
     .map((image) => safeUrl(referencePath(image)))
@@ -187,14 +203,7 @@ function parseRoom(value: unknown, index: number): Room | null {
     description: str(record(data.description).plaintext) || str(data.description),
     images,
     reviewLinks,
-    specs: {
-      size: str(specs.size),
-      guests: str(specs.guests),
-      view: str(specs.view),
-      bed: str(specs.bed),
-      livingSpace: str(specs.livingSpace),
-      highlights: str(specs.highlights),
-    },
+    specs: parseSpecs(data),
     availability: parseCta(data, 'availabilityCta', 'availabilityctalabel', DEFAULT_AVAILABILITY_LABEL),
     details: parseCta(data, 'detailsCta', 'detailsCtaLabel', DEFAULT_DETAILS_LABEL),
   };
