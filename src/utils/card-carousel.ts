@@ -1,22 +1,40 @@
 import { isUniversalEditor } from '@/utils/env';
 
 /*
- * Shared card slider: arrow/keyboard glides, mouse drag with momentum, Swiper-style
- * trackpad/wheel handling, photo parallax and a staggered entrance. Extracted from
- * highlight-slider (CAP-162) for menu-v2 (CAP-208); highlight-slider is meant to move
- * onto it once both are on main.
+ * Reusable card carousel: builds the carousel markup and drives it with arrow/keyboard
+ * glides, mouse drag with momentum, Swiper-style trackpad/wheel handling, a staggered
+ * entrance and photo parallax. Extracted from highlight-slider (CAP-162) for menu-v2 (CAP-208).
  *
- * Every class and test id is built from `prefix`, so a block keeps its own names:
- * `{prefix}-arrow`, `{prefix}-arrow-previous|next`, `{prefix}-card-media img`,
- * `{prefix}-parallax`, `{prefix}-animate|visible|revealed`, `--{prefix}-drift-x|y`.
- * The track gets `is-gliding`, `is-dragging` and `is-wheeling` while it moves; the
- * block stylesheet must pause scroll snapping for those (see menu-v2.css).
+ * Behaviour only: every style lives in the block's stylesheet (see menu-v2.css), keyed on
+ * these generic classes, which the block scopes under its own class:
+ * - `card-carousel` (region root) > `card-carousel-track` (list of the block's cards)
+ *   + `card-carousel-arrow card-carousel-arrow-previous|next`
+ * - track while it moves: `is-gliding`, `is-dragging`, `is-wheeling` - scroll snapping must be
+ *   paused for all three, and `is-gliding` should also set `overflow-x: hidden`
+ * - root: `card-carousel-animate` > `card-carousel-visible` > `card-carousel-revealed` for the
+ *   entrance (snapping must stay off until `revealed`), `card-carousel-parallax` when the photos
+ *   drift by `--card-carousel-drift-x|y`
+ * Test ids follow the block slug: `{testId}-previous|next`.
  */
 
-export interface CardSliderOptions {
-  /** block class, used as the prefix of every class and test id the slider adds */
-  prefix: string;
+export interface CardCarouselOptions {
+  /** block slug, the prefix of the test ids the carousel adds */
+  testId: string;
+  /** accessible name of the carousel region */
+  label?: string;
   /** accessible names of the arrows */
+  labels?: { previous: string; next: string };
+  /** selector of the photo inside a card that drifts on scroll; parallax is off without it */
+  parallax?: string;
+  /** staggered card entrance the first time the carousel scrolls into view (default true) */
+  reveal?: boolean;
+}
+
+const ROOT = 'card-carousel';
+
+/** Options the slider internals need. */
+interface SliderOptions {
+  testId: string;
   labels?: { previous: string; next: string };
 }
 
@@ -60,7 +78,7 @@ const WHEEL_PAGE_PX = 800;
 // lag). The snap then starts at the track's own speed rather than from a standstill, so there is no dip
 const WHEEL_FOLLOW = 0.4;
 const FRAME_MS = 16;
-export const CARD_STAGGER_S = 0.08;
+const CARD_STAGGER_S = 0.08;
 // longest entrance transition on a card (transform, 1s in the CSS)
 const REVEAL_MS = 1000;
 // how far (as a share of the card) the photo drifts against the scroll: vertically with the page,
@@ -73,14 +91,14 @@ const CHEVRON_PREV =
 const CHEVRON_NEXT =
   '<svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true" focusable="false"><path d="M8.29 4c3.73 3.16 7.24 6.56 10.71 10-1.79 1.78-3.59 3.56-5.44 5.27-1.52 1.41-3.69 3.42-5.27 4.73C11.29 20.46 17 14 17 14S9.79 5.76 8.29 4Z" fill="currentColor"/></svg>';
 
-export const reducedMotion = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
+const reducedMotion = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
 
-function createArrow(direction: 'previous' | 'next', { prefix, labels }: CardSliderOptions): HTMLButtonElement {
+function createArrow(direction: 'previous' | 'next', { testId, labels }: SliderOptions): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = `${prefix}-arrow ${prefix}-arrow-${direction}`;
+  button.className = `${ROOT}-arrow ${ROOT}-arrow-${direction}`;
   button.setAttribute('aria-label', labels?.[direction] ?? (direction === 'next' ? 'Next' : 'Previous'));
-  button.dataset.testid = `${prefix}-${direction}`;
+  button.dataset.testid = `${testId}-${direction}`;
   button.innerHTML = direction === 'next' ? CHEVRON_NEXT : CHEVRON_PREV;
   return button;
 }
@@ -104,12 +122,7 @@ function cardOffset(track: HTMLElement, card: HTMLElement): number {
  * Arrows, keys and mouse drags move the track with a scripted glide; touch and trackpads keep native
  * scrolling, which the CSS scroll snapping lands on a card. Positions are logical: 0 at the start edge.
  */
-export function setupCardSlider(
-  stage: HTMLElement,
-  track: HTMLElement,
-  cards: HTMLElement[],
-  options: CardSliderOptions,
-): void {
+function setupSlider(stage: HTMLElement, track: HTMLElement, cards: HTMLElement[], options: SliderOptions): void {
   const prev = createArrow('previous', options);
   const next = createArrow('next', options);
   stage.append(prev, next);
@@ -132,11 +145,6 @@ export function setupCardSlider(
     track.classList.remove('is-gliding');
   };
 
-  /**
-   * Scripted glide to `to`. With a `velocity` (logical px/ms) heading that way it starts at that speed and
-   * decelerates evenly to rest (a cubic Hermite), so a released swipe flows straight into its settle; otherwise
-   * it runs `ease` over `ms`. Scroll snapping would fight the per-frame writes, so CSS pauses it meanwhile.
-   */
   /**
    * Scripted move to `to`: over `ms` on `ease`, or - with `velocity` (logical px/ms) - as a settle that starts
    * at that speed. Scroll snapping would fight the per-frame writes, so CSS pauses it (and cancels the
@@ -455,19 +463,14 @@ export function setupCardSlider(
   sync();
 }
 
-/** Drifts each card's photo against the page scroll and the track scroll while the block is on screen. */
-export function setupCardParallax(
-  block: HTMLElement,
-  track: HTMLElement,
-  cards: HTMLElement[],
-  { prefix }: CardSliderOptions,
-): void {
+/** Drifts each card's photo against the page scroll and the track scroll while the carousel is on screen. */
+function setupParallax(root: HTMLElement, track: HTMLElement, cards: HTMLElement[], selector: string): void {
   const images = cards
-    .map((card) => card.querySelector<HTMLElement>(`.${prefix}-card-media img`))
+    .map((card) => card.querySelector<HTMLElement>(selector))
     .filter((img): img is HTMLElement => !!img);
   if (!images.length || !('IntersectionObserver' in window)) return;
 
-  block.classList.add(`${prefix}-parallax`);
+  root.classList.add(`${ROOT}-parallax`);
   let frame = 0;
   const draw = (): void => {
     frame = 0;
@@ -481,8 +484,8 @@ export function setupCardParallax(
       const x = clamp(
         (rect.left + rect.width / 2 - (trackRect.left + trackRect.width / 2)) / (trackRect.width / 2 + rect.width / 2),
       );
-      img.style.setProperty(`--${prefix}-drift-x`, `${(x * rect.width * DRIFT_X).toFixed(1)}px`);
-      img.style.setProperty(`--${prefix}-drift-y`, `${(y * rect.height * DRIFT_Y).toFixed(1)}px`);
+      img.style.setProperty(`--${ROOT}-drift-x`, `${(x * rect.width * DRIFT_X).toFixed(1)}px`);
+      img.style.setProperty(`--${ROOT}-drift-y`, `${(y * rect.height * DRIFT_Y).toFixed(1)}px`);
     });
   };
   const schedule = (): void => {
@@ -499,24 +502,24 @@ export function setupCardParallax(
     window[method]('resize', schedule);
     track[method]('scroll', schedule, { passive: true } as AddEventListenerOptions);
     if (visible) schedule();
-  }).observe(block);
+  }).observe(root);
 }
 
-/** Slides the cards in, one after another, the first time the block scrolls into view. */
-export function setupCardReveal(block: HTMLElement, cards: HTMLElement[], { prefix }: CardSliderOptions): void {
+/** Slides the cards in, one after another, the first time the carousel scrolls into view. */
+function setupReveal(root: HTMLElement, cards: HTMLElement[]): void {
   if (!('IntersectionObserver' in window)) return;
   cards.forEach((card, index) => {
     card.style.transitionDelay = `${index * CARD_STAGGER_S}s`;
   });
-  block.classList.add(`${prefix}-animate`);
+  root.classList.add(`${ROOT}-animate`);
   // snapping is held off until the cards land: snap areas follow the entrance transform, so the track
   // would otherwise jump to the shifted first card and drift back with it
-  const settle = (): void => block.classList.add(`${prefix}-revealed`);
+  const settle = (): void => root.classList.add(`${ROOT}-revealed`);
   const last = cards.at(-1);
   const observer = new IntersectionObserver(
     (entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
-      block.classList.add(`${prefix}-visible`);
+      root.classList.add(`${ROOT}-visible`);
       observer.disconnect();
       if (!last) return settle();
       last.addEventListener('transitionend', (event) => {
@@ -527,5 +530,33 @@ export function setupCardReveal(block: HTMLElement, cards: HTMLElement[], { pref
     },
     { threshold: 0.25 },
   );
-  observer.observe(block);
+  observer.observe(root);
+}
+
+/**
+ * Builds a card carousel around `cards` (moved into its track as list items) and returns its root,
+ * for the block to place. Entrance and parallax are skipped in the editor and for reduced motion.
+ */
+export function createCardCarousel(cards: HTMLElement[], options: CardCarouselOptions): HTMLElement {
+  const root = document.createElement('div');
+  root.className = ROOT;
+  root.setAttribute('role', 'region');
+  root.setAttribute('aria-roledescription', 'carousel');
+  if (options.label) root.setAttribute('aria-label', options.label);
+
+  const track = document.createElement('div');
+  track.className = `${ROOT}-track`;
+  track.setAttribute('role', 'list');
+  // scrollable content must be reachable by keyboard even when no card has a link
+  track.tabIndex = 0;
+  cards.forEach((card) => card.setAttribute('role', 'listitem'));
+  track.append(...cards);
+  root.append(track);
+
+  if (!cards.length) return root;
+  setupSlider(root, track, cards, options);
+  if (isUniversalEditor() || reducedMotion()) return root;
+  if (options.reveal !== false) setupReveal(root, cards);
+  if (options.parallax) setupParallax(root, track, cards, options.parallax);
+  return root;
 }

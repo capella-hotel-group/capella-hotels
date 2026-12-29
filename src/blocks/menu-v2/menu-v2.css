@@ -99,7 +99,7 @@
 
     /* ---------- carousel ---------- */
 
-    .menu-v2-carousel {
+    .card-carousel {
         position: relative;
         min-width: 0;
 
@@ -113,7 +113,7 @@
         }
     }
 
-    .menu-v2-track {
+    .card-carousel-track {
         display: flex;
         gap: var(--dimension-layout-carousel-item-gap-s);
         padding-inline: 24px;
@@ -146,7 +146,7 @@
             cursor: grab;
         }
 
-        /* the shared card slider drives these while it moves the track itself */
+        /* the card carousel drives these while it moves the track itself */
         &:is(.is-gliding, .is-dragging, .is-wheeling) {
             scroll-snap-type: none;
         }
@@ -165,7 +165,7 @@
         }
     }
 
-    .menu-v2-arrow {
+    .card-carousel-arrow {
         position: absolute;
         top: 50%;
         z-index: 2;
@@ -209,11 +209,11 @@
     }
 
     /* the 44px hit area is centred on the 28px Figma icon */
-    .menu-v2-arrow-previous {
+    .card-carousel-arrow-previous {
         left: calc(var(--menu-v2-arrow-inset) - (var(--menu-v2-arrow-hit) - 28px) / 2);
     }
 
-    .menu-v2-arrow-next {
+    .card-carousel-arrow-next {
         right: calc(var(--menu-v2-arrow-inset) - (var(--menu-v2-arrow-hit) - 28px) / 2);
     }
 
@@ -385,10 +385,10 @@
         }
     }
 
-    /* ---------- entrance and parallax (card-slider) ---------- */
+    /* ---------- entrance and parallax (card-carousel) ---------- */
 
     @media (prefers-reduced-motion: no-preference) {
-        &.menu-v2-animate .menu-v2-card {
+        .card-carousel-animate .menu-v2-card {
             opacity: 0;
             transform: translateX(40px);
             transition:
@@ -396,25 +396,25 @@
                 transform 1s var(--menu-v2-ease);
         }
 
-        &.menu-v2-animate.menu-v2-visible .menu-v2-card {
+        .card-carousel-animate.card-carousel-visible .menu-v2-card {
             opacity: 1;
             transform: none;
         }
 
         /* snap areas follow the entrance transform, so snapping waits until the cards land */
-        &.menu-v2-animate:not(.menu-v2-revealed) .menu-v2-track {
+        .card-carousel-animate:not(.card-carousel-revealed) .card-carousel-track {
             scroll-snap-type: none;
         }
 
         /* the photo is oversized so the drift never shows the card's edge */
-        &.menu-v2-parallax .menu-v2-card-media img {
+        .card-carousel-parallax .menu-v2-card-media img {
             position: absolute;
             inset-block-start: -12%;
             inset-inline-start: -6%;
             width: 112%;
             max-width: none;
             height: 124%;
-            translate: var(--menu-v2-drift-x, 0) var(--menu-v2-drift-y, 0);
+            translate: var(--card-carousel-drift-x, 0) var(--card-carousel-drift-y, 0);
         }
     }
 

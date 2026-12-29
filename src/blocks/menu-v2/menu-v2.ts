@@ -1,7 +1,6 @@
 import { moveInstrumentation } from '@/app/scripts';
 import { applyBlockIdentity } from '@/utils/block-identity';
-import { setupCardParallax, setupCardReveal, setupCardSlider, reducedMotion } from '@/utils/card-slider';
-import { isUniversalEditor } from '@/utils/env';
+import { createCardCarousel } from '@/utils/card-carousel';
 
 /*
  * menu-v2 (CAP-208)
@@ -16,8 +15,7 @@ const BLOCK = 'menu-v2';
 const CARD_MODEL = 'menu-v2-card';
 const CONTENT_ROWS = 2;
 const DEFAULT_LINK_LABEL = 'View Menu';
-
-const SLIDER = { prefix: BLOCK, labels: { previous: 'Previous menu', next: 'Next menu' } };
+const ARROW_LABELS = { previous: 'Previous menu', next: 'Next menu' };
 
 function textOf(node?: Node | null): string {
   return node?.textContent?.trim() || '';
@@ -130,7 +128,6 @@ function decorateLink(cell: HTMLElement, title: string): boolean {
 
 function decorateCard(row: HTMLElement, index: number): void {
   row.classList.add(`${BLOCK}-card`);
-  row.setAttribute('role', 'listitem');
 
   const { media, title, description, link } = sortCells(row);
 
@@ -179,27 +176,13 @@ export default function decorate(block: HTMLElement): void {
   });
 
   const intro = decorateIntro(headingRow, descriptionRow);
+  cardRows.forEach(decorateCard);
 
-  const carousel = create('div', `${BLOCK}-carousel`);
-  carousel.setAttribute('role', 'region');
-  carousel.setAttribute('aria-roledescription', 'carousel');
-  carousel.setAttribute('aria-label', textOf(headingRow) || 'Menus');
-
-  const track = create('div', `${BLOCK}-track`);
-  track.setAttribute('role', 'list');
-  // scrollable content must be reachable by keyboard even when no card has a link
-  track.tabIndex = 0;
-  cardRows.forEach((row, index) => {
-    decorateCard(row, index);
-    track.append(row);
+  const carousel = createCardCarousel(cardRows, {
+    testId: BLOCK,
+    label: textOf(headingRow) || 'Menus',
+    labels: ARROW_LABELS,
+    parallax: `.${BLOCK}-card-media img`,
   });
-
-  carousel.append(track);
   block.append(intro, carousel);
-
-  if (!cardRows.length) return;
-  setupCardSlider(carousel, track, cardRows, SLIDER);
-  if (isUniversalEditor() || reducedMotion()) return;
-  setupCardReveal(block, cardRows, SLIDER);
-  setupCardParallax(block, track, cardRows, SLIDER);
 }

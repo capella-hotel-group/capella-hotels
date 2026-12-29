@@ -56,7 +56,7 @@ describe('menu-v2', () => {
     expect(block.id).toBe('menus');
     expect(block.dataset.testid).toBe('menu-v2');
     expect(block.querySelector('.menu-v2-intro h2')?.textContent).toBe('Menus');
-    expect(block.querySelector('.menu-v2-carousel')?.getAttribute('aria-label')).toBe('Menus');
+    expect(block.querySelector('.card-carousel')?.getAttribute('aria-label')).toBe('Menus');
     const titles = [...block.querySelectorAll('[role="listitem"] h3')].map((h3) => h3.textContent);
     expect(titles).toEqual(['Dim Sum', 'Tea']);
   });
