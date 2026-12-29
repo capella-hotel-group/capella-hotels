@@ -3749,8 +3749,8 @@
       {
         "component": "text",
         "name": "heading",
-        "label": "Section Heading",
-        "description": "Small heading shown above the description. Rendered as an H2.",
+        "label": "Eyebrow",
+        "description": "Small text shown above the description. Rendered as an H2.",
         "valueType": "string",
         "value": ""
       },
