@@ -7,7 +7,6 @@ const BLOCK = 'highlight-slider';
 const ITEM_MODEL = 'highlight-slider-item';
 const HIDDEN = `${BLOCK}-hidden`;
 const CONTENT_ROWS = 7;
-const CARD_LIMIT = 10;
 const ARROW_LABELS = { previous: 'Previous highlight', next: 'Next highlight' };
 
 // in the editor every item row carries the item model; outside it the multi-cell shape gives a card away
@@ -166,12 +165,9 @@ export default function decorate(block: HTMLElement): void {
     intro.append(linkList);
   }
 
-  const cards = cardRows.slice(0, CARD_LIMIT);
-  // extras stay in the DOM so the editor still lists them in the content tree
-  cardRows.slice(CARD_LIMIT).forEach((row) => row.classList.add(HIDDEN));
-  cards.forEach(decorateCard);
+  cardRows.forEach(decorateCard);
 
-  const carousel = createCardCarousel(cards, {
+  const carousel = createCardCarousel(cardRows, {
     testId: BLOCK,
     label: spokenText(intro.querySelector(`.${BLOCK}-title`)) || 'Highlights',
     labels: ARROW_LABELS,
