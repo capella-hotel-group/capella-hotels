@@ -7,4 +7,9 @@
  *
  * Languages not listed keep Latin digits.
  */
-export const LOCALE_NUMBERING: Record<string, string> = {};
+export const LOCALE_NUMBERING: Record<string, string> = {
+  // CAP-235: Arabic-Indic digits (٠١٢٣)
+  ar: 'arab',
+  // CAP-235: Chinese decimal digits (〇一二三), written digit by digit (12 → 一二)
+  zh: 'hanidec',
+};
