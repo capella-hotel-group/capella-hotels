@@ -132,9 +132,14 @@
             outline-offset: 2px;
         }
 
+        /* the end padding keeps the last card off the edge, matching the page gutter */
         @media (width >= 768px) {
-            padding-inline: 0;
+            padding-inline: 0 48px;
             scroll-padding-inline: 0;
+        }
+
+        @media (width >= 1200px) {
+            padding-inline-end: calc(80 * var(--menu-v2-unit));
         }
 
         @media (pointer: fine) {
@@ -216,9 +221,10 @@
 
     .menu-v2-card {
         position: relative;
+        /* fixed Figma size on mobile, so wider phones show more of the next card instead of scaling up */
         flex: 0 0 auto;
-        width: calc(300 / 393 * 100vw);
-        aspect-ratio: 300 / 392;
+        width: min(300px, calc(100vw - 48px));
+        height: 392px;
         padding: 40px;
         overflow: hidden;
         scroll-snap-align: start;
@@ -227,7 +233,6 @@
         @media (width >= 768px) {
             width: 367px;
             height: 480px;
-            aspect-ratio: auto;
             padding: 40px 32px;
         }
 
