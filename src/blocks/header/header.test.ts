@@ -11,7 +11,7 @@ jest.mock('@/blocks/fragment/fragment.js', () => ({
 jest.mock('@/app/scripts.js', () => ({
   moveInstrumentation: jest.fn(),
   SUPPORTED_SITES: ['global', 'singapore'],
-  DEFAULT_SITE_SEGMENT: '',
+  DEFAULT_SITE_SEGMENT: 'global',
   LANG_MAP: {},
   VALID_LANG_PRIMARIES: new Set(['en']),
 }));
@@ -148,6 +148,105 @@ describe('header navigation variants', () => {
   });
 });
 
+describe('header fragment fallback', () => {
+  beforeEach(() => {
+    mockLoadFragment.mockReset();
+    mockGetMetadata.mockReturnValue('');
+    window.matchMedia = jest
+      .fn()
+      .mockReturnValue({ matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() });
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    mockLoadFragment.mockReset();
+    mockGetMetadata.mockReturnValue('/nav');
+    window.history.replaceState({}, '', '/');
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it.each(['/global/en/home', '/en'])('tries /global/en/nav first for %s without metadata', async (pathname) => {
+    window.history.replaceState({}, '', pathname);
+    mockLoadFragment.mockResolvedValueOnce(navFragment(category('EXPERIENCES')));
+
+    await buildHeader(category('EXPERIENCES'));
+
+    expect(mockLoadFragment.mock.calls[0]?.[0]).toBe('/global/en/nav');
+  });
+
+  it('falls back to /nav when the locale nav is unavailable', async () => {
+    window.history.replaceState({}, '', '/en');
+    mockLoadFragment.mockResolvedValueOnce(null);
+
+    await buildHeader(category('EXPERIENCES'));
+
+    expect(mockLoadFragment.mock.calls.map(([path]) => path)).toEqual(['/global/en/nav', '/nav']);
+  });
+
+  it('falls back to the next nav when a loaded nav has an invalid structure', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    window.history.replaceState({}, '', '/singapore/en/home');
+    const invalid = document.createElement('main');
+    invalid.innerHTML = '<div class="section"><div class="default-content-wrapper"><p>Only one</p></div></div>';
+    mockLoadFragment.mockResolvedValueOnce(invalid);
+
+    const header = await buildHeader(category('EXPERIENCES'));
+
+    expect(mockLoadFragment.mock.calls.map(([path]) => path)).toEqual(['/singapore/en/nav', '/nav']);
+    expect(header.querySelector('.header-menu-category-trigger')?.textContent).toBe('EXPERIENCES');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('/singapore/en/nav'));
+    warn.mockRestore();
+  });
+});
+
+describe('header active language', () => {
+  beforeEach(() => {
+    mockLoadFragment.mockReset();
+    mockGetMetadata.mockReturnValue('/nav');
+    window.matchMedia = jest
+      .fn()
+      .mockReturnValue({ matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() });
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    mockLoadFragment.mockReset();
+    window.history.replaceState({}, '', '/');
+    window.matchMedia = originalMatchMedia;
+  });
+
+  async function activeLabel(pathname: string, languages: [string, string][]): Promise<string | undefined> {
+    window.history.replaceState({}, '', pathname);
+    const fragment = navFragment(category('EXPERIENCES'));
+    const list = fragment.querySelector('.default-content-wrapper > ul > li > ul');
+    list!.innerHTML = languages.map(([label, href]) => `<li><a href="${href}">${label}</a></li>`).join('');
+    const block = document.createElement('div');
+    document.body.append(block);
+    mockLoadFragment.mockResolvedValueOnce(fragment);
+    await decorate(block);
+    return block.querySelector('.header-lang-label')?.textContent ?? undefined;
+  }
+
+  it('prefers the most specific matching language over an earlier broader one', async () => {
+    expect(
+      await activeLabel('/global/zh/home', [
+        ['Global', '/global'],
+        ['Chinese', '/global/zh'],
+      ]),
+    ).toBe('CH');
+  });
+
+  it('matches absolute and trailing-slash hrefs by path and ignores hash-only hrefs', async () => {
+    expect(
+      await activeLabel('/zh/rooms', [
+        ['Japanese', '#'],
+        ['English', 'https://www.capellahotels.com/en/'],
+        ['Chinese', 'https://www.capellahotels.com/zh/'],
+      ]),
+    ).toBe('CH');
+  });
+});
+
 describe('header compact logo', () => {
   beforeEach(() => {
     mockLoadFragment.mockReset();
@@ -176,24 +275,8 @@ describe('header compact logo', () => {
     expect(mockLoadFragment).toHaveBeenCalledTimes(1);
   });
 
-  it('inherits the shared icon instead of the full wordmark when the local nav has only two logos', async () => {
-    mockLoadFragment.mockResolvedValue(
-      navFragment(category('EXPERIENCES'), 'global', ['/shared-default.svg', '/shared-dark.png', '/shared-icon.png']),
-    );
-    const header = await buildHeader(category('EXPERIENCES'), 'global', false, [
-      '/locale-default.svg',
-      '/locale-dark.png',
-    ]);
-
-    expect(header.querySelector('.header-logo-img-scroll')?.getAttribute('src')).toBe('/shared-icon.png');
-    expect(header.querySelector('.header-logo-img-default')?.getAttribute('src')).toBe('/locale-default.svg');
-    expect(header.querySelector('.header-logo-img-active')?.getAttribute('src')).toBe('/locale-dark.png');
-    expect(mockLoadFragment).toHaveBeenCalledWith('/nav');
-  });
-
-  it('warns and preserves the existing logo fallback if the shared icon is unavailable', async () => {
+  it('warns and uses the dark logo without loading the shared /nav when the icon is missing', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    mockLoadFragment.mockResolvedValue(null);
     const header = await buildHeader(category('EXPERIENCES'), 'global', false, [
       '/locale-default.svg',
       '/locale-dark.png',
@@ -201,6 +284,8 @@ describe('header compact logo', () => {
 
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('Icon-only logo'));
     expect(header.querySelector('.header-logo-img-scroll')?.getAttribute('src')).toBe('/locale-dark.png');
+    expect(header.querySelector('.header-logo-img-default')?.getAttribute('src')).toBe('/locale-default.svg');
+    expect(mockLoadFragment).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -274,6 +359,29 @@ describe('header overlay theme', () => {
     flushAnimationFrames();
 
     expect(header.dataset.theme).toBe('overlay');
+  });
+
+  it('probes the un-translated header edge while the header is slid away', async () => {
+    const { block, header } = await themedHeader();
+    block.dataset.headerTheme = 'overlay';
+    setRect(block, 103, 1000);
+    setRect(header, -104, 0);
+
+    flushAnimationFrames();
+
+    expect(header.dataset.theme).toBe('overlay');
+  });
+
+  it('probes the resting bar height while the bar height is animating', async () => {
+    const { block, header } = await themedHeader();
+    header.style.setProperty('--site-header-height', '104px');
+    setRect(header, 0, 120);
+    block.dataset.headerTheme = 'overlay';
+    setRect(block, 110, 1000);
+
+    flushAnimationFrames();
+
+    expect(header.dataset.theme).toBeUndefined();
   });
 
   it('does not apply a theme when a declared block does not intersect the header bottom edge', async () => {

@@ -299,8 +299,8 @@
     .destination-cards-signature .destination-cards-signature-controls {
         display: flex;
         justify-content: space-between;
-        inset-inline: calc((100% - (522px * 2 + var(--destination-cards-signature-carousel-gap))) / 2 - 40px);
-        top: 319px;
+        inset-inline: calc((100% - (390px * 2 + var(--destination-cards-signature-carousel-gap))) / 2 - 40px);
+        top: 238.33px;
         transform: none;
     }
 }
@@ -371,26 +371,37 @@
     flex: 0 0 auto;
 }
 
+/* Grab cursor: the shared carousel adds these while the list can scroll / is being dragged */
+.destination-cards-signature .destination-cards-signature-list.is-draggable,
+.destination-cards-signature .destination-cards-signature-list.is-draggable a {
+    cursor: grab;
+}
+
+.destination-cards-signature .destination-cards-signature-list.is-dragging,
+.destination-cards-signature .destination-cards-signature-list.is-dragging a {
+    cursor: grabbing;
+    user-select: none;
+}
+
 /* Desktop: Single row horizontal carousel with scroll - shows exactly 2 cards */
 @media (min-width: 1200px) {
     .destination-cards-signature .destination-cards-signature-list {
         grid-auto-flow: column;
-        grid-auto-columns: 522px;
+        grid-auto-columns: 390px;
         overflow-x: auto;
         overflow-y: hidden;
         gap: var(--dimension-spacing-general-l);
         padding: 0;
         scrollbar-width: none;
-        scroll-behavior: smooth;
-        /* Width: 2 cards (522px each) + 1 gap (32px) */
-        width: calc(522px * 2 + var(--dimension-spacing-general-l));
+        /* Width: 2 cards (390px each) + 1 gap (32px) */
+        width: calc(390px * 2 + var(--dimension-spacing-general-l));
         justify-content: flex-start;
     }
 
     /* Single card on desktop: center it */
     .destination-cards-signature .destination-cards-signature-list:has(> :only-child) {
         width: 100%;
-        max-width: 522px;
+        max-width: 390px;
         margin-inline: auto;
         justify-content: center;
         overflow: visible;
@@ -441,7 +452,6 @@
         gap: var(--destination-cards-signature-carousel-gap) !important;
         padding: 0;
         scrollbar-width: none;
-        scroll-behavior: smooth;
         width: calc(349px * 2 + var(--destination-cards-signature-carousel-gap));
         justify-content: flex-start;
     }
@@ -539,14 +549,14 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-    width: 522px;
+    width: 390px;
 }
 
 .destination-cards-signature .destination-cards-signature-card {
     display: flex;
     flex-direction: column;
-    min-height: 807px;
-    width: 522px;
+    min-height: 645.67px;
+    width: 390px;
     border-radius: 0;
     overflow: hidden;
     gap: 0;
@@ -556,7 +566,7 @@
 .destination-cards-signature .destination-cards-signature-image-wrapper {
     position: relative;
     width: 100%;
-    height: 638px;
+    height: 476.67px;
     aspect-ratio: auto;
     overflow: hidden;
     isolation: isolate;
@@ -566,7 +576,7 @@
 
 @media (min-width: 1200px) {
     .destination-cards-signature .destination-cards-signature-image-wrapper {
-        height: 638px;
+        height: 476.67px;
     }
 }
 
@@ -686,7 +696,6 @@
     color: inherit;
 }
 
-.destination-cards-signature .destination-cards-signature-cta:focus,
 .destination-cards-signature .destination-cards-signature-cta:focus-visible {
     outline: 2px solid var(--color-surface-action-default);
     outline-offset: 2px;
@@ -866,7 +875,6 @@
     color: var(--color-surface-action-default);
 }
 
-.destination-cards-signature .destination-cards-signature-destination-item:focus,
 .destination-cards-signature .destination-cards-signature-destination-item:focus-visible {
     outline: 2px solid var(--color-surface-action-default);
     outline-offset: 2px;
@@ -919,7 +927,6 @@
     opacity: 0.8;
 }
 
-.destination-cards-signature .destination-cards-signature-modal-submit:focus,
 .destination-cards-signature .destination-cards-signature-modal-submit:focus-visible {
     outline: 2px solid var(--color-surface-action-default);
     outline-offset: 2px;
@@ -948,7 +955,6 @@
     opacity: 0.6;
 }
 
-.destination-cards-signature .destination-cards-signature-modal-close:focus,
 .destination-cards-signature .destination-cards-signature-modal-close:focus-visible {
     outline: 2px solid var(--color-surface-action-default);
     outline-offset: 2px;

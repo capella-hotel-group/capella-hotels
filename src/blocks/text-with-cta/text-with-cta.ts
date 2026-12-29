@@ -19,7 +19,7 @@ const FORM_FIELDS = [
   'consentLabel',
   'submitLabel',
 ] as const;
-const CONFIG_FIELDS = ['enableHCaptcha', 'errorMessage', 'propertyOptions'] as const;
+const CONFIG_FIELDS = ['enableHCaptcha', 'errorMessage', 'propertyOptions', 'formName'] as const;
 /** Read from the end of the row: the optional `infoText` before them drops its cell when blank. */
 const TRAILING_FIELDS = [
   'salutationError',
@@ -56,6 +56,7 @@ const DEFAULTS = {
   successButtonLabel: 'Done',
 } satisfies Partial<Record<FieldName, string>>;
 
+const DEFAULT_FORM_NAME = 'General';
 const DEFAULT_SUCCESS_HEADING = ['Thank you', 'for subscribing'];
 const DEFAULT_SUCCESS_MESSAGE =
   'You have successfully joined our mailing list. Look out for the latest news and exclusive offers from Capella.';
@@ -133,6 +134,25 @@ const cellsOf = (row: HTMLElement): HTMLElement[] => [...row.querySelectorAll<HT
 
 /** The row's single content cell, or the row itself when the field emitted bare nodes. */
 const contentOf = (row?: HTMLElement): Element | undefined => (row ? cellsOf(row)[0] || row : undefined);
+
+/**
+ * Moves the title cell into an `<h3>`. A heading only accepts phrasing content, so each
+ * authored paragraph becomes a `<span>` (shown as a block, one per line).
+ */
+function buildTitle(cell: Element): HTMLElement {
+  const heading = el('h3', `${BLOCK}-title`);
+  moveInstrumentation(cell, heading);
+  [...cell.childNodes].forEach((node) => {
+    if (node.nodeName === 'P' || node.nodeName === 'DIV') {
+      const line = document.createElement('span');
+      line.append(...node.childNodes);
+      heading.append(line);
+    } else {
+      heading.append(node);
+    }
+  });
+  return heading;
+}
 
 /**
  * Every block-level field emits exactly one cell, so only item rows hold several.
@@ -512,6 +532,10 @@ function buildSignupForm(row: Element, legacyInfoTextCell?: Element): SignupForm
 
   const status = el('p', `${BLOCK}-status`);
   status.setAttribute('role', 'status');
+  const setStatus = (text: string, kind?: 'error'): void => {
+    status.textContent = text;
+    status.classList.toggle('is-error', kind === 'error');
+  };
 
   form.append(fields);
   if (enableHCaptcha) form.append(captcha);
@@ -547,7 +571,7 @@ function buildSignupForm(row: Element, legacyInfoTextCell?: Element): SignupForm
     void loadHCaptcha().catch((error: unknown) => {
       captchaPreloaded = false;
       console.error('Text with CTA CAPTCHA error:', error);
-      status.textContent = 'CAPTCHA is unavailable. Please try again later.';
+      setStatus('CAPTCHA is unavailable. Please try again later.', 'error');
     });
   });
 
@@ -557,22 +581,23 @@ function buildSignupForm(row: Element, legacyInfoTextCell?: Element): SignupForm
     validationAttempted = true;
     if (!validateForm()) return;
     if (enableHCaptcha && captchaUnavailable) {
-      status.textContent = 'CAPTCHA is unavailable. Please try again later.';
+      setStatus('CAPTCHA is unavailable. Please try again later.', 'error');
       return;
     }
     if (enableHCaptcha && !captchaToken) {
-      status.textContent = 'Please complete the CAPTCHA verification.';
+      setStatus('Please complete the CAPTCHA verification.', 'error');
       return;
     }
 
     submit.disabled = true;
     submit.setAttribute('aria-busy', 'true');
-    status.textContent = '';
+    setStatus('');
     const property = await resolveNewsletterProperty(propertyPath);
     const result = await submitNewsletterForm(form, {
       property,
       captchaEnabled: enableHCaptcha,
       captchaToken,
+      formName: label('formName', DEFAULT_FORM_NAME),
     });
     submit.removeAttribute('aria-busy');
 
@@ -592,11 +617,11 @@ function buildSignupForm(row: Element, legacyInfoTextCell?: Element): SignupForm
       setError(country, message('countryError'));
       country.control.focus();
     } else if (result === 'country-validation-unavailable') {
-      status.textContent = 'Country validation is unavailable. Please try again later.';
+      setStatus('Country validation is unavailable. Please try again later.', 'error');
     } else if (result === 'captcha-required') {
-      status.textContent = 'Please complete the CAPTCHA verification.';
+      setStatus('Please complete the CAPTCHA verification.', 'error');
     } else {
-      status.textContent = errorMessage;
+      setStatus(errorMessage, 'error');
       if (enableHCaptcha) {
         captchaToken = '';
         if (window.hcaptcha && captchaWidgetId !== undefined) window.hcaptcha.reset(captchaWidgetId);
@@ -618,7 +643,7 @@ function buildSignupForm(row: Element, legacyInfoTextCell?: Element): SignupForm
 
     if (!siteKey) {
       captchaUnavailable = true;
-      status.textContent = 'CAPTCHA is unavailable. Please try again later.';
+      setStatus('CAPTCHA is unavailable. Please try again later.', 'error');
       return;
     }
 
@@ -629,17 +654,17 @@ function buildSignupForm(row: Element, legacyInfoTextCell?: Element): SignupForm
           callback: (token) => {
             captchaToken = token;
             submit.disabled = submit.getAttribute('aria-busy') === 'true';
-            status.textContent = '';
+            setStatus('');
           },
           'expired-callback': () => {
             captchaToken = '';
             submit.disabled = true;
-            status.textContent = 'Please complete the CAPTCHA verification.';
+            setStatus('Please complete the CAPTCHA verification.', 'error');
           },
           'error-callback': () => {
             captchaToken = '';
             submit.disabled = true;
-            status.textContent = 'CAPTCHA verification failed. Please try again.';
+            setStatus('CAPTCHA verification failed. Please try again.', 'error');
           },
         });
       })
@@ -648,7 +673,7 @@ function buildSignupForm(row: Element, legacyInfoTextCell?: Element): SignupForm
         captchaToken = '';
         captchaUnavailable = true;
         submit.disabled = true;
-        status.textContent = 'CAPTCHA is unavailable. Please try again later.';
+        setStatus('CAPTCHA is unavailable. Please try again later.', 'error');
       });
   };
 
@@ -667,10 +692,7 @@ export default function decorate(block: HTMLElement): void {
   const text = el('div', `${BLOCK}-text`);
 
   const titleCell = contentOf(titleRow);
-  if (titleCell) {
-    titleCell.classList.add(`${BLOCK}-title`);
-    text.append(titleCell);
-  }
+  if (titleCell) text.append(buildTitle(titleCell));
 
   const descriptionCell = contentOf(descriptionRow);
   if (descriptionCell) {

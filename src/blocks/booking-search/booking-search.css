@@ -3,14 +3,14 @@
 .booking-search {
     padding-block: var(--dimension-layout-module-padding-block-s);
     padding-inline: var(--dimension-layout-module-padding-inline-s);
-    background-color: var(--color-surface-general-light);
+    background-color: var(--color-surface-general-subtle);
 }
 
 .booking-search .booking-search-source {
     display: none;
 }
 
-/* The 1920 artboard only bumps body-md line-height, which the bar keeps at its 1440 value. */
+/* The bar keeps its 1440 values on the 1920 artboard; tokens.css would bump these there. */
 @media (width >= 1920px) {
     .booking-search {
         --typography-line-height-body-md: 18px;
@@ -33,104 +33,31 @@
     width: 100%;
 }
 
-/* Figma's selectors hug their label (227/286/219 by default, 322 once dates are picked); only the gaps around the dividers give way. */
+/* Both variants hug the labels and share the same divider spacing. */
 @media (width >= 768px) {
     .booking-search .booking-search-fields {
         flex-direction: row;
         align-items: center;
-        justify-content: space-between;
-        /* The triggers' own inline padding keeps the labels clear of the dividers, so the gaps may close up entirely. */
+        width: fit-content;
+        max-width: 100%;
+        min-width: 0;
         gap: 0;
     }
 
-    .booking-search .booking-search-field {
-        flex: 0 1 auto;
+    .booking-search .booking-search-label {
+        max-width: 190px;
     }
 }
 
-/* Without Location (Figma 9816:51954): selectors hug their label; tablet stacks the link below, desktop keeps it on the row. */
-@media (width >= 768px) {
-    .booking-search .booking-search-form.booking-search-form-no-location {
-        flex-direction: column;
-        gap: var(--dimension-spacing-general-xl);
-        max-width: none;
-    }
-
-    /* Figma spreads the selectors across a 550px row, leaving 31.5px either side of the divider. */
-    .booking-search .booking-search-form-no-location .booking-search-fields {
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        justify-content: center;
-        gap: 31.5px;
-        width: auto;
-    }
-
-    .booking-search .booking-search-form-no-location .booking-search-field {
-        flex: none;
-    }
-
-    .booking-search .booking-search-form-no-location .booking-search-trigger {
-        gap: var(--dimension-layout-carousel-item-gap-l);
-    }
-
-    /* Figma starts the guests flyout at the divider, not at the selector. */
-    .booking-search .booking-search-form-no-location .booking-search-panel-guests {
-        inset-inline: -31.5px auto;
-    }
-}
-
-@media (width >= 1200px) {
-    .booking-search .booking-search-form.booking-search-form-no-location {
-        flex-direction: row;
-        gap: var(--dimension-spacing-general-5xl);
-        max-width: 960px;
-    }
-
-    .booking-search .booking-search-form-no-location .booking-search-fields {
-        flex: 1 1 0;
-        justify-content: flex-start;
-        gap: var(--dimension-spacing-general-3xl);
-        min-width: 0;
-    }
-
-    .booking-search .booking-search-form-no-location .booking-search-panel-guests {
-        inset-inline-start: calc(-1 * var(--dimension-spacing-general-3xl));
-    }
-}
-
-/* Figma's desktop frame is 1440 wide with 240px side padding, i.e. a 960px bar; keep that bar width as the viewport grows or shrinks. */
 @media (width >= 1200px) {
     .booking-search .booking-search-form {
         flex-direction: row;
-        gap: var(--dimension-spacing-general-5xl);
-        max-width: 960px;
-        margin-inline: auto;
-    }
-
-    .booking-search .booking-search-fields {
-        flex: 1 1 0;
-        min-width: 0;
-        width: auto;
-    }
-
-    /* The 80px between the selectors and CHECK RATES is a spacer that gives way first, so a long date or guest count widens the selectors before any label truncates. */
-    .booking-search .booking-search-form:not(.booking-search-form-no-location) {
+        justify-content: center;
         gap: 0;
     }
 
-    .booking-search .booking-search-form:not(.booking-search-form-no-location)::before {
-        content: '';
-        order: 1;
-        flex: 0 1000 var(--dimension-spacing-general-5xl);
-    }
-
-    .booking-search .booking-search-form:not(.booking-search-form-no-location) .booking-search-fields {
-        flex: 1 1 auto;
-    }
-
-    .booking-search .booking-search-form:not(.booking-search-form-no-location) .booking-search-submit {
-        order: 2;
+    .booking-search .booking-search-submit {
+        margin-inline: var(--dimension-spacing-general-xl);
     }
 }
 
@@ -140,19 +67,20 @@
     flex: none;
     width: 100%;
     height: var(--stroke-weight-s);
-    background-color: var(--color-stroke-main-primary);
+    background-color: var(--color-stroke-main-secondary);
 }
 
 /* Figma's mobile dividers are hairlines that take no layout space. */
 @media (width < 768px) {
     .booking-search .booking-search-divider {
+        transform: translateY(calc(-1 * var(--stroke-weight-s)));
         margin-block-end: calc(-1 * var(--stroke-weight-s));
     }
 }
 
 @media (width >= 768px) {
     .booking-search .booking-search-divider {
-        justify-self: center;
+        margin-inline-end: calc(-1 * var(--stroke-weight-s));
         width: var(--stroke-weight-s);
         height: 20px;
     }
@@ -164,10 +92,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--dimension-layout-carousel-item-gap-l);
+    gap: 0;
     width: 100%;
     padding-block: var(--dimension-spacing-general-m);
-    padding-inline: var(--dimension-layout-card-padding-inline);
+    padding-inline: var(--dimension-spacing-general-xl);
     border: 0;
     background: none;
     color: var(--color-text-main-body);
@@ -180,10 +108,19 @@
     cursor: pointer;
 }
 
-/* Figma's tablet selected state shows the year and lets the label run up to 4px from the chevron. */
-@media (768px <= width < 1200px) {
+/* Center the icon, text and chevron as one group. Leave room for longer
+   labels to use the space normally occupied by the outer gutters. */
+@media (width >= 768px) {
     .booking-search .booking-search-trigger {
-        gap: var(--dimension-spacing-general-2xs);
+        justify-content: center;
+        gap: var(--dimension-spacing-general-s);
+        padding-inline: clamp(16px, 12vw - 76px, var(--dimension-spacing-general-xl));
+    }
+}
+
+@media (width < 360px) {
+    .booking-search .booking-search-trigger {
+        padding-inline: var(--dimension-spacing-general-xs);
     }
 }
 
@@ -202,7 +139,7 @@
 .booking-search .booking-search-trigger-main {
     display: flex;
     align-items: center;
-    gap: var(--dimension-layout-carousel-item-gap-m);
+    gap: var(--dimension-spacing-general-2xs);
     min-width: 0;
 }
 
@@ -211,7 +148,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     text-transform: uppercase;
-    letter-spacing: -0.01em;
 
     /* GoudyWtcT's caps sit about 3px above the line-box centre at 18px; nudge them level with the icon. */
     transform: translateY(0.175em);
@@ -221,9 +157,9 @@
 @supports (text-box: trim-both cap alphabetic) {
     .booking-search .booking-search-label {
         text-box: trim-both cap alphabetic;
-        transform: none;
+        transform: translateY(1px);
 
-        /* The trimmed box would clip descenders such as the slash in ARRIVAL/DEPART. */
+        /* The trimmed box would clip descenders such as the slash in ARRIVAL/DEPARTURE. */
         padding-block: 0.2em;
         margin-block: -0.2em;
     }
@@ -267,11 +203,12 @@
 
 /* flyout panels: overlay below the field, start-aligned; full field width on mobile */
 
-/* Figma binds every flyout frame to the mobile mode, so desktop and tablet keep the base type scale. */
+/* Figma binds every flyout frame to the desktop mode at every width: 22/18 type and 40px block padding. */
 .booking-search .booking-search-panel {
-    --typography-fontsize-body-m: 16px;
-    --typography-fontsize-body-l: 20px;
-    --typography-line-height-body-md: 16px;
+    --typography-fontsize-body-m: 18px;
+    --typography-fontsize-body-l: 22px;
+    --typography-line-height-body-md: 18px;
+    --typography-line-height-body-lg: 22px;
 
     position: absolute;
     inset-block-start: 100%;
@@ -281,7 +218,8 @@
     flex-direction: column;
     align-items: flex-end;
     gap: var(--dimension-spacing-general-l);
-    padding: var(--dimension-spacing-general-l);
+    padding-block: var(--dimension-layout-module-padding-block-s);
+    padding-inline: var(--dimension-spacing-general-2xl);
     border-radius: var(--corner-radius-2xs);
     background-color: var(--color-surface-page);
     color: var(--color-text-main-body);
@@ -296,6 +234,13 @@
     inset-block: auto 100%;
 }
 
+/* Figma 9509:69169: the list and the scrollbar sit side by side, 20px apart. */
+.booking-search .booking-search-panel-location {
+    flex-direction: row;
+    align-items: stretch;
+    padding-inline-end: 24px;
+}
+
 @media (width >= 768px) {
     .booking-search .booking-search-panel {
         inset-inline-end: auto;
@@ -305,12 +250,13 @@
         width: 229px;
     }
 
+    /* 7 columns of 50px plus the padding. */
     .booking-search .booking-search-panel-dates {
-        width: 390px;
+        width: 414px;
     }
 
     .booking-search .booking-search-panel-guests {
-        width: 268px;
+        width: 256px;
     }
 }
 
@@ -336,7 +282,7 @@
 
 .booking-search .booking-search-done {
     height: var(--component-button-height);
-    padding: 0;
+    padding: 0 0 6px;
     border: 0;
     border-radius: var(--component-button-corner-standard);
     background: none;
@@ -346,8 +292,10 @@
     font-weight: var(--type-font-weight-text-link);
     line-height: var(--typography-line-height-body-md);
     text-decoration-line: underline;
-    text-decoration-thickness: 7%;
+    text-decoration-skip-ink: auto;
+    text-decoration-thickness: 4%;
     text-transform: uppercase;
+    text-underline-offset: 15%;
     text-underline-position: from-font;
     cursor: pointer;
 }
@@ -357,15 +305,16 @@
 .booking-search .booking-search-options {
     display: flex;
     flex-direction: column;
+    flex: 1 1 0;
     gap: var(--dimension-spacing-general-l);
     box-sizing: border-box;
-    width: 100%;
+    min-width: 0;
     /* The trimmed text's ascenders/descenders paint outside its box; the padding keeps the scroll
-       container from cropping them, and the equal negative margin keeps the 100px layout. */
-    height: 110px;
+       container from cropping them, and the equal negative margin keeps the 166px layout
+       (6 options of 11px with 20px gaps). */
+    height: 176px;
     margin: -5px 0;
     padding: 5px 0;
-    padding-inline-end: var(--dimension-spacing-general-m);
     overflow-y: hidden;
     list-style: none;
     scrollbar-width: none;
@@ -380,12 +329,8 @@
 }
 
 .booking-search .booking-search-location-scrollbar {
-    position: absolute;
-    inset-block-start: 20px;
-    inset-inline-end: 10px;
-    z-index: 1;
+    flex: none;
     width: 6px;
-    height: 100px;
     padding: 0;
     border-radius: var(--corner-radius-round);
     background-color: var(--color-surface-general-opaque);
@@ -403,6 +348,9 @@
 
 .booking-search .booking-search-option {
     flex: none;
+
+    /* Figma's trimmed 18px label is 11px tall; the browser's cap height rounds to 11.1px. */
+    height: 11px;
     color: var(--color-text-action-inactive);
     font-family: var(--type-font-family-body);
     font-size: var(--typography-fontsize-body-m);
@@ -439,8 +387,9 @@
     font-family: var(--type-font-family-body);
     font-size: var(--typography-fontsize-body-l);
     font-weight: var(--type-font-weight-body-light);
-    line-height: var(--typography-line-height-body-md);
+    line-height: var(--typography-line-height-body-lg);
     text-transform: uppercase;
+    text-box: trim-both cap alphabetic;
 }
 
 .booking-search .booking-search-calendar-prev,
@@ -557,15 +506,18 @@ html[dir='rtl'] .booking-search .booking-search-calendar-next::before {
 }
 
 .booking-search .booking-search-counter-label {
-    width: 80px;
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-family: var(--type-font-family-body);
     font-size: var(--typography-fontsize-body-m);
     font-weight: var(--type-font-weight-body-light);
     line-height: var(--typography-line-height-body-md);
+    text-box: trim-both cap alphabetic;
 }
 
 .booking-search .booking-search-counter-controls {
     display: flex;
+    flex: none;
     align-items: center;
     gap: var(--dimension-layout-carousel-item-gap-m);
 }
@@ -578,6 +530,7 @@ html[dir='rtl'] .booking-search .booking-search-calendar-next::before {
     font-weight: var(--type-font-weight-body-light);
     line-height: var(--typography-line-height-body-md);
     text-align: center;
+    text-box: trim-both cap alphabetic;
 }
 
 .booking-search .booking-search-counter-button {
@@ -614,7 +567,6 @@ html[dir='rtl'] .booking-search .booking-search-calendar-next::before {
 }
 
 .booking-search .booking-search-counter-button:disabled {
-    opacity: 0.35;
     cursor: default;
 }
 
@@ -625,6 +577,7 @@ html[dir='rtl'] .booking-search .booking-search-calendar-next::before {
     flex: none;
     align-items: center;
     height: var(--component-button-height);
+    padding-block-end: 6px;
     border-radius: var(--component-button-corner-standard);
     color: var(--color-text-action-default);
     font-family: var(--type-font-family-cta);
@@ -632,9 +585,11 @@ html[dir='rtl'] .booking-search .booking-search-calendar-next::before {
     font-weight: var(--type-font-weight-text-link);
     line-height: var(--typography-line-height-body-md);
     text-decoration-line: underline;
-    text-decoration-thickness: 7%;
+    text-decoration-style: solid;
+    text-decoration-skip-ink: auto;
+    text-decoration-thickness: 4%;
     text-transform: uppercase;
-    text-underline-position: from-font;
+    text-underline-offset: 15%;
     cursor: pointer;
 }
 

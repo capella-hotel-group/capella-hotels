@@ -20,6 +20,12 @@
     --link-color: #3b63fb;
     --link-hover-color: #1d3ecf;
 
+    /* card image hover zoom: a slow, long-tailed glide in, and a quicker, softer settle back out */
+    --hover-zoom-scale: 1.06;
+    --hover-zoom-in: 1400ms;
+    --hover-zoom-out: 1000ms;
+    --hover-zoom-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+
     /* fonts */
     --body-font-family: 'calibre', 'Arial', sans-serif;
     --heading-font-family: 'GoudyWtcT', 'Times', 'Times New Roman', serif;

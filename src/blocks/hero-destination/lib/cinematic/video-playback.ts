@@ -21,7 +21,10 @@ export interface VideoPlayback {
   /** Resolves for the selected source; a source change creates a new readiness promise. */
   ready: Promise<boolean>;
   playing: Promise<void>;
-  /** Error or timeout before ready, or a failed load. Once failed, always failed. */
+  /**
+   * Error or timeout before ready. A media error is final; a timeout is soft, so a slow video that
+   * becomes ready later still plays even though `failed` has already resolved.
+   */
   failed: Promise<void>;
   /** Resolves the first time the browser refuses play(); playback then retries on the next user gesture. */
   blocked: Promise<void>;
@@ -67,6 +70,7 @@ export function createVideoPlayback({
   let currentReady = deferred<boolean>();
   let sourceReady = false;
   let outcome: 'pending' | 'playing' | 'failed' = 'pending';
+  let hardFailed = false;
   const playing = deferred();
   const failed = deferred();
   const blockedSignal = deferred();
@@ -94,7 +98,8 @@ export function createVideoPlayback({
     }, markBlocked);
   }
 
-  const markFailed = (): void => {
+  const markFailed = (hard = true): void => {
+    if (hard) hardFailed = true;
     if (outcome === 'failed') return;
     outcome = 'failed';
     sourceReady = false;
@@ -102,30 +107,39 @@ export function createVideoPlayback({
     currentReady.resolve(false);
     failed.resolve();
   };
+  const markTimedOut = (): void => markFailed(false);
   const markReady = (): void => {
-    if (outcome === 'failed' || sourceReady) return;
+    if (hardFailed || sourceReady) return;
+    const recovered = outcome === 'failed';
+    if (recovered) {
+      outcome = 'pending';
+      currentReady = deferred<boolean>();
+    }
     sourceReady = true;
     window.clearTimeout(timer);
     currentReady.resolve(true);
+    if (recovered && wantsPlay) attemptPlay();
   };
   const restartReadiness = (): void => {
     const previousReady = currentReady;
     currentReady = deferred<boolean>();
     sourceReady = false;
-    if (outcome !== 'failed') {
+    if (!hardFailed) {
+      if (outcome === 'failed') outcome = 'pending';
       window.clearTimeout(timer);
-      timer = window.setTimeout(markFailed, timeoutMs);
+      timer = window.setTimeout(markTimedOut, timeoutMs);
     }
     previousReady.resolve(false);
   };
 
-  timer = started ? window.setTimeout(markFailed, timeoutMs) : 0;
+  timer = started ? window.setTimeout(markTimedOut, timeoutMs) : 0;
   video.addEventListener('canplay', markReady);
   // Chromium can abort the first byte-range probe under network contention; one delayed reload
   // recovers it, so only a second error (or the timeout) counts as a failure.
   let retry: 'none' | 'pending' | 'done' = 'none';
   const handleLoadError = (): void => {
-    if (retry === 'pending') return;
+    // A deferred video's <source> has no URL yet, which browsers report as an error.
+    if (!started || retry === 'pending') return;
     if (retry === 'done') {
       markFailed();
       return;
@@ -156,7 +170,7 @@ export function createVideoPlayback({
     if (source.getAttribute('src') === url) return;
     const wasPlaying = !video.paused;
     source.setAttribute('src', url);
-    if (outcome !== 'failed') restartReadiness();
+    if (!hardFailed) restartReadiness();
     video.load();
     if (outcome === 'playing' || wasPlaying) attemptPlay();
   });
@@ -172,7 +186,7 @@ export function createVideoPlayback({
     isBlocked: () => blocked,
     play() {
       wantsPlay = true;
-      if (outcome === 'failed') return;
+      if (hardFailed) return;
       attemptPlay();
     },
     pause() {
@@ -194,7 +208,7 @@ export function createVideoPlayback({
       if (started) return;
       started = true;
       source.setAttribute('src', pickUrl());
-      timer = window.setTimeout(markFailed, timeoutMs);
+      timer = window.setTimeout(markTimedOut, timeoutMs);
       video.load();
     },
     isReady: () => sourceReady,

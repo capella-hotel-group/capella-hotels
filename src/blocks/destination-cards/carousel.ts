@@ -1,7 +1,11 @@
-// Horizontal-scroll carousel behavior: prev/next controls, boundary-disabled buttons,
-// RTL-aware scroll direction, a11y wiring, and prefers-reduced-motion support. Whether to
+// Horizontal-scroll carousel behavior: prev/next controls, mouse wheel and mouse drag, boundary-disabled
+// buttons, RTL-aware scroll direction, a11y wiring, and prefers-reduced-motion support. Whether to
 // show a carousel at all is the caller's decision (e.g. item count); this module only
 // builds/wires the controls once the caller has decided to.
+
+import { isUniversalEditor } from '@/utils/env.js';
+import { bindDrag, bindWheel } from '@/utils/carousel-gestures';
+import { createSlider } from '@/utils/carousel-slider';
 
 export interface CarouselClassNames {
   /** Wrapper element for the prev/next buttons. */
@@ -30,6 +34,18 @@ export interface CarouselOptions {
 
 let trackIdCounter = 0;
 
+/** Snap points of a track whose items all share one width: every item start, then the scroll end. */
+function uniformSnapPoints(track: HTMLElement, itemSelector: string): number[] {
+  const item = track.querySelector(itemSelector);
+  const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+  const step = (item?.getBoundingClientRect().width || track.clientWidth) + gap;
+  const max = Math.max(0, track.scrollWidth - track.clientWidth);
+  const points: number[] = [];
+  for (let x = 0; x < max - 1; x += step) points.push(x);
+  points.push(max);
+  return points;
+}
+
 /** Builds prev/next controls wired to `track` and returns the controls element to append. */
 export function createCarouselControls(options: CarouselOptions): HTMLDivElement {
   const { track, itemSelector, classNames, labels } = options;
@@ -54,25 +70,31 @@ export function createCarouselControls(options: CarouselOptions): HTMLDivElement
   next.setAttribute('aria-label', labels.next);
   next.setAttribute('aria-controls', trackId);
 
-  const isRtl = (): boolean => getComputedStyle(track).direction === 'rtl';
-  const scrollByItem = (direction: number): void => {
-    const item = track.querySelector(itemSelector);
-    const itemWidth = item?.getBoundingClientRect().width || track.clientWidth;
-    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-    const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-    track.scrollBy({ left: (isRtl() ? -1 : 1) * direction * (itemWidth + gap), behavior });
-  };
+  const slider = createSlider(track, () => uniformSnapPoints(track, itemSelector));
+  const scrollByItem = (direction: number): void => slider.slideTo(slider.stepTarget(direction));
 
   const updateDisabledState = (): void => {
     const maxScroll = track.scrollWidth - track.clientWidth;
     const pos = Math.abs(track.scrollLeft);
     previous.disabled = pos <= 1;
     next.disabled = pos >= maxScroll - 1;
+    track.classList.toggle('is-draggable', maxScroll > 1 && !isUniversalEditor());
   };
 
   previous.addEventListener('click', () => scrollByItem(-1));
   next.addEventListener('click', () => scrollByItem(1));
   track.addEventListener('scroll', updateDisabledState, { passive: true });
+  ['touchstart', 'keydown'].forEach((type) => {
+    track.addEventListener(
+      type,
+      () => {
+        if (slider.sliding()) slider.stop();
+      },
+      { passive: true },
+    );
+  });
+  bindWheel(track, slider);
+  bindDrag(track, slider);
   // ResizeObserver covers container-driven resizes; the listeners below are a fallback for
   // cases where fonts/images/CSS finish applying, or the tab was backgrounded, after the
   // track's own box was first measured.

@@ -1,3 +1,4 @@
+import { moveInstrumentation } from '@/app/scripts.js';
 import { applyBlockIdentity } from '@/utils/block-identity.js';
 import { getBasePathBasedOnEnv, isUniversalEditor, resolveDAMUrl } from '@/utils/env.js';
 import { fetchTagChildren, normalizeTag } from '@/utils/tags.js';
@@ -274,6 +275,25 @@ function splitOnLineBreaks(container: Element): void {
   });
 }
 
+/**
+ * Moves the title field into an `<h2>`. A heading only accepts phrasing content, so each
+ * line becomes a `<span>`; the stylesheet shows them as blocks so the stagger still applies.
+ */
+function buildHeading(field: HTMLElement, takeInstrumentation: boolean): HTMLElement {
+  const heading = el('h2', 'room-listing-title');
+  if (takeInstrumentation) moveInstrumentation(field, heading);
+  [...field.childNodes].forEach((node) => {
+    if (node.nodeName === 'P' || node.nodeName === 'DIV') {
+      const line = document.createElement('span');
+      line.append(...node.childNodes);
+      heading.append(line);
+    } else if (node.nodeType !== Node.TEXT_NODE || node.textContent?.trim()) {
+      heading.append(node);
+    }
+  });
+  return heading;
+}
+
 function prepareTitleLines(title: HTMLElement): void {
   [...title.children].forEach((line, index) => {
     const inner = el('span', 'room-listing-title-line-inner');
@@ -303,11 +323,11 @@ function buildHeader(eyebrowRow?: HTMLElement, titleRow?: HTMLElement): HTMLElem
     header.append(eyebrowRow);
   }
   if (titleRow && textOf(titleRow)) {
-    const title = resolveField(titleRow);
-    title.classList.add('room-listing-title');
-    title.setAttribute('role', 'heading');
-    title.setAttribute('aria-level', '2');
-    splitOnLineBreaks(title);
+    const field = resolveField(titleRow);
+    splitOnLineBreaks(field);
+    const title = buildHeading(field, field !== titleRow);
+    if (field === titleRow) titleRow.replaceChildren(title);
+    else field.replaceWith(title);
     header.append(titleRow);
     if (!prefersReducedMotion() && !isUniversalEditor() && 'IntersectionObserver' in window) {
       prepareTitleLines(title);
@@ -451,6 +471,18 @@ function createCompare(
   let removing = false;
   // column x positions taken just before a room leaves, so the rest can slide into place
   let slideFrom: Map<string, number> | null = null;
+
+  // every section is its own stacking context (main > div has z-index: 2), so the fixed tray can only
+  // stay above the sections after this one if its section is lifted while it shows; it drops back once
+  // the tray's hide transition (0.5s in the CSS) has finished
+  const section = block.closest<HTMLElement>('.section');
+  let lowerSection = 0;
+  const liftSection = (lift: boolean): void => {
+    if (!section) return;
+    window.clearTimeout(lowerSection);
+    if (lift) section.style.zIndex = '3';
+    else lowerSection = window.setTimeout(() => section.style.removeProperty('z-index'), 500);
+  };
 
   // tray
   const tray = el('aside', 'room-listing-tray');
@@ -827,6 +859,7 @@ function createCompare(
     hint.hidden = picked.length !== 1;
     tray.classList.toggle('is-visible', picked.length > 0);
     tray.inert = picked.length === 0;
+    liftSection(picked.length > 0);
     if (dialog.open) buildTable();
   }
 

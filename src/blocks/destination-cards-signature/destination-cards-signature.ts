@@ -1,5 +1,6 @@
 import { moveInstrumentation } from '@/app/scripts.js';
 import { createCarouselControls } from '../destination-cards/carousel.ts';
+import { resolvePageLinkHref } from '@/utils/page-link.js';
 import { fetchTagChildren, getTagTitle, normalizeTag } from '@/utils/tags.js';
 
 function stripHtml(html: string): string {
@@ -52,7 +53,6 @@ interface CardFields {
 
 interface BlockConfig {
   id: string;
-  testId: string;
   eyebrow: string;
   title: string;
   description: string;
@@ -77,7 +77,7 @@ function getCardFields(row: Element): CardFields {
     description: textFromCell(cells[3]),
     ctaLabel: ctaLabel.includes('modal') || ctaLabel.includes('url') ? 'EXPLORE NOW' : ctaLabel,
     ctaActionMode,
-    ctaLink: cells[6]?.querySelector('a')?.getAttribute('href') || textFromCell(cells[6]),
+    ctaLink: resolvePageLinkHref(cells[6]?.querySelector('a')?.getAttribute('href') || textFromCell(cells[6])),
     openInNewTab: isEnabled(cells[7]),
   };
 }
@@ -443,7 +443,6 @@ function setupModalHandlers(block: Element, modal: HTMLElement): void {
 function getBlockConfig(rows: Element[]): { config: BlockConfig; cardStartIndex: number } {
   const [
     idRow,
-    testIdRow,
     eyebrowRow,
     titleRow,
     descriptionRow,
@@ -451,11 +450,10 @@ function getBlockConfig(rows: Element[]): { config: BlockConfig; cardStartIndex:
     parentTagPathRow,
     modalHeadingRow,
     modalSubmitLabelRow,
-  ] = rows.slice(0, 9);
+  ] = rows.slice(0, 8);
 
   const config: BlockConfig = {
     id: textFromCell(idRow?.firstElementChild || idRow),
-    testId: textFromCell(testIdRow?.firstElementChild || testIdRow),
     eyebrow: textFromCell(eyebrowRow?.firstElementChild || eyebrowRow),
     title: textFromCell(titleRow?.firstElementChild || titleRow),
     description: textFromCell(descriptionRow?.firstElementChild || descriptionRow),
@@ -467,8 +465,8 @@ function getBlockConfig(rows: Element[]): { config: BlockConfig; cardStartIndex:
   };
 
   // Parse destinationMappings: they are rows after config but before the first card row (which has an image)
-  let cardStartIndex = 9;
-  for (let i = 9; i < rows.length; i += 1) {
+  let cardStartIndex = 8;
+  for (let i = 8; i < rows.length; i += 1) {
     const row = rows[i];
     if (!row) break;
 
@@ -510,7 +508,7 @@ function getBlockConfig(rows: Element[]): { config: BlockConfig; cardStartIndex:
           const linkPara = children[idx + 1];
           if (linkPara && linkPara.tagName === 'P') {
             const link = linkPara.querySelector('a');
-            destinationLink = link?.getAttribute('href') || textFromCell(linkPara);
+            destinationLink = resolvePageLinkHref(link?.getAttribute('href') || textFromCell(linkPara));
             idx += 1; // Skip the next <p> since we just processed it
           }
         }
@@ -543,10 +541,6 @@ export default async function decorate(block: Element): Promise<void> {
   const { config, cardStartIndex } = getBlockConfig(rows);
 
   // Set block attributes
-  if (config.testId) {
-    block.setAttribute('data-testid', config.testId);
-  }
-
   block.classList.add(`destination-cards-signature--${config.backgroundStyle}`);
 
   // Hide config and mapping rows (keep them for AEM instrumentation but hide visually)

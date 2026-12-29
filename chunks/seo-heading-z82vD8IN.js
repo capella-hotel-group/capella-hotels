@@ -1,0 +1,2 @@
+/*! v0.1.0 | h684dc28b */
+function e(e,t,n=0){let r=[...e.children].slice(n).find(e=>{let t=e.children.length===1?e.firstElementChild:null,n=t?.children.length===1?t.firstElementChild:null;return n?.tagName===`H1`&&!!n.textContent?.trim()}),i=r?.querySelector(`h1`);return!r||!i||(r.remove(),[...document.querySelectorAll(`main h1`)].some(t=>!e.contains(t)))?null:(i.classList.add(`${t}-seo-heading`),i)}export{e as t};

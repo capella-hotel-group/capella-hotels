@@ -25,7 +25,8 @@
             "resourceType": "core/franklin/components/block/v1/block/item",
             "template": {
               "name": "Destination Card Item",
-              "model": "destination-card-item"
+              "model": "destination-card-item",
+              "filter": "destination-card-item"
             }
           }
         }
@@ -130,7 +131,13 @@
   "filters": [
     {
       "id": "destination-cards",
+      "...": "../../models/_rte-toolbar.json",
       "components": ["destination-card-item"]
+    },
+    {
+      "id": "destination-card-item",
+      "...": "../../models/_rte-toolbar.json",
+      "components": []
     }
   ]
 }

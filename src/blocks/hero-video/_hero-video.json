@@ -92,6 +92,18 @@
           "name": "showOverlay",
           "label": "Show Media Overlay",
           "value": true
+        },
+        {
+          "component": "select",
+          "valueType": "string",
+          "name": "activeMode",
+          "label": "Active Toggle Mode",
+          "description": "Which side of the Destinations / Experiences toggle is shown as active on this page.",
+          "required": true,
+          "options": [
+            { "name": "Destinations", "value": "destinations" },
+            { "name": "Experiences", "value": "experiences" }
+          ]
         }
       ]
     },
@@ -119,6 +131,12 @@
           "multi": false
         },
         {
+          "component": "text",
+          "valueType": "string",
+          "name": "posterAlt",
+          "label": "Poster Image Alt Text"
+        },
+        {
           "component": "aem-content",
           "valueType": "string",
           "name": "link",
@@ -132,18 +150,53 @@
           "value": false
         },
         {
-          "component": "text",
+          "component": "select",
           "valueType": "string",
           "name": "focalDesktop",
-          "label": "Focal Point (Desktop)",
-          "value": "center"
+          "label": "Focal Point (Landscape screens)",
+          "description": "Part of the video and poster kept in view on desktop, laptop and landscape tablets/phones, where wide windows mostly crop the top and bottom.",
+          "value": "center",
+          "options": [
+            { "name": "Center", "value": "center" },
+            { "name": "Left", "value": "left" },
+            { "name": "Center Left", "value": "25% center" },
+            { "name": "Center Right", "value": "75% center" },
+            { "name": "Right", "value": "right" },
+            { "name": "Top", "value": "top" },
+            { "name": "Bottom", "value": "bottom" },
+            { "name": "Top Left", "value": "left top" },
+            { "name": "Top Right", "value": "right top" },
+            { "name": "Bottom Left", "value": "left bottom" },
+            { "name": "Bottom Right", "value": "right bottom" }
+          ]
+        },
+        {
+          "component": "select",
+          "valueType": "string",
+          "name": "focalMobile",
+          "label": "Focal Point (Portrait screens)",
+          "description": "Part of the video and poster kept in view on phones and tablets held upright, where only a narrow vertical slice of the video is visible.",
+          "value": "center",
+          "options": [
+            { "name": "Center", "value": "center" },
+            { "name": "Left", "value": "left" },
+            { "name": "Center Left", "value": "25% center" },
+            { "name": "Center Right", "value": "75% center" },
+            { "name": "Right", "value": "right" },
+            { "name": "Top", "value": "top" },
+            { "name": "Bottom", "value": "bottom" },
+            { "name": "Top Left", "value": "left top" },
+            { "name": "Top Right", "value": "right top" },
+            { "name": "Bottom Left", "value": "left bottom" },
+            { "name": "Bottom Right", "value": "right bottom" }
+          ]
         },
         {
           "component": "text",
           "valueType": "string",
-          "name": "focalMobile",
-          "label": "Focal Point (Mobile)",
-          "value": "center"
+          "name": "videoAlt",
+          "label": "Video Alt Text",
+          "description": "Describes the video for screen readers. Falls back to the poster alt text when empty."
         }
       ]
     }

@@ -45,7 +45,7 @@ Under the Hero Video block, use the add/insert-component control to add one **He
 1. Enter the **Label** shown in the list.
 2. Select the **Video** from the DAM.
 3. Select a **Poster Image** from the DAM.
-4. Optionally select a **Link** to open when the already-selected item is clicked.
+4. Optionally select a **Link** for the suffix text and arrow. Selecting a destination updates this link.
 5. Adjust **Focal Point (Desktop)** and **Focal Point (Mobile)** only if the subject is cropped poorly; otherwise leave both as `center`.
 
 Use destination items on the Destination page and experience items on the Experience page. Drag the items into the order they should appear; the first item is selected when the page loads.
@@ -61,7 +61,7 @@ For each destination or experience shown in the list, add a **Hero Video Item** 
 - **Label**: Required destination or experience name shown in the list, for example `Kyoto`.
 - **Video**: Required video file from the DAM (`.mp4` or `.webm`).
 - **Poster Image**: Image shown while the video loads. Always add one.
-- **Link**: Optional page opened when a visitor clicks the item that is already selected.
+- **Link**: Optional page opened when a visitor clicks the suffix text or arrow for the selected item. The video background does not open the link.
 - **Focal Point (Desktop)**: Which part of the video stays visible when it is cropped on desktop. Default: `center`.
 - **Focal Point (Mobile)**: Same, for mobile. Default: `center`.
 

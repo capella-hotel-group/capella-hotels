@@ -3,6 +3,9 @@ import { cardsPerView, prefersReducedMotion } from './media';
 
 const AUTOPLAY_MS = 5000;
 
+// the shortest slide, as a share of the full slide duration
+const MIN_SLIDE_SCALE = 0.4;
+
 const EDGE_RESISTANCE = 0.3;
 
 export interface Carousel {
@@ -64,6 +67,14 @@ export function createCarousel(
   const stepWidth = (): number => Math.abs(positionOf(lead + 1) - positionOf(lead)) || viewport.clientWidth;
 
   function applyTranslate(value: number, animate: boolean): void {
+    if (animate) {
+      // a full card takes the whole slide; shorter moves take less, so a small settle doesn't crawl
+      const share = Math.abs(value - visualTranslate()) / (stepWidth() || 1);
+      track.style.setProperty(
+        '--featured-highlights-slide-scale',
+        String(Math.min(1, Math.max(MIN_SLIDE_SCALE, Math.sqrt(share)))),
+      );
+    }
     translate = value;
     track.style.transition = animate && !prefersReducedMotion() ? '' : 'none';
     track.style.transform = value ? `translate3d(${value}px, 0, 0)` : '';
@@ -120,7 +131,6 @@ export function createCarousel(
     const active = Math.min(index(), pageCount() - 1);
     [...dots.children].forEach((dot, dotIndex) => {
       dot.setAttribute('aria-current', String(dotIndex === active));
-      (dot as HTMLElement).tabIndex = dotIndex === active ? 0 : -1;
     });
   }
 

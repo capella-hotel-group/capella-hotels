@@ -7,6 +7,19 @@
     margin: 0;
 }
 
+/* SEO heading: visually hidden, still exposed to crawlers and assistive tech */
+.culturist-carousel .culturist-carousel-seo-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* Base Container - 3 column grid */
 .culturist-carousel-grid {
     display: grid;
@@ -655,12 +668,16 @@
     }
 }
 
-/* Desktop navigates via the prev/next arrows only, no wheel/drag scrolling */
-@media (width >= 1024px) {
-    .culturist-carousel-carousel-track {
-        overflow-x: hidden;
-        scroll-snap-type: none;
-    }
+/* Grab cursor: the shared carousel motion adds these while there is something to drag / it is being dragged */
+.culturist-carousel-carousel-track.is-draggable,
+.culturist-carousel-carousel-track.is-draggable a {
+    cursor: grab;
+}
+
+.culturist-carousel-carousel-track.is-dragging,
+.culturist-carousel-carousel-track.is-dragging a {
+    cursor: grabbing;
+    user-select: none;
 }
 
 /* First card shows in full, second card peeks partially as a scroll affordance */
@@ -703,8 +720,8 @@
 
     /* 0 = resting, 1 = hovered/focused; drives the description reveal */
     --culturist-carousel-card-reveal: 0;
-    --culturist-carousel-card-duration: 0.6s;
-    --culturist-carousel-card-easing: cubic-bezier(0.22, 1, 0.36, 1);
+    --culturist-carousel-card-duration: 0.9s;
+    --culturist-carousel-card-easing: var(--hover-zoom-ease);
 }
 
 .culturist-carousel-card-slot-img {
@@ -717,7 +734,7 @@
     object-position: center center;
     display: block;
     z-index: 1;
-    transition: transform var(--culturist-carousel-card-duration) var(--culturist-carousel-card-easing);
+    transition: transform var(--hover-zoom-out) var(--hover-zoom-ease);
 }
 
 /* Scrim sits above the image (z 1) and below the title (z 3) */
@@ -740,7 +757,8 @@
     }
 
     .culturist-carousel-card-content:hover .culturist-carousel-card-slot-img {
-        transform: scale(1.05);
+        transform: scale(var(--hover-zoom-scale));
+        transition-duration: var(--hover-zoom-in);
     }
 }
 
@@ -750,7 +768,8 @@
 }
 
 .culturist-carousel-card-content:active .culturist-carousel-card-slot-img {
-    transform: scale(1.05);
+    transform: scale(var(--hover-zoom-scale));
+    transition-duration: var(--hover-zoom-in);
 }
 
 /* Mobile and tablet (swipe, no hover): the leftmost visible card (tracked in JS) shows its description by default */
@@ -836,65 +855,8 @@
 }
 
 .culturist-carousel-carousel--empty .culturist-carousel-carousel-prev,
-.culturist-carousel-carousel--empty .culturist-carousel-carousel-next,
-.culturist-carousel-carousel--empty .culturist-carousel-carousel-autoplay {
+.culturist-carousel-carousel--empty .culturist-carousel-carousel-next {
     display: none;
-}
-
-/* Autoplay pause/play toggle; sub-1024 it sits on the light strip below the cards */
-.culturist-carousel-carousel-autoplay {
-    position: absolute;
-    right: var(--culturist-carousel-tablet-inline-inset, 24px);
-    bottom: 8px;
-    z-index: 3;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: var(--color-text-main-heading);
-    cursor: pointer;
-    opacity: 0.85;
-    transition: opacity 0.2s ease;
-}
-
-.culturist-carousel-carousel-autoplay[hidden] {
-    display: none;
-}
-
-.culturist-carousel-carousel-autoplay:hover {
-    opacity: 1;
-}
-
-.culturist-carousel-carousel-autoplay:focus-visible {
-    outline: 2px solid currentcolor;
-    outline-offset: 2px;
-}
-
-.culturist-carousel-carousel-autoplay::before {
-    content: '';
-    width: 16px;
-    height: 16px;
-    background-color: currentcolor;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='2' width='3.5' height='12'/%3E%3Crect x='9.5' y='2' width='3.5' height='12'/%3E%3C/svg%3E")
-        center / contain no-repeat;
-}
-
-.culturist-carousel-carousel-autoplay.is-paused::before {
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 2l10 6-10 6z'/%3E%3C/svg%3E");
-}
-
-/* Desktop has no strip below the cards, so the toggle sits over the image in white like the arrows */
-@media (width >= 1024px) {
-    .culturist-carousel-carousel-autoplay {
-        right: 20px;
-        bottom: 20px;
-        color: var(--color-icon-on-action-default);
-        filter: drop-shadow(0 1px 4px rgb(0 0 0 / 50%));
-    }
 }
 
 /* Card Text Overlay (location eyebrow + title + hover description) */
@@ -942,8 +904,9 @@
     font-size: var(--typography-fontsize-body-m);
     font-weight: var(--type-font-weight-body-reg);
     line-height: var(--typography-line-height-body-md);
-    text-box-trim: trim-both;
-    text-box-edge: cap alphabetic;
+
+    /* No text-box-trim here: the clamp needs overflow: hidden, which would clip
+       ascenders/diacritics on the first line and descenders on the last */
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 5;

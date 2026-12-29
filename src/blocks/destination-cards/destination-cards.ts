@@ -1,9 +1,9 @@
 import { moveInstrumentation } from '@/app/scripts.js';
 import { isUniversalEditor } from '@/utils/env.js';
-import { createCarouselControls } from './carousel.js';
+import { createCarouselControls } from './carousel';
 
-// longest per-slot duration in the stylesheet (left card) plus a small settle margin
-const ENTRANCE_SETTLE_MS = 2250;
+// longest entrance in the stylesheet (mobile second card: 1300ms + 300ms delay) plus a settle margin
+const ENTRANCE_SETTLE_MS = 1750;
 const ENTRANCE_SLOTS: Record<number, string[]> = {
   1: ['center'],
   2: ['left', 'right'],
@@ -254,6 +254,27 @@ function buildCard(row: Element): HTMLLIElement {
   return item;
 }
 
+/** Title and subtitle fade up once; the hidden start state only exists under the block class. */
+function setupIntroReveal(block: HTMLElement, intro: HTMLElement): void {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (isUniversalEditor() || !('IntersectionObserver' in window)) return;
+
+  block.classList.add('destination-cards-intro-animate');
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        const passed = !entry.isIntersecting && entry.boundingClientRect.bottom < 0;
+        if (!entry.isIntersecting && !passed) return;
+        observer.disconnect();
+        if (passed) block.classList.remove('destination-cards-intro-animate');
+        else intro.classList.add('is-revealed');
+      });
+    },
+    { threshold: 0.2 },
+  );
+  observer.observe(intro);
+}
+
 /**
  * Cards rise from below their slot, together, once the section reaches the viewport (first 3
  * on desktop, first 2 on mobile). Slot offsets/durations live in the stylesheet.
@@ -281,7 +302,6 @@ function setupEntrance(block: HTMLElement, carousel: HTMLElement, list: HTMLElem
     pending -= 1;
     if (pending > 0) return;
     block.classList.remove('destination-cards-animate');
-    block.style.removeProperty('--entrance-fly');
     list.scrollTop = 0;
   };
 
@@ -290,8 +310,6 @@ function setupEntrance(block: HTMLElement, carousel: HTMLElement, list: HTMLElem
       targets.forEach(settle);
       return;
     }
-    const fly = Math.ceil(Math.max(...targets.map((target) => target.offsetHeight))) + 2;
-    block.style.setProperty('--entrance-fly', `${fly}px`);
     // commit the start offsets before releasing the cards so the transition runs
     void block.offsetHeight;
     requestAnimationFrame(() => {
@@ -310,8 +328,8 @@ function setupEntrance(block: HTMLElement, carousel: HTMLElement, list: HTMLElem
         play(animated, passed);
       });
     },
-    // fire as soon as the card area scrolls in; a higher threshold leaves a blank gap under the intro
-    { threshold: 0, rootMargin: '0px 0px -5% 0px' },
+    // tablet/desktop cards wait visibly in their offset pose, so they can trigger later without leaving a gap
+    { threshold: 0, rootMargin: isMobile ? '0px 0px -5% 0px' : '0px 0px -15% 0px' },
   );
   observer.observe(carousel);
 }
@@ -347,6 +365,7 @@ export default function decorate(block: HTMLElement): HTMLElement {
     const title = intro.querySelector('.destination-cards-title')?.textContent?.trim() || '';
     setupCarousel(carousel, list, title);
   }
+  setupIntroReveal(block, intro);
   setupEntrance(block, carousel, list);
   return block;
 }

@@ -30,6 +30,24 @@ function hasText(element: Element | undefined): boolean {
   return !!element?.textContent?.trim();
 }
 
+// authored paragraphs become block-level spans, since <p> is not allowed inside a heading
+function toHeading(field: HTMLElement): void {
+  const heading = document.createElement('h2');
+  [...field.attributes].forEach(({ name, value }) => heading.setAttribute(name, value));
+  heading.classList.add('featured-highlights-title-text');
+  [...field.childNodes].forEach((node) => {
+    if (!(node instanceof HTMLParagraphElement)) {
+      heading.append(node);
+      return;
+    }
+    const line = document.createElement('span');
+    line.className = 'featured-highlights-title-line';
+    line.append(...node.childNodes);
+    heading.append(line);
+  });
+  field.replaceWith(heading);
+}
+
 export function decorateIntro(
   eyebrowRow?: HTMLElement,
   titleRow?: HTMLElement,
@@ -51,8 +69,13 @@ export function decorateIntro(
     titleRow.classList.add('featured-highlights-title');
     const field = resolveField(titleRow);
     if (!field.querySelector('h1, h2, h3, h4, h5, h6')) {
-      field.setAttribute('role', 'heading');
-      field.setAttribute('aria-level', '2');
+      // the editor rewrites richtext from the DOM, so there the authored paragraphs must stay as they are
+      if (editing || field === titleRow) {
+        field.setAttribute('role', 'heading');
+        field.setAttribute('aria-level', '2');
+      } else {
+        toHeading(field);
+      }
     }
     intro.append(titleRow);
   }

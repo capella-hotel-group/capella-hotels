@@ -12,7 +12,9 @@
     --experience-tiles-text-duration: 1400ms;
     --experience-tiles-text-delay: var(--experience-tiles-panel-duration);
     --experience-tiles-text-exit-duration: 200ms;
-    --experience-tiles-link-underline-offset: 3px;
+
+    /* Figma underline offset: 20.5% of the 16/18px link text */
+    --experience-tiles-link-underline-offset: 0.205em;
 
     position: relative;
     width: 100%;
@@ -327,7 +329,9 @@
     display: inline-flex;
     align-items: center;
     height: var(--component-button-height);
-    padding-block: var(--component-button-padding-block);
+
+    /* Figma seats calibre's baseline ~3px higher than browsers do at this line-height */
+    padding-block: var(--component-button-padding-block) calc(var(--component-button-padding-block) + 7px);
     border-radius: var(--component-button-corner-standard);
     font-family: var(--type-font-family-cta);
     font-size: var(--typography-fontsize-body-m);
@@ -357,6 +361,10 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         align-items: start;
+    }
+
+    .experience-tiles .experience-tiles-link {
+        padding-bottom: calc(var(--component-button-padding-block) + 6px);
     }
 }
 

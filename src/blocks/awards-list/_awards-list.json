@@ -26,7 +26,8 @@
             "resourceType": "core/franklin/components/block/v1/block/item",
             "template": {
               "name": "Awards List Item",
-              "model": "awards-list-item"
+              "model": "awards-list-item",
+              "filter": "awards-list-item"
             }
           }
         }
@@ -104,7 +105,13 @@
   "filters": [
     {
       "id": "awards-list",
+      "...": "../../models/_rte-toolbar.json",
       "components": ["awards-list-item"]
+    },
+    {
+      "id": "awards-list-item",
+      "...": "../../models/_rte-toolbar.json",
+      "components": []
     }
   ]
 }

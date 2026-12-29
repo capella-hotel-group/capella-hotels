@@ -4,6 +4,21 @@ jest.mock('@/utils/env.js', () => ({
   isUniversalEditor: () => true,
 }));
 
+jest.mock(
+  '@/app/scripts.js',
+  () => ({
+    moveInstrumentation: (source: HTMLElement, target: HTMLElement | null) => {
+      [...source.attributes]
+        .filter(({ name }) => name.startsWith('data-aue-'))
+        .forEach(({ name, value }) => {
+          target?.setAttribute(name, value);
+          source.removeAttribute(name);
+        });
+    },
+  }),
+  { virtual: true },
+);
+
 function createBlock(value?: string, instrumented = false, legacy = false): HTMLElement {
   const overlay = value === undefined ? '' : `<div ${instrumented ? 'data-aue-prop="darkOverlay"' : ''}>${value}</div>`;
   const block = document.createElement('div');
@@ -79,8 +94,38 @@ describe('offers-carousel image overlay', () => {
     expect(links[0]!.target).toBe('_blank');
     expect(links[0]!.rel).toBe('noopener noreferrer');
     expect(links[1]!.target).toBe('');
-    expect(block.querySelectorAll('.offers-carousel-title > p')).toHaveLength(2);
+    expect(block.querySelectorAll('.offers-carousel-title > span')).toHaveLength(2);
     expect(block.querySelectorAll('.offers-carousel-layout')).toHaveLength(1);
+  });
+
+  it('renders the title as an h2 with one span per line and keeps its editor instrumentation', () => {
+    const block = createBlock('false');
+    const field = block.children[1]!.firstElementChild!;
+    field.setAttribute('data-aue-prop', 'title');
+    field.innerHTML = '<p>A stay<br>To</p><p>remember</p>';
+    decorate(block);
+    const title = block.querySelector('.offers-carousel-title')!;
+    expect(title.tagName).toBe('H2');
+    expect(title.querySelector('p')).toBeNull();
+    expect([...title.children].map((line) => `${line.tagName}:${line.textContent}`)).toEqual([
+      'SPAN:A stay',
+      'SPAN:To',
+      'SPAN:remember',
+    ]);
+    expect(title.getAttribute('data-aue-prop')).toBe('title');
+  });
+
+  it('renders the card title as an h3 and keeps its editor instrumentation', () => {
+    const block = createBlock('false');
+    const headline = block.lastElementChild!.querySelector('div:nth-child(3) > p:nth-child(2)')!;
+    headline.setAttribute('data-aue-prop', 'content_headline');
+    decorate(block);
+    const title = block.querySelector('.offers-carousel-card-title')!;
+    expect(title.tagName).toBe('H3');
+    expect(title.hasAttribute('role')).toBe(false);
+    expect(title.textContent).toBe('Offer title');
+    expect(title.getAttribute('data-aue-prop')).toBe('content_headline');
+    expect(block.querySelectorAll('[data-aue-prop="content_headline"]')).toHaveLength(1);
   });
 
   it('controls each card independently', () => {

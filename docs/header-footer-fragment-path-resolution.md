@@ -30,6 +30,8 @@ Activated when the meta tag is absent **or** when `loadFragment(metadataPath)` r
 
 Parses `window.location.pathname` to compute the path automatically.
 
+**Header order:** a nested page's sibling `nav` (if any) first, then `/{site}/{lang}/nav`, then the root `/nav`. A root-level sibling (`/nav`) is skipped as a first choice, so a redirected `/en` still tries `/global/en/nav` (default site `global`) before `/nav`.
+
 ### Logic
 
 | Step     | Rule                                                                                                                                                                            |
@@ -81,7 +83,7 @@ Defined once in `src/app/scripts.ts` (compiled to `scripts/scripts.js` — never
 
 | Constant               | Purpose                                                                                            |
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
-| `SUPPORTED_SITES`      | Identifies the site segment in the URL (`global`, `bangkok`, `sanya`, `test-pages`)                |
+| `SUPPORTED_SITES`      | Identifies the site segment in the URL (`global`, `bangkok`, `sanya`, `singapore`, `test-pages`)   |
 | `DEFAULT_SITE_SEGMENT` | Site segment used when the URL has no recognized site segment (currently `''` — see toggle above)  |
 | `LANG_MAP`             | Maps alias slugs to BCP 47 tags (`jp → ja`, `zh-cn → zh-CN`)                                       |
 | `VALID_LANG_PRIMARIES` | Set of valid ISO 639-1 language primaries used to distinguish lang codes from market/country codes |

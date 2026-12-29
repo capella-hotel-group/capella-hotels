@@ -65,11 +65,11 @@ function renderPlaceholder(): HTMLParagraphElement {
   return placeholder;
 }
 
-export async function populate(block: HTMLElement, pathname: string): Promise<void> {
+export async function populate(block: HTMLElement, pathname: string, doc: Document = document): Promise<void> {
   block.classList.add('is-loading');
   const page = parsePagePath(pathname);
   const trail = trailPaths(page);
-  const crumbs = trail.length ? await resolveTrail(trail, page.isAuthor) : [];
+  const crumbs = trail.length ? await resolveTrail(trail, page.isAuthor, doc) : [];
 
   if (crumbs.length >= 2) block.replaceChildren(renderTrail(crumbs));
   else block.replaceChildren(...(isUniversalEditor() ? [renderPlaceholder()] : []));
@@ -78,6 +78,9 @@ export async function populate(block: HTMLElement, pathname: string): Promise<vo
 }
 
 // Not awaited: section reveal and lazy loading must not wait on parent page requests.
+// Soft navigation decorates the incoming page before the URL and title update, so it stamps
+// the target path on <main>, and the block's own document holds the incoming page's title.
 export default function decorate(block: HTMLElement): void {
-  void populate(block, window.location.pathname);
+  const pathname = block.closest('main')?.dataset.pathname ?? window.location.pathname;
+  void populate(block, pathname, block.ownerDocument);
 }

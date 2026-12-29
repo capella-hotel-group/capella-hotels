@@ -44,7 +44,7 @@ In the Filters Grid block settings, **Show Modal Eyebrow** and **Show Modal Cate
 
 Leave the CTA label blank to omit the CTA in either layout; its URL is not resolved when the label is empty.
 Filters Grid and Experience Events Grid share the same popup implementation and stylesheet; each grid keeps its own test IDs and category/eyebrow display behavior.
-At desktop sizes, Landscape uses a 792px-wide popup with a 720 x 405px banner; Split Image uses a 760px-wide popup with two 344 x 344px images. Both use a 600px popup height when a CTA is displayed, capped to fit the viewport. Without a displayed CTA, both layouts use content height. Normal modal padding remains. Smaller viewports retain responsive image ratios and scrolling for longer content.
+At desktop sizes (1200px and wider), the Filters Grid popup is placed over the card list and matches its width, with no dark backdrop. Landscape shows a 16:9 banner and Split Image shows two square images, both scaling with the popup width. When a CTA is displayed the popup is at least 600px tall and grows with longer descriptions, scrolling only if it would be taller than the screen. Without a displayed CTA, both layouts use content height. Normal modal padding remains. Experience Events Grid keeps its centred 792px (Landscape) / 760px (Split Image) popup. Smaller viewports retain responsive image ratios and scrolling for longer content.
 Carousel dots appear only when that carousel contains more than one image. In Split Image (square), the feature image is separate from the right-hand carousel. In Landscape (wide), the feature image is the first carousel slide.
 
 Suggested image-field description: "Use square (1:1) images for Split Image Carousel and landscape (16:9) images for Landscape Carousel. Apply the same ratio to the feature image and additional carousel images."
@@ -64,7 +64,11 @@ Enabled cards use a 20% black image overlay, increasing to 30% on hover/focus, l
 
 Filters match the Content Fragment's location tags or associated filter tags by full tag ID, not by display title. Unrelated roots do not match merely because their child labels are the same.
 
-An empty selection displays **No matching results.** If there are no cards at all, it displays **No results are available.** These messages are the same in every mode.
+When nothing matches the selected filter, the grid shows a line in the reference copy, for example **Experiences in Taipei are coming soon.** for a destination tag or **Wellness experiences are coming soon.** for any other category. This text is built into the block; it is not an authored field.
+
+Cards fill each row from the left in the order the query returns them, so a shorter last row stays left-aligned and card 1 is always top-left. The first six matching cards show; the load-more button adds six more each time and disappears once every match is shown. Its label is the authored **Reveal More CTA Text** (the design uses **Show More**); an empty field falls back to **Show More**.
+
+On tablet and desktop, a category list taller than its column scrolls inside the column and fades out towards the bottom.
 
 ## Existing Pages
 

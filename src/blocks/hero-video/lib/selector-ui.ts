@@ -10,6 +10,14 @@ const FALLBACK_ROW_HEIGHT = 56;
 
 const mod = (n: number, m: number): number => ((n % m) + m) % m;
 
+function isKeyboardFocus(el: HTMLElement): boolean {
+  try {
+    return el.matches(':focus-visible');
+  } catch {
+    return true;
+  }
+}
+
 function clickSource(e: MouseEvent): PickerInputSource {
   const { pointerType } = e as PointerEvent;
   if (pointerType === 'touch') return 'touch';
@@ -27,8 +35,15 @@ export class SelectorUI {
   private origin = 0;
   private picker: WheelPicker | null = null;
   private selectCallbacks: Array<(index: number, source: PickerInputSource) => void> = [];
+  private focusLeaveCallbacks: Array<() => void> = [];
   private introComplete = false;
   private authoring: boolean;
+  private committedIndex = 0;
+  // Item centered by keyboard focus but not yet chosen; null once chosen or reverted.
+  private previewIndex: number | null = null;
+  private movingFocus = false;
+  // True while keyboard focus rests anywhere in the list; holds auto-advance so the wheel doesn't jump.
+  private keyboardFocusWithin = false;
 
   constructor(itemListEl: HTMLUListElement, viewportEl: HTMLElement) {
     this.itemListEl = itemListEl;
@@ -37,6 +52,8 @@ export class SelectorUI {
     if (!this.authoring) {
       itemListEl.addEventListener('click', this.onClick);
       itemListEl.addEventListener('keydown', this.onKeyDown);
+      itemListEl.addEventListener('focusin', this.onFocusIn);
+      itemListEl.addEventListener('focusout', this.onFocusOut);
     }
   }
 
@@ -45,6 +62,17 @@ export class SelectorUI {
     this.introComplete = complete;
     if (complete) this.picker?.enable();
     this.viewportEl.classList.toggle('hero-video-items-viewport--interactive', complete && this.picker !== null);
+    // Items are invisible during the intro, so they only join the tab order once it has finished.
+    this.itemListEl
+      .querySelectorAll<HTMLButtonElement>('.hero-video-item:not([aria-hidden="true"]) button')
+      .forEach((btn) => {
+        btn.tabIndex = complete ? 0 : -1;
+      });
+  }
+
+  /** Fires when keyboard focus leaves the list, so auto-advance held back meanwhile can resume. */
+  onFocusLeave(cb: () => void): void {
+    this.focusLeaveCallbacks.push(cb);
   }
 
   /** Fires once per user gesture, when the wheel settles. */
@@ -53,7 +81,7 @@ export class SelectorUI {
   }
 
   isUserInteracting(): boolean {
-    return this.picker?.isUserInteracting() ?? false;
+    return (this.picker?.isUserInteracting() ?? false) || this.previewIndex !== null || this.keyboardFocusWithin;
   }
 
   /** Render the items, plus hidden clone cycles around them so the wheel can loop endlessly. */
@@ -62,6 +90,8 @@ export class SelectorUI {
     this.picker = null;
     this.items = items;
     this.rowOffsets = [];
+    this.committedIndex = activeIndex;
+    this.previewIndex = null;
 
     const count = items.length;
     const { cycles, origin } = this.authoring ? { cycles: 1, origin: 0 } : cycleLayout(count);
@@ -84,8 +114,8 @@ export class SelectorUI {
       btn.textContent = item.label;
 
       if (isOriginal) {
-        li.setAttribute('role', 'option');
-        li.setAttribute('aria-selected', index === activeIndex ? 'true' : 'false');
+        if (index === activeIndex) btn.setAttribute('aria-current', 'true');
+        btn.tabIndex = this.introComplete ? 0 : -1;
         moveInstrumentation(item.sourceRow, li);
       } else {
         li.setAttribute('aria-hidden', 'true');
@@ -140,6 +170,7 @@ export class SelectorUI {
 
   /** Programmatic move (intro, auto-advance): scrolls the shortest way round, never emits onSelect. */
   activateItem(index: number, animate: boolean): void {
+    this.previewIndex = null;
     if (!this.picker) {
       this.render(this.origin + index);
       this.setActive(index);
@@ -159,6 +190,9 @@ export class SelectorUI {
 
   private handleSettle(slot: number, source: PickerInputSource | null): void {
     const index = mod(slot - this.origin, this.items.length);
+    // A focus preview only recenters the wheel; the chosen item (and its aria-current) stays put.
+    if (!source && this.previewIndex === index) return;
+    this.previewIndex = null;
     this.setActive(index);
     if (!source) return;
     // A tapped clone may hold focus; hand it to the original row now centered in its place.
@@ -168,15 +202,23 @@ export class SelectorUI {
   }
 
   private setActive(index: number): void {
-    this.itemListEl.querySelectorAll<HTMLElement>('[role="option"]').forEach((li) => {
-      li.setAttribute('aria-selected', li.dataset.index === String(index) ? 'true' : 'false');
+    this.committedIndex = index;
+    this.itemListEl.querySelectorAll<HTMLElement>('.hero-video-item:not([aria-hidden="true"])').forEach((li) => {
+      const btn = li.firstElementChild;
+      if (li.dataset.index === String(index)) btn?.setAttribute('aria-current', 'true');
+      else btn?.removeAttribute('aria-current');
     });
   }
 
   private focusItem(index: number): void {
-    this.itemListEl
-      .querySelector<HTMLButtonElement>(`[role="option"][data-index="${index}"] button`)
-      ?.focus({ preventScroll: true });
+    const btn = this.itemListEl.querySelector<HTMLButtonElement>(
+      `.hero-video-item:not([aria-hidden="true"])[data-index="${index}"] button`,
+    );
+    if (!btn) return;
+    // Focus we move ourselves must not trigger the focus-preview scroll.
+    this.movingFocus = true;
+    btn.focus({ preventScroll: true });
+    this.movingFocus = false;
   }
 
   private render(pos: number): void {
@@ -213,6 +255,30 @@ export class SelectorUI {
     const source = clickSource(e);
     if (this.picker) this.picker.scrollTo(slot, STEP_MS, source);
     else this.handleSettle(slot, source);
+  };
+
+  private onFocusIn = (e: FocusEvent): void => {
+    const { picker } = this;
+    if (this.movingFocus) return;
+    const target = e.target as HTMLElement;
+    // Only keyboard/assistive-tech focus counts; a click leaving focus on an item must not hold auto-advance.
+    this.keyboardFocusWithin = isKeyboardFocus(target);
+    if (!this.introComplete || !picker || !this.keyboardFocusWithin) return;
+    const li = target.closest<HTMLElement>('.hero-video-item');
+    if (!li || li.getAttribute('aria-hidden') === 'true' || !this.itemListEl.contains(li)) return;
+    const index = Number(li.dataset.index);
+    this.previewIndex = index === this.committedIndex ? null : index;
+    picker.scrollTo(picker.nearestSlot(index), STEP_MS, null);
+  };
+
+  private onFocusOut = (e: FocusEvent): void => {
+    const next = e.relatedTarget as Node | null;
+    if (next && this.itemListEl.contains(next)) return;
+    const wasHeld = this.keyboardFocusWithin || this.previewIndex !== null;
+    this.keyboardFocusWithin = false;
+    if (!wasHeld) return;
+    if (this.previewIndex !== null) this.activateItem(this.committedIndex, true);
+    this.focusLeaveCallbacks.forEach((cb) => cb());
   };
 
   private onKeyDown = (e: KeyboardEvent): void => {

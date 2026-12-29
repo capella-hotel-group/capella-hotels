@@ -7,6 +7,9 @@ const SLIDE_EASE = 'cubic-bezier(0.33, 1, 0.68, 1)'; // standard ease-out-cubic,
 const FIRST_FRAME_TIMEOUT_MS = 900;
 const LOAD_TIMEOUT_MS = 8000;
 const ERROR_RETRY_GRACE_MS = 400;
+// Landscape videos on an upright screen are cropped left/right, on a wide one top/bottom, so the
+// focal point follows orientation (focalMobile = portrait, focalDesktop = landscape), not width.
+export const PORTRAIT_QUERY = '(orientation: portrait)';
 
 function waitForMediaReady(video: HTMLVideoElement): Promise<void> {
   if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
@@ -165,6 +168,14 @@ export class MediaManager {
   setPoster(item: HeroVideoItem): void {
     this.posterEl.style.backgroundImage = item.posterUrl ? `url(${item.posterUrl})` : 'none';
     this.posterEl.style.backgroundPosition = this.getFocalPosition(item);
+  }
+
+  /** Re-applies the item's focal point after the screen orientation changes. */
+  applyFocalPosition(item: HeroVideoItem): void {
+    const position = this.getFocalPosition(item);
+    this.videoA.style.objectPosition = position;
+    this.videoB.style.objectPosition = position;
+    this.posterEl.style.backgroundPosition = position;
   }
 
   setMuted(muted: boolean): void {
@@ -423,8 +434,8 @@ export class MediaManager {
   }
 
   private getFocalPosition(item: HeroVideoItem): string {
-    const isMobile = window.matchMedia('(width < 768px)').matches;
-    return isMobile ? item.focalMobile : item.focalDesktop;
+    const isPortrait = window.matchMedia(PORTRAIT_QUERY).matches;
+    return isPortrait ? item.focalMobile : item.focalDesktop;
   }
 
   private normalizeUrl(url: string): string {

@@ -21,9 +21,6 @@
     "...": "./_section.json#/models"
   },
   {
-    "...": "./_nav-category.json#/models"
-  },
-  {
     "...": "../blocks/*/_*.json#/models"
   }
 ]

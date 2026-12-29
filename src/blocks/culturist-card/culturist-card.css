@@ -171,10 +171,11 @@
     font-weight: var(--type-font-weight-heading);
     line-height: var(--typography-line-height-heading-h3);
     text-transform: uppercase;
-}
+    white-space: pre-line;
 
-.culturist-card-title p + p {
+    /* first line keeps its position, following lines are shifted left */
     margin-left: calc(0px - var(--dimension-spacing-general-2xl));
+    text-indent: var(--dimension-spacing-general-2xl);
 }
 
 .culturist-card-gallery {

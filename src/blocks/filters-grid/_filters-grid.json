@@ -163,6 +163,7 @@
   "filters": [
     {
       "id": "filters-grid",
+      "...": "../../models/_rte-toolbar.json",
       "components": ["filters-grid-tab"]
     }
   ]

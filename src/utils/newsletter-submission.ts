@@ -32,6 +32,7 @@ const GROUP_PROPERTY_CODE = 'CHG';
 const NON_HOTEL_PROPERTY_CODE = 'CHR';
 const REQUIRED_FIELDS = ['salutation', 'firstName', 'lastName', 'email', 'country'];
 const FORM_SOURCE = 'Newsletter';
+const DEFAULT_FORM_NAME = 'General';
 
 interface NormalizedProperty {
   keys: string[];
@@ -42,6 +43,7 @@ export interface NewsletterSubmissionOptions {
   property: string;
   captchaEnabled: boolean;
   captchaToken: string;
+  formName?: string;
 }
 
 export type NewsletterSubmissionResult =
@@ -144,7 +146,7 @@ export async function resolveNewsletterProperty(path: string): Promise<string> {
 /** Builds and submits the common Newsletter Form API request. */
 export async function submitNewsletterForm(
   form: HTMLFormElement,
-  { property, captchaEnabled, captchaToken }: NewsletterSubmissionOptions,
+  { property, captchaEnabled, captchaToken, formName }: NewsletterSubmissionOptions,
 ): Promise<NewsletterSubmissionResult> {
   const payload: Record<string, string> = Object.fromEntries(
     [...new FormData(form).entries()].map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value]),
@@ -171,6 +173,7 @@ export async function submitNewsletterForm(
   payload.language = (langTag.split('-')[0] ?? '').toLowerCase();
   payload.property = property;
   payload.source = FORM_SOURCE;
+  payload.form = formName?.trim() || DEFAULT_FORM_NAME;
 
   try {
     const response = await fetch(API_ENDPOINT, {

@@ -142,6 +142,11 @@
     color: inherit;
 }
 
+/* each title line is a span inside the heading, so it is given its own line */
+.room-listing .room-listing-title > * {
+    display: block;
+}
+
 /* same stagger as offers-carousel: soft breaks are split into lines, every even line is indented */
 .room-listing .room-listing-title > :nth-child(even) {
     padding-inline-start: var(--dimension-spacing-general-2xl);

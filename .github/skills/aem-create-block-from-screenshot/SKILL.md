@@ -1,6 +1,7 @@
 ---
-mode: agent
+name: aem-create-block-from-screenshot
 description: Scaffold an AEM EDS xwalk block from a screenshot without Figma
+disable-model-invocation: true
 ---
 
 <!-- Developer-facing slash command — delegates to the `aem-skill-create-block-from-screenshot` skill -->

@@ -14,6 +14,7 @@ helix-importer-ui
 .DS_Store
 *.bak
 .idea
+.mcp.json
 
 # IDEs
 .vscode/*

@@ -12,6 +12,19 @@
     padding: 0;
 }
 
+/* SEO heading (visually hidden, still exposed to crawlers and AT) */
+.hero-banner .hero-banner-seo-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* ─── Background video ─────────────────────────────────────────────────────── */
 .hero-banner .hero-banner-video {
     position: absolute;

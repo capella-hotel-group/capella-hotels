@@ -1,5 +1,20 @@
 import decorate from './room-listing';
 
+jest.mock(
+  '@/app/scripts.js',
+  () => ({
+    moveInstrumentation: (source: HTMLElement, target: HTMLElement | null) => {
+      [...source.attributes]
+        .filter(({ name }) => name.startsWith('data-aue-'))
+        .forEach(({ name, value }) => {
+          target?.setAttribute(name, value);
+          source.removeAttribute(name);
+        });
+    },
+  }),
+  { virtual: true },
+);
+
 jest.mock('@/utils/env.js', () => ({
   getBasePathBasedOnEnv: () => 'https://publish.example',
   isUniversalEditor: () => true,
@@ -62,7 +77,7 @@ function createBlock(itemsPerPage = '3', moreLabel = '', fragmentCell = FOLDER_C
     <div><div>${fragmentCell}</div></div>
     <div><div>${itemsPerPage}</div></div>
     <div><div>${moreLabel}</div></div>`;
-  document.body.append(block);
+  (document.querySelector('.section') ?? document.body).append(block);
   return block;
 }
 
@@ -98,9 +113,13 @@ describe('room-listing', () => {
     document.body.replaceChildren();
   });
 
-  it('splits soft breaks in the title into separate lines', async () => {
+  it('renders the title as an h2 and splits soft breaks into one span per line', async () => {
     const block = await render([room(1, 'rooms')]);
-    const lines = block.querySelectorAll('.room-listing-title > p');
+    const title = block.querySelector('.room-listing-title')!;
+    expect(title.tagName).toBe('H2');
+    expect(title.hasAttribute('role')).toBe(false);
+    expect(title.querySelector('p')).toBeNull();
+    const lines = block.querySelectorAll('.room-listing-title > span');
     expect([...lines].map((line) => line.textContent)).toEqual(['Unhurried', 'Private living']);
   });
 
@@ -149,6 +168,26 @@ describe('room-listing', () => {
     expect(open.disabled).toBe(false);
     expect(block.querySelectorAll('.room-listing-tray-slot')).toHaveLength(3);
     expect(boxes.slice(3).every((box) => box.disabled)).toBe(true);
+  });
+
+  it('lifts its section above later sections while the compare tray shows', async () => {
+    const section = document.createElement('div');
+    section.className = 'section';
+    document.body.append(section);
+    const block = await render([room(1, 'rooms'), room(2, 'rooms')]);
+    const box = block.querySelector<HTMLInputElement>('[data-testid="room-listing-compare-checkbox"]')!;
+    Object.assign(globalThis, { CSS: { escape: (value: string) => value } });
+    jest.useFakeTimers();
+    try {
+      box.click();
+      expect(section.style.zIndex).toBe('3');
+      box.click();
+      expect(section.style.zIndex).toBe('3');
+      jest.advanceTimersByTime(500);
+      expect(section.style.zIndex).toBe('');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('queries the PageListing persisted query for the authored folder', async () => {

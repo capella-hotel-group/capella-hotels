@@ -23,12 +23,14 @@
         {
           "component": "select",
           "name": "classes",
-          "label": "Style",
+          "label": "Background",
+          "description": "Match the breadcrumb background shown in the page design",
           "valueType": "string",
           "value": "",
           "options": [
-            { "name": "Default", "value": "" },
-            { "name": "Inverse", "value": "inverse" }
+            { "name": "White", "value": "" },
+            { "name": "Subtle", "value": "bg-subtle" },
+            { "name": "Light", "value": "bg-light" }
           ]
         }
       ]

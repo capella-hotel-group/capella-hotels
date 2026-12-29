@@ -8,11 +8,16 @@ automatically from the page path, so authors never type the items.
 
 Add a **Breadcrumb** component to the section directly below the hero banner.
 
-## Block fields
+The trail itself needs no input. The only field is **Background**:
 
-- **Style**: `Default` (dark text for light backgrounds) or `Inverse` (white
-  text for dark backgrounds). Inverse has no background of its own, so only
-  use it on a dark section.
+| Option          | Colour    | Use when                                   |
+| --------------- | --------- | ------------------------------------------ |
+| White (default) | `#ffffff` | The design shows a white breadcrumb        |
+| Subtle          | `#f9f6f6` | The design shows the off-white breadcrumb  |
+| Light           | `#ece5e3` | The design shows the warm beige breadcrumb |
+
+Pick the colour the page design shows for the breadcrumb. It is not matched
+to the section below automatically.
 
 ## Where the labels come from
 

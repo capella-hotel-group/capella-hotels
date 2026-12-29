@@ -45,14 +45,6 @@
           "value": ""
         },
         {
-          "component": "text",
-          "name": "dataTestId",
-          "label": "Data Test ID",
-          "description": "Adds a data-test-id attribute on the block for QA automation. Leave empty to omit it.",
-          "valueType": "string",
-          "value": ""
-        },
-        {
           "component": "richtext",
           "name": "title",
           "label": "Title",
@@ -178,6 +170,15 @@
         },
         {
           "component": "text",
+          "name": "formName",
+          "label": "Form Name",
+          "description": "Value sent as 'form' in the submission payload.",
+          "valueType": "string",
+          "required": true,
+          "value": "General"
+        },
+        {
+          "component": "text",
           "name": "infoText",
           "label": "Info Text",
           "description": "Optional information displayed above the sign-up form. Leave blank to omit it.",
@@ -296,6 +297,7 @@
   "filters": [
     {
       "id": "text-with-cta",
+      "...": "../../models/_rte-toolbar.json",
       "components": ["text-with-cta-signup-form"]
     }
   ]

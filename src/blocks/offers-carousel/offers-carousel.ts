@@ -1,3 +1,4 @@
+import { moveInstrumentation } from '@/app/scripts.js';
 import { applyBlockIdentity } from '@/utils/block-identity.js';
 import { isUniversalEditor } from '@/utils/env.js';
 
@@ -70,6 +71,31 @@ function splitOnLineBreaks(container: Element): void {
 
     if (paragraphs.length) element.replaceWith(...paragraphs);
   });
+}
+
+/**
+ * Moves a title field into a real heading. A heading only accepts phrasing content, so each
+ * line becomes a `<span>`; the stylesheet shows them as blocks so the line layout is unchanged.
+ */
+function buildHeading(
+  field: HTMLElement,
+  tag: 'h2' | 'h3',
+  className: string,
+  takeInstrumentation = true,
+): HTMLElement {
+  const heading = document.createElement(tag);
+  heading.className = className;
+  if (takeInstrumentation) moveInstrumentation(field, heading);
+  [...field.childNodes].forEach((node) => {
+    if (node.nodeName === 'P' || node.nodeName === 'DIV') {
+      const line = document.createElement('span');
+      line.append(...node.childNodes);
+      heading.append(line);
+    } else if (node.nodeType !== Node.TEXT_NODE || node.textContent?.trim()) {
+      heading.append(node);
+    }
+  });
+  return heading;
 }
 
 // AEM turns a url authored without a label into <a href="X">X</a>, so an anchor whose text is
@@ -163,10 +189,8 @@ function decorateCard(row: HTMLElement): void {
   body.className = 'offers-carousel-card-body';
 
   if (headline) {
-    headline.classList.add('offers-carousel-card-title');
-    headline.setAttribute('role', 'heading');
-    headline.setAttribute('aria-level', '3');
-    body.append(headline);
+    body.append(buildHeading(headline, 'h3', 'offers-carousel-card-title'));
+    headline.remove();
   }
 
   if (description) {
@@ -591,9 +615,11 @@ export default function decorate(block: HTMLElement): void {
   }
 
   if (titleRow) {
-    const title = resolveCopyField(titleRow);
-    title.classList.add('offers-carousel-title');
-    splitOnLineBreaks(title);
+    const field = resolveCopyField(titleRow);
+    splitOnLineBreaks(field);
+    const title = buildHeading(field, 'h2', 'offers-carousel-title', field !== titleRow);
+    if (field === titleRow) titleRow.replaceChildren(title);
+    else field.replaceWith(title);
     copy.append(titleRow);
   }
 

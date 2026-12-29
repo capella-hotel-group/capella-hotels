@@ -4,6 +4,7 @@
     --breadcrumb-chevron: #7d7d7d;
 
     min-height: 62px;
+    background-color: var(--color-surface-page);
     padding: 24px var(--dimension-layout-module-padding-inline-s);
     box-sizing: border-box;
     font-family: var(--type-font-family-body);
@@ -13,10 +14,12 @@
     color: var(--breadcrumb-current);
 }
 
-.breadcrumb.inverse {
-    --breadcrumb-current: #fff;
-    --breadcrumb-parent: #ebebeb80;
-    --breadcrumb-chevron: #d4d4d4;
+.breadcrumb.bg-subtle {
+    background-color: var(--color-surface-general-subtle);
+}
+
+.breadcrumb.bg-light {
+    background-color: var(--color-surface-general-light);
 }
 
 .breadcrumb ol {

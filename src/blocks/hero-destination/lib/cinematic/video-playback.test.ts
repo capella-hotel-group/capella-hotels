@@ -62,13 +62,28 @@ describe('createVideoPlayback', () => {
     expect(failed.done).toBe(false);
   });
 
-  it('fails after 5s without data, and stays failed if data arrives later', async () => {
+  it('times out after 5s without data, but still recovers and plays if data arrives later', async () => {
     const playback = create();
     const failed = flag(playback.failed);
     await jest.advanceTimersByTimeAsync(4999);
     expect(failed.done).toBe(false);
     await jest.advanceTimersByTimeAsync(1);
     expect(failed.done).toBe(true);
+    await expect(playback.ready).resolves.toBe(false);
+    playback.play();
+    const play = HTMLMediaElement.prototype.play as jest.Mock;
+    expect(play).toHaveBeenCalledTimes(1);
+    playback.element.dispatchEvent(new Event('canplay'));
+    expect(playback.isReady()).toBe(true);
+    await expect(playback.ready).resolves.toBe(true);
+    expect(play).toHaveBeenCalledTimes(2);
+  });
+
+  it('never recovers after a media error', async () => {
+    const playback = create();
+    playback.element.dispatchEvent(new Event('error'));
+    await jest.advanceTimersByTimeAsync(400);
+    playback.element.dispatchEvent(new Event('error'));
     await expect(playback.ready).resolves.toBe(false);
     playback.element.dispatchEvent(new Event('canplay'));
     expect(playback.isReady()).toBe(false);
@@ -97,6 +112,23 @@ describe('createVideoPlayback', () => {
     await jest.advanceTimersByTimeAsync(400);
     playback.element.dispatchEvent(new Event('canplay'));
     await expect(playback.ready).resolves.toBe(true);
+    expect(failed.done).toBe(false);
+  });
+
+  it('ignores the errors a deferred source without a URL reports before start()', async () => {
+    const playback = create({ deferLoad: true });
+    const failed = flag(playback.failed);
+    const source = playback.element.querySelector('source')!;
+    source.dispatchEvent(new Event('error'));
+    await jest.advanceTimersByTimeAsync(400);
+    source.dispatchEvent(new Event('error'));
+    expect(HTMLMediaElement.prototype.load).not.toHaveBeenCalled();
+
+    playback.start();
+    playback.element.dispatchEvent(new Event('canplay'));
+    await expect(playback.ready).resolves.toBe(true);
+    playback.play();
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
     expect(failed.done).toBe(false);
   });
 

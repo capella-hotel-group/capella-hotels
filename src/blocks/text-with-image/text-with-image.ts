@@ -21,12 +21,15 @@ export default function decorate(block: HTMLElement): void {
       ?.firstElementChild?.textContent?.trim() ||
     '';
 
-  const resolvedLayout =
-    block.classList.contains('image-left') ||
-    block.querySelector('[data-aue-prop="classes"]')?.textContent?.trim() === 'image-left'
-      ? 'image-left'
-      : 'image-right';
+  // Block options arrive as classes; in UE they may also show in the classes field (comma/space separated)
+  const classesFieldValues = (block.querySelector('[data-aue-prop="classes"]')?.textContent ?? '')
+    .split(/[\s,]+/)
+    .filter(Boolean);
+  const hasOption = (name: string) => block.classList.contains(name) || classesFieldValues.includes(name);
+
+  const resolvedLayout = hasOption('image-left') ? 'image-left' : 'image-right';
   const resolvedVariant = variationText === 'gift-card' ? 'gift-card' : 'little-stars';
+  const linkImage = !hasOption('noimagelink');
 
   block.classList.remove('image-left', 'image-right', 'little-stars', 'gift-card');
   block.classList.add(resolvedLayout, resolvedVariant);
@@ -36,8 +39,6 @@ export default function decorate(block: HTMLElement): void {
   const descriptionField = getField('description');
   const eyebrowSource = eyebrowField || rows[0]?.firstElementChild || null;
   const titleSource = titleField || rows[1]?.firstElementChild || null;
-  const titleParagraphs = titleSource ? [...titleSource.querySelectorAll('p')] : [];
-  const titleLines = titleParagraphs.length > 0 ? titleParagraphs : titleSource ? [titleSource] : [];
   const titleText = titleSource?.textContent?.trim() || '';
   const eyebrowText = eyebrowSource?.textContent?.trim() || '';
   const descriptionEl = descriptionField || rows[2]?.firstElementChild || null;
@@ -106,15 +107,14 @@ export default function decorate(block: HTMLElement): void {
   }
 
   if (titleText) {
-    const h3 = document.createElement('h3');
-    titleLines
-      .filter((line) => line.textContent?.trim())
-      .forEach((line, index) => {
-        if (index > 0) h3.append(document.createElement('br'));
-        h3.append(...line.childNodes);
-      });
-    if (titleSource) moveInstrumentation(titleSource, h3);
-    textCol.append(h3);
+    const title = document.createElement('h2');
+    title.className = 'title';
+    const titleLines = [...(titleSource?.querySelectorAll('p') ?? [])]
+      .map((line) => line.textContent?.trim() ?? '')
+      .filter(Boolean);
+    title.textContent = (titleLines.length ? titleLines : [titleText]).join('\n');
+    if (titleSource) moveInstrumentation(titleSource, title);
+    textCol.append(title);
   }
 
   const desc = document.createElement('div');
@@ -190,7 +190,7 @@ export default function decorate(block: HTMLElement): void {
   const hasImage = imageCol.hasChildNodes();
   if (!hasImage) block.classList.add('no-image');
 
-  if (hasImage && ctaHref) {
+  if (hasImage && ctaHref && linkImage) {
     const imageLink = document.createElement('a');
     imageLink.className = 'image-link';
     imageLink.href = ctaHref;

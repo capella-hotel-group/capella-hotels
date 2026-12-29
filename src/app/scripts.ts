@@ -46,7 +46,7 @@ export function moveInstrumentation(from: Element, to: Element | null): void {
 const RTL_LANGS = ['ar', 'he', 'fa', 'ur'];
 
 // Known site segments — update when a new site is added.
-export const SUPPORTED_SITES = ['global', 'bangkok', 'sanya', 'test-pages'];
+export const SUPPORTED_SITES = ['global', 'bangkok', 'sanya', 'singapore', 'test-pages'];
 
 // Site segment used by header/footer fragment path resolution when the URL has no
 // recognized site segment (e.g. `/en/page`, or any path while multi-site/multi-language
@@ -236,11 +236,9 @@ async function loadLazy(doc: Document): Promise<void> {
   // regular UE pages and standalone preview/live pages keep their chrome.
   const isFragmentAuthoring =
     isUniversalEditor() && /\/(?:nav|header|footer)(?:\.html)?\/?$/.test(window.location.pathname);
-  // A v2 /nav (nav-top block) is edited through the rendered header itself.
-  const isNavV2Authoring = isFragmentAuthoring && !!doc.querySelector('main .nav-top');
   const header = doc.querySelector<HTMLElement>('header');
   if (header) {
-    if (isFragmentAuthoring && !isNavV2Authoring) header.hidden = true;
+    if (isFragmentAuthoring) header.hidden = true;
     else loadHeader(header);
   }
 
