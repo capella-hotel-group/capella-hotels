@@ -1,6 +1,7 @@
 import { moveInstrumentation } from '@/app/scripts.js';
 import { applyBlockIdentity } from '@/utils/block-identity.js';
 import { getBasePathBasedOnEnv, isUniversalEditor, resolveDAMUrl } from '@/utils/env.js';
+import { fillNumbers, formatNumber } from '@/utils/locale-number.js';
 import { fetchTagChildren, normalizeTag } from '@/utils/tags.js';
 
 // AEM persisted query listing the accommodation Content Fragments under `;path=<folder>`
@@ -523,7 +524,7 @@ interface CompareLabels {
 }
 
 function formatSelectionCount(template: string, selected: number, maximum: number): string {
-  return template.replace(/\{selected\}/g, String(selected)).replace(/\{max\}/g, String(maximum));
+  return fillNumbers(template, { selected, max: maximum });
 }
 
 function createCompare(
@@ -1005,7 +1006,7 @@ function createCompare(
     );
 
     count.textContent = formatSelectionCount(labels.selectionCountText, picked.length, max);
-    open.textContent = `${labels.compareButtonLabel} (${picked.length})`;
+    open.textContent = `${labels.compareButtonLabel} (${formatNumber(picked.length)})`;
     open.disabled = picked.length < 2;
     hint.hidden = picked.length !== 1;
     // the tray opens as the minimised bar on mobile (Figma 13396:41205) and expanded above it

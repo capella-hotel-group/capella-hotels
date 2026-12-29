@@ -21,6 +21,8 @@ jest.mock('@/utils/env.js', () => ({
   resolveDAMUrl: (src: string) => `https://publish.example${src}`,
 }));
 
+jest.mock('@/configs/locale-numbers.js', () => ({ LOCALE_NUMBERING: { ar: 'arab' } }));
+
 jest.mock('@/utils/tags.js', () => ({
   normalizeTag: (value: string) => {
     const tag = value.trim();
@@ -354,6 +356,38 @@ describe('room-listing', () => {
     boxes.slice(0, 3).forEach((box) => box.click());
 
     expect(boxes[3]!.closest('label')?.title).toBe('Max 3 only');
+  });
+
+  it('keeps the authored counter text and writes its numbers in the page language digits', async () => {
+    document.documentElement.lang = 'ar';
+    try {
+      const block = await render(
+        Array.from({ length: 4 }, (_, index) => room(index + 1, 'rooms')),
+        '4',
+        '',
+        FOLDER_CELL,
+        labelRows({
+          selectionCount: '{selected} من {max} محددة',
+          compareButton: 'قارن',
+          maxTooltip: 'الحد الأقصى {max}',
+          overlayCount: '{selected} / {max}',
+        }),
+      );
+      const boxes = [...block.querySelectorAll<HTMLInputElement>('[data-testid="room-listing-compare-checkbox"]')];
+      boxes.slice(0, 3).forEach((box) => box.click());
+
+      expect(block.querySelector('.room-listing-tray-count')?.textContent).toBe('٣ من ٣ محددة');
+      expect(block.querySelector('[data-testid="room-listing-compare-open"]')?.textContent).toBe('قارن (٣)');
+      expect(boxes[3]!.closest('label')?.title).toBe('الحد الأقصى ٣');
+
+      block.querySelector<HTMLDialogElement>('dialog')!.showModal = jest.fn();
+      block.querySelector<HTMLButtonElement>('[data-testid="room-listing-compare-open"]')!.click();
+      expect(block.querySelector('.room-listing-compare-rooms > .room-listing-compare-label')?.textContent).toBe(
+        '٣ / ٣',
+      );
+    } finally {
+      document.documentElement.lang = '';
+    }
   });
 
   it('queries the PageListing persisted query for the authored folder', async () => {
