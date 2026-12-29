@@ -15,7 +15,7 @@
     background: var(--color-surface-general-subtle);
 }
 
-/* identity rows, new-tab flags, empty fields and cards past the limit stay in the DOM for the editor only */
+/* identity rows, new-tab flags and empty fields stay in the DOM for the editor only */
 .highlight-slider .highlight-slider-hidden {
     display: none;
 }
